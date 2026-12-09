@@ -83,7 +83,7 @@
  */
 
 import type { Command } from 'commander';
-import { HOOK_TEXT_HOSTS, type HostName, hookTextOf } from '../host-names.js';
+import { HOOK_TEXT_HOSTS, type HostName } from '../host-names.js';
 import { here } from './context.js';
 import { enumeratedOption, listed } from './enumerated.js';
 import { writeLines } from './io.js';
@@ -112,7 +112,12 @@ export function hookHostOf(
   if (named === undefined) return null;
   const host = HOOK_TEXT_HOSTS.find((one) => one === named);
   if (host === undefined) {
-    reportUsage(wiring, `--host takes one of ${listed(HOOK_TEXT_HOSTS)}, not "${named}".`);
+    const claudes = named === 'claude' || named === 'claude-code';
+    reportUsage(
+      wiring,
+      `--host takes one of ${listed(HOOK_TEXT_HOSTS)}, not "${named}".` +
+        (claudes ? ' Claude Code’s own form is --hook without --host.' : ''),
+    );
     return false;
   }
   if (!hook) {
@@ -224,8 +229,9 @@ export function registerBrief(program: Command, wiring: Wiring): Declared {
       const { linkBreakNotice, newerLinesNotice } = await import('./integrity.js');
       const { runBrief, stacksReaderFor } = await import('../commands/brief.js');
       const { briefDocument, briefWithin } = await import('../presentation/brief.js');
-      const { hookCeilingOf, roomBeside } = await import('../presentation/within-a-hook.js');
-      const ceiling = hookCeilingOf(host === null ? undefined : hookTextOf(host));
+      const { roomBeside } = await import('../presentation/within-a-hook.js');
+      const { hookCeilingFor } = await import('../host-hook.js');
+      const ceiling = hookCeilingFor(host);
       const result =
         opts.hook === true
           ? runBrief(here(), { outside: true, stacks: await stacksReaderFor(here()) })
@@ -281,6 +287,7 @@ export function registerBrief(program: Command, wiring: Wiring): Declared {
               result.formatter,
               result.keptPrivate,
               result.privateRules,
+              result.pulled,
             )
           : briefDocument(result.brief, result.inherited),
       );

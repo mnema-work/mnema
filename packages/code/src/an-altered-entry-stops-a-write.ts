@@ -14,8 +14,10 @@
  * that line is not answered here (the verb meets it and refuses as it always did), and an altered entry
  * in any other tree still is. A gap or a fork is not read here: it is told, never refused.
  *
- * ITS LIMIT, said where the reads say theirs: it is a check and then an append, and an alteration made
- * between the two is not seen, because the writer does not read the hash of the lines it resumes from.
+ * ITS LIMITS, said where the reads say theirs: it is a check and then an append, and an alteration made
+ * between the two is not seen, because the writer does not read the hash of the lines it resumes from. And it
+ * asks the cache the tree keeps, so it has the cache's limit: an entry rewritten to the same size with its
+ * modification time put back is not seen by a warm one, and the write goes through.
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -110,6 +112,23 @@ function breaksOf(sources: Parameters<typeof linkBreaksOf>[0]): readonly ScopedL
     .filter((source) => source.cache.severalRecords().length > 0)
     .flatMap((source) => alteredBesideSeveralRecords(source.scope, source.chainRoot));
   return [...linkBreaksOf(sources, THE_READING_THAT_OPENED_THESE), ...hidden];
+}
+
+/**
+ * What the trees of `trees` hold that is altered or unread, replayed in memory: nothing is written
+ * into any tree, no cache file left behind. For a reader that must not write (`mnema doctor`).
+ */
+export function breaksReadInMemory(trees: ResolvedTrees): readonly ScopedLinkBreak[] {
+  return reachableTrees(trees)
+    .filter((one) => existsSync(one.chainRoot))
+    .flatMap((tree) => {
+      try {
+        return withTreesRead([tree], (read) => breaksOf(read));
+      } catch (error) {
+        if (error instanceof UnreadableLineError) return [];
+        throw error;
+      }
+    });
 }
 
 /** Throws {@link AlteredEntryError} when any tree of `trees` holds an altered entry. */

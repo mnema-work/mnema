@@ -23,6 +23,8 @@
  *      home, or whose `MNEMA_HOME` points into it or is the value this suite was started with, is
  *      started with this process's `HOME` instead and without the variable (so it cannot write
  *      where it was about to) and the case is failed with the line that started it.
+ *      The host session variables (`HOST_SESSION_VARIABLES`) are removed the same way, so a suite run
+ *      from inside a host's session sees none.
  *   3. After each case, this process's own environment is asked the same question.
  *
  * WHY IT DOES NOT LOOK AT `~/.mnema`. A guard that compared the machine's data directory before and
@@ -63,10 +65,10 @@
  */
 
 import { randomUUID } from 'node:crypto';
-import { lstatSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { tmpdir, userInfo } from 'node:os';
-import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path';
+import { basename, delimiter, dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, afterEach, expect } from 'vitest';
 
@@ -104,9 +106,48 @@ const STARTED_WITH = process.env[THE_VARIABLE];
 export const HOME_OF_ITS_OWN = join(tmpdir(), `mnema-home-${process.pid}-${randomUUID()}`);
 process.env.HOME = HOME_OF_ITS_OWN;
 delete process.env[THE_VARIABLE];
+
+/**
+ * The cache of reads this process keeps, in a directory of its own (`MNEMA_CACHE_DIR`): a test
+ * that reads a tree keeps its projection there, never in a `projection.db` that a process of
+ * another build (an agent's checkout, an installed mnema) shares with the real record. Made now,
+ * because the product refuses a directory that does not exist, and removed with the file.
+ */
+export const CACHE_OF_ITS_OWN = `${HOME_OF_ITS_OWN}-cache`;
+mkdirSync(CACHE_OF_ITS_OWN, { recursive: true });
+process.env.MNEMA_CACHE_DIR = CACHE_OF_ITS_OWN;
+process.on('exit', () => rmSync(CACHE_OF_ITS_OWN, { recursive: true, force: true }));
+
+/**
+ * The root every record tree a test resolves must lie under: the machine's temp. Resolving a tree
+ * or a repository outside it (the checkout the suite runs in, a record somebody is using) throws
+ * in the core, with the path and the stack of the caller (`refuseOutsideTheTestRoot`).
+ */
+export const THE_TEST_ROOT = realpathSync.native(tmpdir());
+// A runner's own temp (`RUNNER_TEMP`) is a temp too: the action's cases make their sandboxes there.
+const runnerTemp = process.env.RUNNER_TEMP;
+process.env.MNEMA_REFUSE_TREES_OUTSIDE =
+  runnerTemp !== undefined && runnerTemp !== '' && isAbsolute(runnerTemp)
+    ? [THE_TEST_ROOT, runnerTemp].join(delimiter)
+    : THE_TEST_ROOT;
 // The agent a shell asked the verbs that write to sign as would change every one of them: a case
 // that wants it writes it.
 delete process.env.MNEMA_AGENT_KEY;
+
+/**
+ * The variables a host leaves in the environment of what it starts to name its session. The
+ * product reads them (the accept gate reads the person's words when one is set), so one inherited
+ * from the session the suite is run in would change what a case sees, and what every process it
+ * spawns inherits. Cleared before any case; a case that needs a session sets it itself.
+ * `a-home-of-its-own.test.ts` fails when a variable the host table names is missing here.
+ */
+export const HOST_SESSION_VARIABLES = [
+  'CLAUDE_CODE_SESSION_ID',
+  'COPILOT_AGENT_SESSION_ID',
+  'CODEX_THREAD_ID',
+  'GEMINI_SESSION_ID',
+];
+for (const name of HOST_SESSION_VARIABLES) delete process.env[name];
 
 /**
  * Whether `path` is the machine's home, or, with `inside`, a directory under it.
@@ -359,6 +400,7 @@ afterEach(() => {
 
 afterAll(() => {
   rmSync(HOME_OF_ITS_OWN, { recursive: true, force: true });
+  rmSync(CACHE_OF_ITS_OWN, { recursive: true, force: true });
   const moved = whatMovedBetween(RECORD_BEFORE, listRecordPlaces(THE_PLACES));
   if (moved.length > 0) {
     expect.fail(

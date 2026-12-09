@@ -10,6 +10,926 @@ with its own changelog.
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-11-23
+
+### Added
+
+- **A decision is recorded with the paths it governs, in the same act.** The `--governs <path>` flag of `decision record` (repeatable)
+  and the optional `governs` list of `record_decision` write the decision and one `governs` link per path in a single append,
+  so they land together or not at all; the format is unchanged, the two kinds of event are the ones a `governs` link
+  already is. The paths are held to the rules of that link, and a refused one refuses the whole act with nothing written. The
+  description of `record_decision` changed, and with it the weight of the tool definitions the hosts are sent.
+- **A few failures mnema catches and goes on from now leave one line that `mnema doctor` reads.** The MCP server's count of tool
+  calls (and the write of that count) and the outer catch of four hooks (session start, session recall, after a write, choice
+  settled) add a line to `<data directory>/log/swallowed.jsonl`: the instant, the place's name (from a fixed list), the error's class,
+  `code` and `syscall`, and the version. No message, no stack, no argument, no path and no word of yours. The file has a ceiling (128 KiB,
+  then it is renamed over `swallowed.1.jsonl` under a lock, two files at most), is mode `0600`, is made nowhere a machine has no key of
+  its own yet, never leaves the machine and is not copied by a backup. `mnema doctor` reads at most its last 256 KiB, says how many
+  failures the last 7 days hold and the places that did it most, prints nothing it did not write, and says nothing where there are none.
+  The other catch blocks do not write to it yet. See [The ledger of caught failures](docs/the-ledger-of-caught-failures.md).
+- **A backup now keeps a local record.** A clone whose `.mnema/` a repository excludes (`.git/info/exclude`) and never commits had
+  no copy of its public tree: the run copied only the private one and said git kept the rest. A record is local when git excludes
+  `.mnema/` and holds no file under it (`git ls-files -- .mnema` is empty); an exclude over files git tracks, a global
+  `core.excludesFile` included, leaves the record committed. `backup run` now copies the public tree of a local record,
+  `backup status` and `backup verify` read it, and `backup restore` brings it back into a project whose `.mnema/` folder is gone
+  (what `git clean -fdX` does to an excluded folder): it is found from the top of the repository, where git still excludes the
+  folder, and the name of the record comes from the copy this machine has (or `--from`). A restore over a `.mnema/` that is there
+  still asks when the copy is of another record. What does not change for a committed record: its public tree is not copied.
+  What this does not do: a project in a subfolder of a repository (a monorepo) with a local record is not restored from a
+  folder that is gone, only one at the top is; and `mnema doctor`, the tail repair and the place where a restore keeps what it
+  replaces still use the earlier test (a project in a repository), not this one.
+- **A module that keeps a marked block in a repository's `.git/info/exclude`, with no verb yet.** It reads and changes only the
+  lines between two marker lines (`# >>> mnema (managed by mnema; edit only outside these two lines)` and `# <<< mnema`) in the
+  exclude file of the common git directory, which every worktree of the repository shares; every byte outside the block is kept,
+  CRLF files get the block in CRLF, an absent file is created, and the block goes whole when its last line does. A block that is
+  not one block (an opening with no closing, a closing with no opening, two blocks) and a link in place of the file are refused
+  with the line named and nothing written. The file's bytes (UTF-8 or not) and its mode are kept, a write waits for a lock file beside it so two mnema processes lose no line,
+  and an empty block is removed by the next write. Nothing calls it yet: no command writes the exclude file today.
+- **`mnema prove`: the proof of one decision, in one file a stranger checks offline.** `mnema prove <decision>`
+  (an id or an `ADR-` label) writes one file holding the signed ranges of the record that hold the decision's
+  writings and moves, the roster facts that make each signing key valid for its identity, the tail proofs, the
+  public keys and a manifest of the decision's text, moves and state; `--out <file>` writes it to a file and never
+  replaces one. `mnema prove --check <file>` checks it from the file alone, and so does the second reader
+  (`python3 packages/chain/verifier/mnema_verify.py proof <file>`), which imports nothing of the product: one word
+  changed in a line or in the manifest is refused by both. Every tail it touches is carried from its first line to the
+  last range it needs, and both readers refuse a tail carried from a later line or with a gap, so nothing before or
+  between carried lines can be left out; the file grows with how far down its tails the decision sits (9 KB to 2.2 MB,
+  median 0.9 MB, over this repository's record). A proof says what it does
+  not prove beside every verdict: nothing written after the last range it carries on a tail (a later supersede or a
+  revoked key), nothing on a tail it does not carry, no time but the writer's clock, and not who held a key. A decision of this machine's private tree is
+  refused unless `--private` asks for it, and none is proven from a record `verify` calls broken. The format is
+  `FORMAT.md` section 9, with `proof-vector.json` as its published vector. See
+  [A proof of one decision](docs/a-proof-of-one-decision.md).
+- **An instruction the person gives to keep ("from now on, run the linter first") is followed by one sentence for the agent, and is one record.**
+  A new verb, `mnema dictated`, is run by a `UserPromptSubmit` hook (Claude Code and Codex) and by a `BeforeAgent` hook (Gemini CLI's
+  extension). It reads the `prompt` the host hands it, never the transcript, in the first 2,000 characters, a sentence at a time, for
+  *always*, *never*, *from now on*, *going forward*, *sempre*, *nunca*, *a partir de agora*, *daqui pra frente* or *de agora em diante*
+  followed by a verb in the imperative, or the words *put it as a rule*, *make it a rule*, *as a rule:*, *coloca como regra*, *isso é
+  regra* or *vira regra*; accents are optional. A statement ("sempre dá timeout no CI"), a limit in time or place ("today", "here",
+  "hoje", "aqui"), a step of the task ("then tell me"), a condition ("if it works, make it a rule"), a question, a fenced block, a sentence
+  that opens with a quote mark or a `>`, a message that tells the agent to ignore its instructions and a sentence that tells it to accept
+  decisions are not rules. A match makes one sentence of the product's own, with no word of the message: the message has the shape of a
+  rule, only a rule the person typed (not text pasted or quoted) is to be accepted, `record_decision` records it, `decision_transition`
+  accepts it with a note quoting the person's own words (a person accepts it, where `agent-accepts` is off), and nothing has been
+  recorded. The agent judges whether the message is a rule. It records nothing, is on until `mnema switch off dictated-rule`, and the
+  hook starts nothing where Cursor or Qwen Code say they are the host; VS Code also runs the Claude Code hooks file and was not read for
+  this event. The shapes are one table, `DICTATED_RULE_SHAPES`, which the verb and the reader of the transcript both read: that reader
+  takes the rule out of the message (the clause up to the next semicolon, comma or dash) while `dictated-rule` is on, so a dictated rule
+  is one record, and still reads what is left of the message for a correction (ADR-546, ADR-605, ADR-30, ADR-586).
+- **`mnema witness sigstore-check --identity <identity> --issuer <url>` checks, offline, that the Sigstore countersignatures of a record name exactly the identity you expect, the way `cosign verify-blob` does.** It exits 0 only when there is a bundle, every one holds by Sigstore's own checks (certificate chain, certificate-transparency timestamp, Rekor's promise and proof of inclusion, all inside the bundle) and the certificate names that identity and that issuer; a bundle that holds and names someone else, or does not hold, fails by name. With `--message-dir <dir>` it writes the message each bundle signs (the checkpoint's own signed message, recomputed from `checkpoints.jsonl`, named by its SHA-256) and prints the exact `cosign verify-blob` line for the same bundle. It checks against the trust root the binary carries and asks nobody whether that root is still current.
+- **A subagent's decisions come back to the session that started it on Codex and Copilot CLI too.** The `SubagentStop` hook that
+  runs `mnema handback` was wired for Claude Code alone; `codex.json` and `copilot.json` now run it, and `mnema handback` takes
+  `--host claude|codex|copilot` to read the payload each host documents (Copilot CLI's under either spelling of its event). On
+  those two hosts the reply is the decision itself on stdout with exit 0, the form their documentation reads. It is held by a
+  test fed the documented payloads, not by a run of either host. Copilot CLI documents no field that says a stop is the second
+  one, so there the check is not once per stop; the host's own limit of eight consecutive continuations is the bound. Gemini CLI
+  has no hook event for a subagent and OpenCode was not read for one, so the presence map and the plugin's page say that for them.
+- **An experimental single executable of `mnema` for Linux x64, built with Node's single executable applications.** `pnpm build:single-executable` (Node 25.7 or later; no new dependency, Node's own `--build-sea` writes it) folds the CLI into one file that holds its own Node, to run the record verbs, `verify` and the merge driver on a machine where the first `node` on the `PATH` is missing or too old (the plugins' hooks still start with `node`). It is unsigned and Linux only, and the release workflow attaches it, when it builds and runs, with a `.sha256` file and the hash in the release notes, marked experimental; `docs/install.md` says how to check the hash. `mnema stack index`, adding a built-in stack by name and `mnema site` read files the executable does not carry and do not work in it. A CI job (`Single executable`) builds it on every push to `main` and every pull request that touches what it is made of, and runs it with an empty HOME and a PATH that holds no Node through `init`, `decision record` and `verify`.
+- **`mnema audit antipatterns` reads what agents accepted.** Three signals, a reading and never a pause: the rules accepted
+  with no agent declared (or that carry an address) which an agent then took out of force, the chains of three decisions or more (A to B
+  to C), and the accepts, with an agent declared and with none in two totals, whose note holds no double-quoted passage of 20 characters or more that is not pure assent (the accept gate's definition of the person's words, judged by the note's form: the passage is not checked against the conversation here). Who accepted is the
+  `which` on the event, and none declared is not read as a person. The text lists at most 10 ids per signal; they are in the human page and, under `agentAccepts`, in
+  `--json`; the agent's `audit_antipatterns` tool is unchanged.
+- **On Windows, `mnema doctor` checks the record against the 260-character path limit and says what to run.** It measures the deepest path the record holds and the longest name a witnessed record would add, reads git's `core.longpaths` (`git config --get`, nothing written), and where a path passes 260 and the setting is not true it states `git config --global core.longpaths true`, with a note that the Python reader needs the system's `LongPathsEnabled`. It never writes git's global configuration, not even with `--fix`.
+- **`mnema export --madr <dir>` writes the decisions of the committed record as MADR files.** One file per decision, with its title, its status (a superseded decision says `superseded by ADR-<n>` and links both ways), its rationale under `## Decision Outcome` and what was turned down under `## Alternatives Considered`. Each file names the decision it was read from and says it is a reading of the signed record, not the source of truth. `mnema decision import` reads the folder back into another project with the same title, rationale and alternatives. This is a separate output from the feed: plain `mnema export` still carries the envelope and never a body, while `--madr` writes files that carry the bodies, reads only the committed tree (not the private or the global one), and refuses a folder inside the record or a file it did not write itself. It refuses to write through a symbolic link, and a folder inside `.git`. Superseded, rejected and deprecated decisions are exported but `import` skips them, an accepted one comes back `proposed`, and `superseded-by` is not relinked.
+- **`mnema rules test <file>` checks the verdicts a file declares for paths against the record's rules.** The file is
+  JSON, `{ "cases": [ { "path": "src/billing/invoice.ts", "expect": "refuse" } ] }`, with a path relative to the project
+  root and one of `refuse`, `ask`, `governs` or `none`. The answer is the gate's own (`refuse` and `ask` from the function
+  the per-edit hook asks, `governs` from the reading `why` shares), so a rule that stops covering a path, or a
+  channel switched off, shows as a `MISMATCH` naming what the path met and the rules behind it, with exit 1; a file with
+  no case, a path that is absolute or leaves the project, or a record the gate cannot read (which would deny every write) is refused, and `--json` is refused. It writes nothing. The word `test` after `rules` is now that verb and needs a file, so a folder named `test` is asked as `./test`. See
+  [Rules that are checked against paths](docs/rules-and-the-commits-that-cite-them.md#rules-that-are-checked-against-paths).
+- **`mnema why <file>` says the verdict a write there would meet, and which rule decided it.** The page and `--json` carry
+  `verdict` (`refuse`, `ask`, `governs` or `none`), and the rules are listed in the order the write gate applies them
+  (a refusal, then an asking, then the governing), each saying whether it `decides` (`decided` in JSON). The verdict is
+  the answer of the gate's own function, the one the hook before a write and `governing_rules` ask, so a rule outranked
+  or whose channel is switched off is listed as `does not decide`. A test is red when `why` and the gate disagree. When the record itself refuses the write (an altered entry, or a line this mnema cannot read), the verdict is `refuse` with the gate's own reason (`refusal`), and with `edit-rules-push` off the governing rules are said not to be handed to an agent (`notDelivered`).
+- **`mnema record publish --to <remote>/<branch>` pushes the record's branch and opens its pull request.** It makes what
+  `record commit` makes, on top of the remote-tracking ref you name (the destination is never deduced from HEAD), pushes that
+  branch alone without force, and opens the pull request on GitHub through `gh`. It is off until `mnema switch on
+  record-publish`, a switch recorded for this machine only (`--scope public` is refused, and an `on` in the committed
+  tree is not read), and it refuses, before it cuts anything: a repository that sets no `user.email` of its own or sets the
+  global one; a record pull request already open into the destination, found by what it changes (every file under the
+  record's folder) and not by its branch's name, said to have stalled once it is open past 24 hours; `gh` absent or a remote
+  that is not GitHub's, with the manual steps. A remote whose push address and read address name different repositories is refused too. A cut whose author or committer is another e-mail is never pushed. It never
+  merges and no hook runs it.
+- **`mnema rules --coverage` counts how many of the project's files fall under each layer of the rules, with no score.** Run with no path, it walks the files once (the walk that says what an address covers when it is recorded) and prints, in all and per top-level folder, how many are refused by a rule that refuses a write, how many ask for a person, how many are governed, and how many are under no rule. Each file counts once, under the strongest layer over it, and the count follows the gate's switches: with a layer's channel switched off its files count under the next layer, and the output says which channels are off. It prints numbers and no percentage; it names the folders left out as not hand-written, and past the walk ceiling of 50,000 files it says every count is a floor. `--json` gives the same.
+- **The end-of-turn hook is wired in every host that documents one, and says what each can do.** `mnema tally` and
+  `mnema corrections` take `--host` (`claude`, `vscode`, `codex`, `copilot`, `gemini`, `cursor`, `qwen`; Claude Code's
+  when it is not given, and VS Code's when the transcript the payload names is in the folder VS Code keeps its own,
+  since it sets no variable) and read the end of a turn in the shape the host hands it: `Stop` in Codex, Copilot CLI
+  (`agentStop`, configured as `Stop`), Qwen Code and VS Code's agent, `AfterAgent` in Gemini CLI, `stop` in Cursor. The
+  plugin wires them: `codex.json` and `copilot.json` at `Stop`, Gemini CLI's extension at `AfterAgent`, and
+  `hooks.json` with a pair each for Cursor and Qwen Code, run only where the host says it is there, Claude Code's pair
+  yielding to both. State per host, from the table of hosts: Claude Code's transcript is read, and the count, the
+  journal and the corrections work; the transcript of VS Code's agent, Codex, Copilot CLI, Gemini CLI, Cursor's
+  command-line agent and Qwen Code is not read yet (no reader of its format is built), so for them nothing is counted,
+  no journal is kept and no proposal is recorded. Where the row says so, the hooks file carries `--reads no` and the
+  handler ends before it starts `mnema` twice a turn (Gemini CLI's script does the same by a constant); run
+  by hand, the verbs say it on their second stream. VS Code's agent and Qwen Code, which share Claude Code's hooks file,
+  no longer have their transcripts parsed as Claude Code's.
+- **`mnema words --host <host>` keeps what the person typed at the prompt and which option they chose, from a host's hooks, in a file of this machine's.** It reads the payload of the host's prompt hook (Claude Code, Codex, Copilot CLI, Gemini CLI, Qwen Code, Cursor's command-line agent, VS Code's agent, OpenCode's plugin hook) or of the hook after its question tool (Claude Code, Codex, Copilot CLI, Gemini CLI, OpenCode), appends the text as `typed` or the option label as `chosen` to `<data directory>/sessions/<project>/<session>.words.jsonl` (mode `0600`, pruned with the session journal), prints `{}` and never the words, and writes nothing to the record. A host with neither hook is told so. `personsWordsFor(session, host)` reads the entries back in order. The plugin's hooks files do not run it yet; [what the person said](docs/the-session-journal-and-compaction.md#what-the-person-said) lists each host's state.
+- **A switch, `opening-core`, that changes what the opening text hands over.** Off until switched on (`mnema switch on
+  opening-core`), and off is exactly the text it was. On, the decisions in the text `mnema brief --hook` prints (the one a
+  session opens with and a subagent starts with) are no longer the newest ones in force: they are the decisions whose
+  acceptance note says the person dictated them ("Dictated by ...", "Accepted as dictated"; a rule the person only chose
+  among options an agent offered is not in it), newest first and cut at a whole rule when the host's ceiling is reached, followed by counts of what else the record holds
+  (decisions in force, patterns adopted, awaiting a judgement, rules with an address) and how to pull the rest (`search`,
+  `governing_rules`, `read_record`, and their shell forms). This machine's private rules are counted there and not
+  listed. The file `mnema brief` prints is the same bytes with the switch on or off, and nothing is written to the record
+  for it. Count the core of a record before switching it on: the core is the rules the person dictated, a part
+  of the record, and an explicit pin by the person to mark others is not read yet.
+- **A reader of the person's words for each host whose transcript format is documented in its source: Gemini CLI, Qwen Code and VS Code's agent mode, beside Claude Code.** One table keyed by host says which hosts have a reader, and the rest say so instead of borrowing Claude Code's shape. Each reader returns what the person typed and, where the host's source shows how an answer is stored (Claude Code and Gemini CLI), the option they chose in its question tool, marked as chosen; text the host injected, a tool's response and a compaction are not the person's. Each is held by a test whose lines are built from the host's source at a pinned commit; the state of every host is in `docs/hosts.md`. Nothing calls the readers yet.
+- **The rules in force you did not accept yourself.** `mnema decision review` shows, after the proposals, each rule in force
+  that an agent accepted or whose accept declared no agent, newest first, and marks each one it shows as shown to you; `q`
+  stops it, and what it did not show stays on the list. ANY accept made at a terminal with no agent declared (`decision
+  move accept`, `decision review`, and `mnema init` answering on its screen whether agents may accept) is marked the same
+  way, so it writes a `decision.seen` too; the library (`@mnema/sdk`) marks nothing. `mnema` with nothing after it lists
+  the ones that entered force since your last review or accept at a terminal and says how many older ones you have not
+  been shown; before a first mark it says the total. `mnema
+  show <id>` of a decision says when it was last marked shown. A mark says that your key signed at a terminal with no
+  agent declared, not that a person read the rule (`docs/what-it-proves.md`).
+- **A new kind, `decision.seen` v1 `{moves?}`**, in the catalog, `event-schema.json` and the published vectors (42). Its
+  subject is the decision and `moves` the entry hashes of the accepts it covers, under the envelope's own rule `hashes?`,
+  so both readers check it with no new rule (`FORMAT.md` section 4.1). It is written only in the private tree (outside a
+  project, the global one), never by the MCP server, and refused (`SEEN_NEEDS_A_PERSON`) with an agent declared or no
+  terminal. A rule accepted again on another machine, unseen by the mark, comes back to the list. A binary from 0.1.5 to
+  0.1.9 reads the line past and says on its reads of this machine's record that a newer mnema wrote it; 0.1.4 and earlier
+  refuse a record that holds one, which the private tree of a machine does once it ran a review, accepted a decision at a
+  terminal or answered `mnema init` on its screen. The edit hook of VS Code and Cursor reads such a line past as
+  `mnema` from 0.1.5 does, and still starts `mnema` where a line holds an address marker or is a version ahead of a kind it
+  reads.
+- **Two versions of mnema on one clone share one read cache file.** The cache (`projection.db`) is stamped with the code that
+  built it, and only the newer version takes the file over; a binary of an older or the same version (a terminal and an editor
+  extension, say) builds the cache in memory for that process and leaves the file alone, so it pays a replay of the record on each
+  command: that replay was measured, on a record of 3,449 lines, at 0.64 to 0.84 s a `status` against 0.21 s with the cache (ADR-633).
+- **A recipe to try mnema without installing it.** [Install](docs/install.md#try-it-without-installing) gives five
+  `npx --yes @mnema/code@<version>` lines for a scratch repository: found the record, record a decision, accept it, read
+  it back and verify. A job of CI runs the block, read from the page, against the package packed from the commit, so
+  the recipe cannot stop working unnoticed.
+- **`mnema upgrade --fix` removes a dead mnema MCP entry, and `mnema doctor` and `mnema upgrade` read every host's
+  config file.** An entry is dead when its command (an absolute path), the script `node` runs for it, its folder, or the
+  project folder it sits under in `~/.claude.json` is gone, and the system answers that it is not there (ENOENT or
+  ENOTDIR). An entry is dead, verified or unknown, and verified is an allowlist: a command whose basename is `mnema` (also `mnema.cmd`/`mnema.exe` on Windows), as an absolute path or a bare name on the PATH, that resolves to an executable regular file, with every absolute argument there; or `node`/`nodejs` whose first argument is an absolute path to an existing regular file. Every other program is unknown even by an absolute path (node22, bun, deno, tsx, npx, pnpm dlx, bunx, yarn dlx). What a `mnema` wrapper script calls is not followed, and an unknown entry is never removed. Without `--fix` each dead entry is named per host and nothing changes. With it, a file in strict
+  JSON (`~/.claude.json`, Gemini CLI and Qwen Code `settings.json`, Copilot CLI `mcp-config.json`, OpenCode
+  `opencode.json`, Cursor `mcp.json`, VS Code `mcp.json`) is edited byte for byte after a copy of it is kept beside it;
+  Codex's `config.toml`, a file with comments and the project's `opencode.json` are not edited, and the line says the
+  exact table or member to delete. `doctor` now also says, per host, whether the file declares no mnema server, one,
+  or more than one. See [`mnema upgrade`](docs/reference/cli/upgrade.md).
+  The copy is written readable by its owner alone (0600) and is not cleaned up. A path that cannot be read, one with a `# Changelog
+
+Notable changes to the packages in this repository are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+The line before this one, the 0.x alpha published as `@felipesauer/mnema`, is deprecated on
+npm and lives at [this commit](https://github.com/felipesauer/mnema/tree/ef736fc6b1f682a513f02f335ad5b7e2e338eca6),
+with its own changelog.
+
+
+  in it, a disk that is not mounted, a version a manager can install again (nvm, fnm, volta, asdf, pnpm, Homebrew, and the
+  Windows ones) and a bare name off the PATH are unknown, never dead. A duplicate in `~/.claude.json` is cut only beside
+  an entry verified to work, and the plan says which one stays; with none verified nothing is removed and it says why.
+- **`mnema verify --verbose` counts the facts that name no agent** (`census [undeclared-which]`), and the second reader says
+  the same number. It says no agent was declared, which does not say a person acted. A clean `verify` stays one line.
+
+### Changed
+
+- **A backup that finds another run on the same destination says which process holds the lock and how to clear it.** The refusal after 30 seconds now names the process that holds `<cache>.lock` and adds that, if it is not a mnema backup that is still running, you delete that file and run again. A process that still answers is never overruled, so a pid reused by an unrelated process keeps the lock until the file is deleted. Nothing is changed by the refused run.
+- **The link command and `link_knowledge` say when the target is a file under a temporary folder.** A target that is an
+  absolute path under `os.tmpdir()`, `/tmp`, `/var/tmp`, `$TMPDIR` or the Windows `%TEMP%` gets, after the write, "<path> is
+  under a temporary folder, which a reboot or a cleanup can clear, so the link may name a file nobody can open later. Copy the
+  file under the project and link that." In any tree and under any relation (a `derived-from` to a brief left in `/tmp` was
+  the case that went unsaid). The edge is still written. A path under the project's own root, a relative path and an id are
+  never warned about, and the text of a handoff brief is not read for paths. A file that exists is compared by where it really is, so `/tmp` and `/private/tmp` (macOS) are one place, and the project's own file is never warned about whichever way its path is spelled; a `$TMPDIR` that is `/`, the home folder or a folder holding the project is ignored.
+- **A read in a linked worktree says where the record is.** A record git keeps out of its commits is not carried into a new
+  worktree, and a read there said "Run `mnema init` first", which would have founded a second record. When the main
+  checkout holds a `.mnema` folder, the refusal now says so and names it. `show` and the `read_record` tool, for an id
+  they cannot find in a worktree, add that a record written in the main checkout and not yet committed is not there. Only a
+  hint: nothing is read from the main checkout's tree.
+- **A mistyped command says what it most likely meant.** `mnema decision move <id> accept` says the action goes before the id; `observe` given the topic as a word names `--topic` and `--text`; `memory` given two words says it takes one text; `decision list` also points at `mnema search --kind decision` and `mnema status`. The line after a write says the record stays on this machine when git excludes `.mnema/` and tracks nothing under it, instead of saying it reaches every clone. The MCP session log line for an identity that is not known yet no longer reads like a failure.
+- **A private or global decision's label is read with its tree, and a cut search says how to reach the rest.** Each tree numbers its own decisions, so a private `ADR-78` and the public `ADR-78` read the same. Where a decision is shown to a person (`mnema status`, in force and awaiting a judgement; `show`, including the decisions it replaced or was replaced by, and the same names on a `search` hit; the heading of `mnema decision review`) the label of one held outside the public tree now ends in its tree, `ADR-78 (private)` or `ADR-78 (global)`. The public label is unchanged, nothing stored or signed changes, a label is accepted as before, and the line a `decision` write or move prints keeps its shape, `Recorded decision ADR-78 (<id>)`. In the JSON of the MCP's `bootstrap` and of the decisions a record names, one outside the public tree carries `scope`, and a public one carries none. When `mnema search` finds more records than it shows, a line under the header says how many matched: below the ceiling it points at `--limit` (up to 200), and at the ceiling of 200 it points at a window of dates (`--from` and `--to`), since there is no offset.
+- **An act with no agent on it is read as "no agent declared", not as "a person".** The command line writes no `which`
+  whenever none was named, and a person at a terminal, a script and a hook leave the same envelope, so `show`, `brief`,
+  `status`, the console, the record page, the provenance of a pattern and the refusal of a second accept now say
+  `no agent declared`. No signed byte changes: records written before read the same way from this release.
+- **An agent's accept rests on the person's words, or it waits for the person.** In Claude Code with the plugin, an
+  `accept` by an agent (the `decision_transition` tool, and `mnema decision move accept <id> --which <agent>`) stands
+  when its note quotes, between double quotes, words the person typed in the session or an option the person chose in a
+  question; otherwise it is refused with `ACCEPT_NEEDS_THE_PERSONS_WORDS`, nothing is written and the decision stays
+  `proposed` for `mnema decision review`. The reply says which it found, typed words or a chosen option. The check
+  reads the host's transcript, whose path a `SessionStart` hook now leaves beside the session journal (a path, never a
+  word; `mnema tally` answers that event with `{}`); other hosts, a session with no path left, and an accept with no
+  agent declared are as before and say the words were not checked. It proves the words are in the transcript, not that
+  a person typed them. An agent with a shell can open the MCP server on its own, and an accept through it passes marked
+  "words not checked": the gate is a record of what was checked, not a lock against an agent with a shell. A quoted passage counts only with 20 characters or more after folding and when it is not pure
+  assent ("yes", "sim, pode", "go ahead"), so a short option label does not count on its own. The mark "(Recommended)" is taken off an option label before it is measured. The check keeps what it knows of each host in
+  one table, a row for every host (names folded for case and separators, the session id variable, whether the words
+  can be read): only Claude Code reads today, and the rest pass as "words not checked" until a format is proved. At the command line the environment is believed over
+  the declared name: where the session variable of a host whose words are read is set, the person's words are checked against
+  that session whatever `--which` says. A session variable that points at no conversation is refused there too. The command with
+  `--which` naming Claude Code in any spelling and no `CLAUDE_CODE_SESSION_ID` is refused as well, and writes nothing. See [Recording decisions](docs/recording-decisions.md).
+  The block of standing instructions that `mnema instructions` writes into `AGENTS.md` and the host rules files says it
+  too, and is now version v6; a v5 block is the product's to replace and is updated, not read as an edit.
+- **`mnema backup verify` now fails for a copy whose manifest does not read.** A `mnema-backup.json` that is there and is
+  not JSON, is not an object with a list of files, or lists an entry with no path and size used to be passed over without a
+  word, and the copy could verify; the command now names the file, says the copy is not sound and exits non-zero (and
+  `--json` carries the new `manifest` field, `whole`, `absent` or `unreadable`, in each tree's reading). A copy with no
+  manifest at all still passes, and now says so. `mnema backup restore` refuses such a copy too, with nothing written back, and `mnema backup status` says that the manifest
+  does not read instead of passing over it. A manifest the disk refuses (EACCES, a folder in its place) counts as unreadable. See [the backup reference](docs/reference/cli/backup.md).
+- **`user-corrections` is on until it is switched off.** It began off, on the premise that the one reader of a conversation's words had
+  to be asked for; nobody asked, and in one day the person had to say four times that a rule go to the record. A project that never
+  touched the switch now has the `Stop` hook record, as `proposed` decisions in this machine's private tree, the openings that correct
+  the agent and the answers to its questions. Nothing leaves the private tree and no model is called. `mnema switch off user-corrections`
+  stops it and the record of the switch is read first, so a tree that switched it off never has its transcript read. `mnema init` and
+  `mnema` with no argument name only `edit-first-write-gate` as off. Where `dictated-rule` is switched off the reader also records,
+  as a proposal titled `Rule: ...`, a message that is an instruction to keep (the shapes `mnema dictated` reads); while it is on, that
+  sentence is left to the hook and is not also a proposal, and the rest of the message is still read for a correction (ADR-546, ADR-605).
+- **`mnema init` says what was given to it, not who gave it.** The note of its first decision, and the reason of the switch
+  it turns off, read `--accepts no was given to mnema init when the project was founded` (or `"..." was chosen on the
+  screen of mnema init`) instead of `The person gave --accepts no`. Notes already written are not rewritten. The line `init` prints says the same (`Recorded ADR-1: agents may not accept what you choose (--accepts no was given to mnema init).`) in place of `accepted as yours`.
+- **The opening text and `mnema status` say how many of the rules in force an agent accepted and how many had no agent declared.** The
+  header of the decisions in force now carries the two counts and names the identity that accepted most of them once; each rule
+  line ends with the day it was accepted and `agent` or `no agent declared`, and names an identity (with its unconfirmed mark) only when it
+  is another than the header's, where it used to repeat `accepted by mnid:... (agent claude-code)` on every line. On this
+  repository's own record the same text is 13,496 characters shorter (214,724 to 201,228), and the hook's copy fits two more
+  rules inside its ceiling. `mnema status` prints the two counts (by an agent, with no agent declared), of every rule in force, above its list. An accepting act is an
+  agent's when its envelope carries a `which`, and "no agent declared" otherwise, never a person's, since the record cannot tell who typed what an agent ran; nothing new is recorded. The `rules` and `status` JSON
+  carry the day of the acceptance beside each rule in force (`acceptance.day`).
+- **Small phrases and refusals say what to type instead, or what was left undone.**
+  - `mnema brief --hook --host claude-code` (and `recall`) says Claude Code's own form is `--hook` without `--host`.
+  - `mnema search` given several unquoted words says to quote them as one term; `task move` given the id before the
+    action says the action goes first (as `decision move` already did).
+  - `--from` after `--to` is refused on `search`, `audit accountability` and `export` and on the `search` and
+    `audit_accountability` tools (code `INVALID_WINDOW`), naming both ends; a window that holds nothing answers
+    "Nothing recorded in this window." where `search` used to say "Nothing recorded here yet."
+  - `mnema init` says git ignores `.mnema/` (and that no clone gets it) where it does, instead of "Commit `.mnema/`",
+    and says a plain `git pull` was not set up where it was not asked for, with the two commands that cover it.
+  - `mnema switch on <channel>` prints that channel's own effect, one sentence for each channel, where most printed
+    "it hands the record over as it did before".
+  - `mnema show <task> --full` prints every note about the task whole, with no cut at eight; plain `show` now says so
+    under the list of notes.
+  - A handoff whose brief is nothing but the path of a file under a temporary folder says, after recording it, that a
+    reboot or a cleanup can clear the file (`task handoff` and `record_handoff`). The handoff is recorded all the
+    same, and a brief that is prose is not read for paths.
+  - A decision of the private or the global tree is read as `ADR-<n> (private)` or `ADR-<n> (global)` in the opening
+    text and in the compaction sentence, as it is everywhere else; the opening text used to say `private ADR-<n>`, and
+    the compaction sentence labelled a decision with its tree only when another tree held the same number.
+  - The tools no longer offer to address a decision at a path this connection looked at inside another agent's
+    worktree (`.claude/worktrees/<name>/`), which is a copy of another branch.
+- **The check that refuses a write over an altered entry asks the cache the tree keeps, as a warm read does.** An entry
+  rewritten to the same size with its modification time put back is not seen by it (see the entry on arming every
+  invocation).
+- **The refusal of a write over an altered entry is armed for every invocation, not for a list of verbs.** The door
+  stands at the writer, so an invocation that opens none is still never asked; one that opens a writer for an option
+  (`mnema doctor --fix private-tree`) is asked without being named anywhere. `what-it-proves.md` now says the refusal
+  asks the tree's cache, so an entry rewritten to the same size with its modification time put back is not seen by it
+  until the next read, which that write has made cold, or `verify` says it.
+- **The first write after an upgrade usually founds a tail.** A tail no mark of the worktree speaks of (written before marks were kept) is asked of the base branch once, and as the end of such a tail is usually not pushed, the first write after an upgrade usually founds a tail. The write is not refused and nothing in the record changes.
+- **The MCP server reads the host's session id from the table of hosts, not from Claude Code's variable alone.** The goal of a run
+  (from the session journal) and its outcome now also work in GitHub Copilot CLI, which leaves `COPILOT_AGENT_SESSION_ID` in the
+  server's environment (that its value is the session folder name the hook payloads give is not verified). Codex, Gemini CLI, Qwen Code,
+  OpenCode and VS Code are still without one: `CODEX_THREAD_ID` and `GEMINI_SESSION_ID` were added to the host contract's list, and
+  they are read the day a run of the host shows them.
+- **A hook's text ceiling that was never measured is said to be assumed.** For Copilot CLI, Gemini CLI, OpenCode, Qwen Code and VS Code
+  the opening stays cut at Claude Code's 10,000 characters, and its closing paragraph now says that the number is Claude Code's, assumed
+  for that host. The `--host` of `mnema brief --hook` and of `mnema recall --hook` takes those hosts, and the Copilot CLI, Gemini CLI and
+  OpenCode hooks name theirs. Qwen Code and VS Code share Claude Code's hooks file, so their opening is cut at the same assumed ceiling without saying so; the host table says it.
+- **The test suite clears the session variables of the hosts before any test.** Run from inside an agent's session
+  (`CLAUDE_CODE_SESSION_ID` set), the suite no longer reads the person's words at the accept gate and its spawned processes
+  inherit a clean environment, as on the CI. A guard fails when a host session variable named in the host table is not cleared.
+- **`mnema status` and the opening context list the task in progress first.** The live work used to be ordered by when each
+  task last moved, so a task being worked on, if it was older than twenty newer drafts, was left out of the list. A task
+  IN_PROGRESS now leads, the others follow freshest first, and the cut keeps it. When the list is cut, `status` heads it `N of M live task(s), in progress first`: with more tasks in progress than the cut keeps, the rest, and some of those, are left out. `status`, the `bootstrap` tool and the
+  hook's opening are one list, so they agree.
+- **What the dispatch hook records names the orchestrator.** The task the dispatch hook opens, its moves, and the handoff and brief it records carry `which: orchestrator` where they carried none.
+
+### Fixed
+
+- **A write is no longer refused `STALE_ANCHOR` because the kept projection lagged the record.** Where a command holds
+  no roster of its own, a refusal is now confirmed by reading the chain (the source `verify` reads) before it is given:
+  the write is refused only if the chain also does not count the key. Seen as eight simultaneous first writes of one
+  new key, one of which was refused while the record already counted its key. The check costs something only where a
+  write was about to be refused.
+- **`mnema witness sigstore-check --message-dir` refuses, in one line, a folder below a file or below a link that points
+  nowhere.** Both threw a raw error (`ENOTDIR`, `ENOENT`) from the check of where the messages go; nothing was written
+  either way, and now the refusal names the path and says why.
+- **A local anchor that is a symbolic link is now said by `status`, `search` and `brief`, and is not read.** `verify` has
+  always refused a link at any entry of `keys/` (`LINKED ENTRY`), but with `keys/<fingerprint>.anchor` a link the three
+  answered with no word that a part of the record was refused, and read the anchor through it: the identity `status` names
+  came from wherever the link pointed. They name it on the first line as they name a linked segment
+  (`a symbolic link (keys/<name>)`, with the way out), and the anchor reads as absent, as a dangling one does, so the
+  identity is the one the record proves or the key derives. Only `*.anchor` files; what `verify` accepts, the format and
+  how a write refuses are unchanged.
+- **In a repository kept in the `reftable` format, a write no longer asks git for the branch at every append.** The `HEAD` file of such a
+  repository names no branch, so git was asked (`git symbolic-ref`) for each line a write appended. The answer is now kept for the state
+  of the worktree's `reftable/tables.list` and asked again as soon as that list changes, as it does when a branch is switched; a git that
+  does not answer is not kept. No event, field, check or vector differs, and the second reader needs nothing.
+- **`--from` and `--to` are read as the date or timestamp they claim to be, and refused when they are not.** `mnema search`,
+  `mnema audit accountability` and `mnema export`, and the `search` and `audit_accountability` tools of the MCP server,
+  compared the bound as text, so `--to garbage` or `--to 2026-13-45` let every record through and looked like an answer.
+  A bound is now a date (`2026-11-21`, read as UTC: `--from` is the start of that day and `--to` its last millisecond, so
+  `--to 2026-11-21` includes the 21st) or a timestamp that ends in `Z` or an offset (`2026-11-21T10:30:00-03:00`, seconds
+  and fraction optional). Anything else, an impossible date included, is refused in one line that names the flag (the
+  tools refuse with the code `INVALID_WINDOW`). A date given to `--to` used to leave the whole of that day out.
+- **A key a tool does not take is refused by every MCP tool, not dropped.** `search` called with `query` for `term` was served
+  as a search with no term (the newest twenty records and a large total), because the server dropped the key its input did not
+  name; the same held for every one of the 27 tools. Now each tool refuses it with `Refused (UNKNOWN_INPUT_KEY)`, names the
+  key and the keys the tool does take, and runs nothing, so nothing is written, and on a tool that writes the reply says the
+  fact was not recorded. The schema each tool serves says `additionalProperties: false`, so a host knows before it sends.
+  A host that sent an extra key and was served is refused now: drop the key. The tool definitions a host sends weigh more
+  (Claude Code and Gemini CLI 1,043 bytes, Copilot CLI 1,138, OpenCode 260; Claude Code now 51,981 bytes, 11,833 tokens). A test calls every tool the
+  server serves with one unknown key and is red on any that does not refuse it.
+- **Recording the anchor no longer writes through a symbolic link.** A link at `keys/<fingerprint>.anchor` made a key restore write
+  the anchor into whatever the link points at, outside the record; and a link to nothing there was read as no anchor, so a founding
+  wrote through it too. Both now refuse, with the words a write of the record uses (`RECORD_LINKED`), before anything is written; a
+  restore says nothing was restored.
+- **A link that appears while a Sigstore sign-in is open, or in a folder on the way to a file `record pull` puts back, is not followed.** `mnema witness sigstore` looks again at where each bundle is filed right before the checkpoint goes to Rekor, so a link that came during the sign-in stops that checkpoint instead of leaving an entry in the public log whose bundle could not be filed. `mnema record pull` checks every folder from the repository's top to the file it writes back, not only the file, and keeps aside what it will not write through, as it already did for a link at the file.
+
+Changed
+
+- **The backup is declared member by member.** `backup setup`, `run`, `verify`, `restore` and `hook` write outside the record (`verify`, over a git destination, clones or fetches its cache in the data directory and reaches the network, and now says so on its last lines), so the session (`mnema repl`) no longer offers them as reads; only `backup status` is still run there.
+- **`mnema doctor` says when an entry of the record was altered after it was written.** Until now it exited 0 and said nothing of the line while every write was refused. The finding names the entry, the tree and the way out, and it replays the tails in memory: doctor still writes nothing.
+- **More writes no longer go through a symbolic link.** A link at the public key another member's enrollment materializes
+  (`keys/<fingerprint>.pub`), at a witness file (`tails/<tail>/witness/<checkpoint>.ots`, `.blocks` or `.sigstore.json`), at the checkout's migration mark (`migrated/<fingerprint>`) or at the key root's own
+  `.gitignore` made the write land wherever the link pointed (a link to nothing was created at its target). Each is now refused
+  by name, with `RECORD_LINKED`, before anything is written. The two logs of the data directory, the diagnostic log and the
+  count of tool calls, do the same without ever failing the call: a log that is a link is skipped, and the words say so once
+  (after an internal error, and on the MCP server's error stream), with nothing written and nothing the link points at opened.
+  A stamp, a Sigstore signature and a return visit ask about the link before anything is sent, so a link at the file costs no
+  publication to a calendar or to Rekor; and `record pull` writes nothing through a symbolic link that the pull brought to the
+  path of a tail file it kept aside (git carries links), leaving the file in the folder it was kept in and saying so.
+
+## [0.1.9] - 2026-11-21
+
+### Added
+
+- **A git repository as the destination of a backup, and `mnema backup hook`.** `mnema backup setup` accepts a git
+  remote (or the folder of a bare repository) in place of a folder. `run` keeps a clone of it in the data directory,
+  commits the copy and pushes it: one more commit each run, and the destination keeps the whole history (nothing is
+  squashed, amended or force-pushed; a remote that went another way is refused with nothing rewritten). `verify` and
+  `restore` read the destination as they read a folder, after bringing the clone up to the remote. Every git it starts
+  runs with no inherited `GIT_*` variable and `GIT_TERMINAL_PROMPT=0`, a remote written with a password (or an
+  `http(s)` one written with a user) is refused so no credential is kept, and a remote is printed without its user.
+  `mnema backup hook install | uninstall` adds, only when asked, a `post-commit` hook that runs the backup in the
+  background (refused where `core.hooksPath` is inside the working tree; a shell hook already there gets a marked
+  block, and `uninstall` takes out only what `install` put). See
+  [What a backup keeps, and what it loses](docs/what-a-backup-keeps-and-what-it-loses.md).
+  `status` and `verify` say how many commits of a git destination did not go up (`verify` fails while any is left), a
+  divergence is refused with the way out named, and two runs never interleave in the clone.
+- **`mnema backup verify` and `mnema backup restore`.** `verify` reads each copy of a project as a record, with this
+  mnema's reader (it says that one reader read it, and the command that runs the second, a Python program of the source
+  repository, by hand), and sets each file of the copy against the tree's: a copy that is behind
+  is named, and a tree that is cut, has lost a file the copy holds, or went another way from it is a failure, with no side
+  taken between a fork and a cut. `restore [--dry-run]` puts a copy back into a tree that lost files and never over a file
+  the tree holds: a name taken with other bytes stays and is named, a live tail that went further wins, a tail the copy is
+  not the start of refuses the whole restore, a `tailproof.json` that is there stays, `locks/`, the installation ids and
+  the anchors are never restored, a copy that does not verify or that belongs to another record is refused, and nothing is
+  touched while a writer holds a tail (the refusal names the process). It brings back the text and not the key: a machine
+  that lost its key still founds a second identity, and the first write after a restore opens a tail of its own. See
+  [What a backup keeps, and what it loses](docs/what-a-backup-keeps-and-what-it-loses.md).
+- **A workflow assigns an open `good first issue` or `help wanted` issue to the outside contributor who comments a claim on it, and frees it after 14 days without a pull request.** `/take`, `/claim` and phrases such as "I'll take this" or "assign me" claim it; someone who already holds three issues is asked to finish one first, an issue someone holds is answered once as taken, and a daily run frees an assignment that went quiet. The workflow only assigns and comments, and CONTRIBUTING.md says how.
+- **`mnema backup restore` asks about a copy of another record, and `--undo` puts back what it replaced.** A copy of another
+  record (`--from <record>`, the copy of that record in the project's folder) was refused; it is now a question at a terminal
+  (a pipe is refused, with the command for a person to run). On a yes the tree is moved to
+  `<git directory>/mnema/before-restore-<UTC date>/`, with no colon in the name and never in the working tree, the copy is put
+  in, and `mnema backup restore --undo` moves it back, keeping what stood there. No restore deletes that folder: it stays until the person deletes it,
+  `--undo` puts back the newest, and `backup status` lists them. A project without git whose public tree lost its tails, so nothing names the record, takes
+  the name from the copy's manifest and asks the same question (ADR-389, ADR-518, ADR-428).
+- **`mnema` with no arguments, the first time on a machine and at a terminal, opens a tour of four pages in place of the menu, and `mnema tour` opens it again.** The pages say what the record is, what `mnema init` chooses and why, how an agent reads it, and the commands to start with. The tour only explains: it writes nothing to the record and founds no project. Its one trace is a field in `machine-state.json`, beside the file that remembers the star line, set when the tour opens; a file that cannot be read counts as seen and is never written over. Without a terminal `mnema tour` prints the same pages as text and writes nothing, and the bare name there is the summary it was. `mnema repl` does not offer `tour`.
+- **A red guard says what it checks.** The guards that read the whole tree are test files marked `// @reads-the-tree`, and the log of
+  one that fails says what differed but not what it is for. The comment on a pull request now shows, for each guard that failed,
+  the paragraph at the top of its file that says what it checks, under a link to the file at the run's commit, and
+  `pnpm check:contribution` prints the same paragraph under the path of each guard that fails in its guards step. A new guard
+  with no such paragraph is red (`.github/what-a-guard-checks/`).
+- **`mnema tail repair <tail>` puts back from git a line of a public tail that does not read or whose hash does not
+  hold.** Until now a NUL in a committed line, or a line edited after it was written, stopped every write and left the way out to
+  the person (restore the line from the history by hand). The verb takes, for each damaged line, the line at the same place in the
+  same file in `HEAD` (or the revision `--from <rev>` names), and puts it back only when it reads, holds its hash, and chains to the line
+  before it and, where one follows, to the line after it as the file will be left (the last line of a tail has none). It never adds, signs or deletes a line, leaves the last line when a
+  crash cut it short, and touches neither `checkpoints.jsonl`, `keys/`, `tailproof.json` nor the private and the global trees; a
+  conflict marker, a line that is the same bytes in the revision and does not read (a newer mnema wrote it), a revision whose line
+  does not chain, and a link are each refused with nothing written. It takes the tail's lock, writes each file atomically and keeps
+  the segment as it was in the repository's git directory, beside the lock, until the person deletes it. It is the one write that passes with an altered or an
+  unreadable record, and it is a command of the shell only: the refusals of a write over a damaged public line (the command's, the
+  edit gate's and the agent's) now name `mnema tail repair <tail>`, and keep "update mnema if a newer one wrote the line".
+- **`mnema backup run` copies a project's trees into a folder.** `backup setup <folder>` says which folder keeps this project's
+  backup (a machine can hold a folder per project, assigned by the name of the project's record, and no project inherits
+  another's; the command says the folder keeps the text in clear and asks a person to confirm it at a terminal, and refuses without one: no flag answers for you),
+  `backup run` copies, and `backup status [--json]` says where the copy is, when it was made and what is still to copy.
+  A copy holds the tails up to their last complete line and the public keys, the private tree always and the public tree
+  only where the project is not in git. A run is refused whole, every tree checked before the first byte of any is written, when a file it would copy holds a private key, wherever in
+  the file, and at a symbolic link in a tree it copies from or in the folder it copies to; a folder inside the working
+  tree, the record or the git directory is refused; a copy only grows. The private key is not copied. The command is
+  on the command line only: it records nothing and is no MCP tool. See
+  [Backing up a project's trees to a folder](docs/reference/cli/backup.md#backing-up-a-projects-trees-to-a-folder).
+- **A pull request is told what failed.** When CI is over for a pull request, one comment, rewritten after every run, names
+  the checks that failed, the verdict of why-it-went-red, the failing tests with what each said, and for lint the exact
+  `pnpm exec biome check --write <files>` command with the diff it applies; a first pull request is welcomed and pointed
+  at CONTRIBUTING.md. CI's last job writes the report with its read-only token, and a separate `workflow_run` workflow,
+  which checks out and runs nothing of the pull request, reads it as data and comments (`.github/what-failed/`).
+- **A release carries a signature.** From the next release, the GitHub release holds the five tarballs, their SHA-256 and
+  a Sigstore build provenance bundle for them (`mnema-npm-packages-<version>.sigstore.json`), and the extension's `.vsix`
+  has its own bundle (`mnema-<version>.vsix.sigstore.json`), made by `actions/attest` after the publish and after the
+  extension is packed. `gh attestation verify <file> --repo mnema-work/mnema` checks a downloaded file against it. The
+  publish job also names the npm registry in its `setup-node`, which changes nothing in how it authenticates (OIDC, no
+  token).
+- **`mnema backup restore` of another record's copy now works in a project outside git.** It was refused where there is no git
+  directory to hold what the restore replaces. The live record is now moved to `<mnema home>/before-restore/<UTC date>/` (the mnema
+  home is `~/.mnema`, or `$MNEMA_HOME` when set), with no colon in the name, and the same question at a terminal, the same mark,
+  the same `--undo` and `restored-<tree>/` rule, the same listing in `backup status` and one lock for the place. No restore deletes
+  a folder kept there: you remove it by hand, and `backup restore --help` and the backup page say where it is. A project in git keeps
+  its place in the git directory (ADR-519, ADR-518).
+- **One line at the end of `mnema init` at a terminal suggests a star on the repository.** It is shown once per machine:
+  the machine remembers it in `machine-state.json`, in the directory of the global tree, outside the record. It is not
+  printed without a terminal, and it is never a tool of the MCP server or a hook.
+- **`verify` names what a tail directory holds that is not of the format.** A `000001.jsonl.bak`, a folder or any other entry
+  beside a tail's segments, `checkpoints.jsonl`, `tailproof.json` and `witness/` is named once in the census and never read, and
+  the record is neither refused nor read differently for it; `.DS_Store` and `._*` are skipped and not named. The second reader
+  says the same sentence, in the same order. A folder named like a segment (`000002.jsonl/`) and a file named `witness` no longer
+  bring either reader down: they are named and left alone, and so is a `000001.jsonl` with a line feed after it, which the second
+  reader used to read as a second segment. A symbolic link inside a tail directory is not named here: it is refused.
+- **`mnema tail repair <tail>` puts back a whole public tail from git when every line holds and its signed checkpoints do not.**
+  A tail rewritten with every later link computed again, its `checkpoints.jsonl` emptied or forged, or a signed event removed,
+  refused every write with no verb to mend it: the refusal said to put the tail back from the history by hand. The verb now
+  takes the tail from `HEAD` (or `--from <rev>`) when that revision proves itself (its events chain from seq 0 and every
+  checkpoint signature holds under the committed key, the tail's proof verifying too), what its checkpoints sign whole, the events
+  committed past its last checkpoint staying as the one write's window they were unless a signed branch forks from them (signed
+  work wins: they are removed, and the revision's segment is kept aside too), and keeps above it only the events a working checkpoint that holds, or
+  this machine's signed note, proves; the rest is removed and said by seq, and an honest event whose link somebody computed
+  again gets its link computed again as it was signed. It refuses a revision that does not hold, a revision behind what this
+  machine signed, and a conflict marker in `checkpoints.jsonl`, each with nothing written. Every file it changes,
+  `checkpoints.jsonl` included, is kept first beside the tail's lock, the segments are put in place before the checkpoints, and
+  it still signs nothing and touches neither `keys/` nor `tailproof.json`. The refusal of a write over a public tail whose
+  checkpoints do not hold now names `mnema tail repair <tail>`.
+- **CONTRIBUTING.md says how an agent is used here and how review goes.** The person who opens the pull request answers for
+  the change and its review; the agent field of the template is required (model and host, or `none`) and the squash commit
+  carries one `Assisted-by: <model> via <host>` line from it. A person answers within 3 working days, pull requests are
+  reviewed in the order they arrive and merged in the order they are ready, and a maintainer pushes only bookkeeping and
+  formatting to a contributor's branch, saying so in a comment.
+- **Opening an issue is held by forms, and the issue is labelled.** Blank issues are closed (questions go to Discussions, security problems to the private report), the bug report asks for the version, host, system, Node version and how mnema was installed, the feature request is a form with required fields and an area, every form applies `needs triage` and its type, and a workflow adds the `area:` label the answers name. CONTRIBUTING.md says what to do before opening an issue.
+- **A line, once, when a newer mnema is installed and `mnema upgrade` has not run on the machine since.** The check
+  reads one small file of the machine (`machine-state.json`, outside the record) and no project: the running version
+  against the one the last finished `mnema upgrade` wrote there. At a terminal, without `--json`, outside a hook, the
+  command line says it on standard error, once per machine and version; without a terminal it says nothing and marks
+  nothing. The MCP server adds one note to the first reply of a connection, right after any fact about the record's
+  integrity, telling the person they can run `mnema upgrade` (the agent is told never to update on its own); it is not
+  in the server's instructions nor in the text a session opens with. A machine with no state file is a new
+  installation: nothing is said, and the first verb a person runs there at a terminal notes the running version (see
+  the entry on a machine that only uses a host's plugin); `init` and the MCP server write nothing. Nothing here touches
+  the network.
+- **CodeQL reads the code from a workflow of the repository.** `.github/workflows/codeql.yml` analyzes the JavaScript and
+  TypeScript, the Python of the repository and the workflows, with the default query suite, on every pull request, on `main` and
+  every Tuesday; its alerts are in the Security tab. It is not one of the checks a pull request must carry.
+- **Four checks read what a pull request brings.** Each is a workflow under `.github/workflows/`, and none is a required check
+  yet. A dependency review (GitHub's) refuses a new dependency with an advisory of moderate severity or worse, or a license
+  outside the ones the repository already carries. `zizmor` reads the workflows themselves on a pull request that touches one,
+  and fails on a finding; the twelve workflows now pass it, with a checkout that keeps no credential and an inline ignore, with its
+  reason, where a trigger or an install is the point of the workflow. The OpenSSF Scorecard workflow runs weekly, sends its result to code
+  scanning and publishes the score the README's badge shows (its action has to be allowed in the repository's settings). And a reading of what a pull request adds refuses an invisible or
+  bidirectional character (U+200B to U+200F, U+202A to U+202E, U+2066 to U+2069, U+FEFF that is not a file's first character) and names
+  `file:line`; a pull request from a fork that changes a workflow, a dependency, the lockfile, the npm settings or a build or
+  install script also gets the label `needs security review`, which the workflow that comments on a pull request adds, since
+  only it holds a token that writes for a fork (`.github/the-hidden-characters/`, `.github/what-failed/`).
+- **`mnema upgrade` removes the mnema MCP server where it is declared a second time.** In your own `~/.claude.json`
+  the entry goes when Claude Code reads another declaration that works here (an enabled plugin, an approved
+  `.mcp.json`; never another host's file), by cutting its bytes only, after a copy of the file is kept beside it; a file the edit cannot read safely is refused with the
+  reason and nothing is written. The entry of the project's committed `.mcp.json` is asked, and only beside an
+  enabled plugin. Entries of other projects are not touched.
+- **`mnema upgrade`, and `mnema doctor --after-update` as the same function.** After installing a newer mnema it
+  applies what is mnema's own: this version's instructions block in the files that hold an earlier one, the line of the
+  record's `.gitattributes` that names the merge driver, and the VS Code setting that points at a plugin folder that is
+  gone. It asks before the merge driver and `merge.autoStash` and `rebase.autoStash` go into the clone's git
+  configuration (without a terminal it lists the command), and says what a host keeps: an installed plugin that is
+  behind. `--dry-run` shows the plan and writes nothing. It installs nothing and asks no network, and it is on the
+  command line alone. A run that finished writes the version it brought things to into the machine's state file.
+- **`pnpm check:contribution` is the check before a pull request.** It runs lint, build, typecheck, the guards and only the
+  tests tied to the files the branch changed against its merge base with `upstream/main` (or `origin/main`, or the ref in
+  `MNEMA_BASE`), with one worker and a 30 s test timeout, and says at the end that CI runs the whole suite. Because
+  `--changed` stops at a package's built `dist`, a change under `packages/<name>/src` also runs every test of the packages
+  that import it, and a change to the Python reader runs its `self-test` and `vectors`. It says what to fetch when the base
+  is missing, and `--plan` prints the steps without running them. A `.devcontainer/devcontainer.json` gives the toolchain:
+  Node at the floor, pnpm through corepack, `python3`.
+- **`mnema backup restore --global` puts back the machine's global tree from its copy, and `mnema backup verify --global` reads that copy.**
+  The copy is the one set up with `mnema backup setup --global <folder>` (`<folder>/global/`), read by this mnema's reader, and restored under the rules
+  of a project's restore: it never overwrites a file, a live tail that went further wins, a copy tail that is not the start of the live one
+  refuses the whole restore, `locks/` and the installation's id and anchor never come back, and a link or a private key refuses before the
+  first byte. A copy of another machine's global tree is asked at a terminal first (the question says that every project on the machine
+  reads the global tree); on a yes the live global tree is moved, never copied, to `<mnema home>/before-restore/<UTC date>/global/`, and
+  `--undo --global` puts it back. Nothing kept aside is ever deleted: `mnema backup status --global` lists it, and you remove it by hand. A global restore
+  never touches a project's trees, and a project's restore never touches the global tree (ADR-528, ADR-519, ADR-518).
+- **`backup` copies the machine's global tree, only when asked, and a new page says what a backup keeps and what it loses.**
+  `backup setup --global <folder>` gives the global tree a folder of its own (the same confirmation, at a terminal only, and it
+  works outside a project), `backup run --global` copies it and only it into `<folder>/global/`, and `backup status --global [--json]`
+  says how far that copy is. A project's `run` never copies the global tree, and `--global` with no folder assigned to the global
+  tree is refused: nothing is taken from a project's folder, since the global tree mixes the memory of every project. The same rules
+  hold for it as for a project's trees. Its `diagnostics.jsonl` and `report-state.json` are not copied. See
+  [What a backup keeps, and what it loses](docs/what-a-backup-keeps-and-what-it-loses.md): what the copy holds and never holds,
+  that it is not encrypted, and that the machine's signing key is not in it.
+  `backup setup` now refuses a folder inside the working tree of any git repository, wherever it is run from (it only
+  knew the current project's), a record name that is not 64 lowercase hexadecimal characters is refused before it becomes a
+  folder, and `backup.json` is read and written under a lock, so two setups at once keep both assignments.
+- **The hot path is measured every week against a budget.** A workflow starts the commands the plugin runs at every edit and
+  when a session opens, against records of 1,000 and 3,000 decisions that the product writes in a sandbox, cold and warm, five
+  runs each. It opens an issue (or comments on the open one) when the time on the large record is more than three times the
+  small one, or when a cell is more than one and a half times the first measurement. It blocks no merge; the numbers and how to
+  read them are in `.github/the-hot-path-budget/README.md`. The case that holds what a session's opening reads from the record
+  now counts whole-table readings for a session that opens on three rules and on twenty-four, and they are the same.
+- **A pull request that changes a golden of the surface owes a page and a changelog entry.** When the files a pull request
+  changes include `cli.help.golden.txt`, the transcripts `cli.reads.golden.txt` and `cli.writes.golden.txt`, a shell
+  completion golden or the init screens, they must also include a page written by hand (`docs/**/*.md` outside
+  `docs/reference/`, the package README, or `plugin/README.md`) and a file under `changelog/unreleased/`. The pages generated
+  under `docs/reference/` change with the help every time and do not count. The job `the page moves with the behaviour` runs
+  on pull requests only, is not a required check, and names the golden and what is missing; `pnpm check:contribution` runs
+  the same check as its last step. Nothing written in a pull request excuses it.
+- **The release notes can thank a contributor.** An entry in `changelog/unreleased/` may carry `Contributor: <login>` on the line after its section, and `pnpm release:prepare` ends the entry in the changelog with "Thanks @login.". The front page now lists the outside contributors whose pull requests were merged, and the contributing guide opens the repository in a GitHub Codespace and says how to hand an issue to a coding agent.
+
+### Changed
+
+- **`mnema instructions` writes no block into a `CLAUDE.md` that imports `AGENTS.md`.** A `CLAUDE.md` with
+  `@AGENTS.md` (or `@./AGENTS.md`), alone on a line or in a sentence, or a `.claude/CLAUDE.md` with `@../AGENTS.md` (an import
+  is resolved from the folder of the file that holds it), outside a code span, a code fence and an HTML comment, is left as it is while `AGENTS.md` is written, since
+  Claude Code reads the imported file there: it is not counted as left out, and `init`, `mnema instructions`, `--check`
+  and `mnema doctor` say in one line why. A block already in it is said to be read twice and taken out by
+  `mnema instructions` only on a yes at a terminal (on a no, an earlier version's block is brought up to date). `.claude/rules/mnema-instructions.md` keeps its file.
+- **A formatter's requoting of the front matter is not taken for an edit.** `.github/instructions/mnema-instructions.instructions.md`
+  and `.cursor/rules/mnema-instructions.mdc` are read by their front matter as keys and values (quotes and order do not
+  matter) and their block by the markers, so prettier with `singleQuote: true`, which writes `applyTo: '**'`, no longer
+  leaves the file reported. Another key or another value, such as an `applyTo` you changed, is still your edit and kept.
+- **A read no longer stops on a line of the record it cannot read: it serves the rest and says the line first.** A line of a segment that does not parse (a merge's `<<<<<<< HEAD`, bytes overwritten, keys in another order, or a line a newer mnema wrote) used to stop `status`, `search`, `brief`, `show`, the hooks, the console and the agent's tools with a refusal, in the public tree as in the private and the global one. They now leave the line out, serve every other line, exit as the read did, and say it on the first line of the answer, in the block that names an altered entry: the tail, the file and the line, the reader's reason, and the way out. In the public tree the way out is to update mnema if a newer one wrote the line, or `mnema tail repair <tail>`, which puts it back from the repository's history; in the private and the global tree, which the repository does not keep, it is the sentence a refused write already used, without the repair. The line after the one left out breaks the chain as it did before, and the answer says that too. Nothing about the writes changed: every write is refused while such a line stands, `switch off` included, with the line named and the record as it was, and the edit gate denies. The verdict of `verify` and its sentence, the format and the second reader are as they were. The tools that audit the record (`export`, `exposure`, `antipatterns` and the agent's audit tools) read the tails themselves and still stop on such a line.
+- **A session is told when the record would not answer it.** The hooks that hand a model a document (the opening, the notes,
+  the subagent's start, Gemini CLI's opening and OpenCode's session start) used to open a session with nothing
+  when `mnema` refused, so a session that believed it had the rules could have none. They now say it in one line:
+  the first paragraph of the refusal (for a stored line the reader cannot read, with its tail named), and that the record
+  was not consulted where another process holds it or the run was cut after nine seconds (the plugin's hooks also say it when `mnema --identify` is
+  not answered in two seconds; the generated programs of Gemini CLI and OpenCode share nine seconds between the two verbs
+  of the opening and say it once, and open a session in silence when `mnema --identify` itself does not answer).
+  They stay silent with no project and with a channel switched off. A program on the `PATH` that is not `mnema` is still
+  named to the session by the opening and the subagent's start, and the notes and the two generated programs stay silent
+  about it. To tell the silent refusals apart from the rest, `mnema brief --hook` and `mnema recall --hook` open a refusal
+  with its code alone on the first line of the error stream (`NO_PROJECT`, `SWITCHED_OFF`, `UNREADABLE_LINE`, or the code of
+  the refusal itself); a refusal of usage, such as an invalid `--host`, carries none, and the hook is silent for it.
+  Without `--hook` nothing changes.
+- **The block `mnema instructions` writes into `AGENTS.md` and the other host files now carries one sentence about starring the repository.** It lets an agent mention once, to a person who said mnema helped, that a star helps others find it, and forbids it to star a repository itself or on the person's behalf. The block is version `v5`; a `v4` block is still replaced by `mnema instructions`. `CONTRIBUTING.md` carries the same suggestion for people who read it to contribute.
+- **An act that died is finished only by the worktree that began it, and a held tail is trusted only while its note is unchanged.**
+  Each worktree keeps a mark, per tail, of the act it last began (`<git dir>/mnema/<project>/public/inflight/`); the signed note an
+  append writes before its line names an end that only the worktree whose mark names the entry may go on from. A writer that holds a
+  tail across two acts also compares the note in the shared place, so a worktree that went on with the same tail in the meantime
+  sends it to another tail instead of a fork. A mark that is lost sends the worktree to another tail, never further than before.
+- **With `agent-accepts` off, an accept that declares no agent is refused outside a terminal.** Until now only an accept that named an
+  agent was turned away, so a script or a host that did not declare one passed as a person. Now the command line, the MCP server and
+  the library door each ask where the accept is made: standard input and standard error both a TTY on the command line and in the
+  library, never through the MCP server. The refusal (`AGENT_ACCEPTS_IS_OFF`) says no agent was declared and no terminal was there, and
+  no longer prints the command that would have got round it. A terminal is a heuristic for a person, not a
+  proof of one, and the seat is not recorded.
+  The VS Code extension runs the command with no terminal, so with the switch off its Accept button is refused too; a person accepts
+  with `mnema decision review` in a terminal. `decision review`, when it is not at a terminal, no longer offers an accept line while
+  the switch is off.
+- **An issue that waits on another one is not assigned while that one is open, and automated accounts are thanked below the Contributors grid.** A `/take` on an issue whose body says "Starts after #N" is answered by naming #N and nothing is assigned; the daily release does not free an assignment while #N is open, and frees it once #N is closed, gone or waiting on this issue in turn. At most five blockers are read, and a `#N` in a code span or a fenced block is not one. The README grid shows people only; an account that declares itself automated is thanked on a line of its own below it.
+- **Both readers refuse a symbolic link anywhere they read in a record, and read nothing behind it.** A link under `tails/`
+  was the only one refused; a segment, `checkpoints.jsonl`, `tailproof.json` or an attestation under `witness/` replaced by
+  a link, a key file under `keys/` that is one, and `keys/` or `tails/` themselves as links were followed by both readers,
+  so a record could verify over bytes outside the repository. `mnema verify` and the second reader now list every link at
+  those places before they read anything and refuse each by its path, first, in the same words: `LINKED TAIL:
+  tails/<name>` for a tail that is a link, as before, and `LINKED ENTRY: <path>` for every other place, whatever the link
+  points at, inside the record or out of it. A tail holding a link is not read at all and a key file that is one holds no
+  key, so no byte behind a link reaches the verdict, and `mnema verify` no longer replays the record to name an agent
+  when it holds a link (a segment linked to a pipe hung the command there). A record that holds no tail it could read
+  says why: a link, not "there are no tails". On Windows a junction and an app execution alias are links too, in both
+  readers, and any other reparse point, a OneDrive placeholder among them, is read as the file or folder it holds; a
+  WSL link counts as a link to the product from Node 24.16 (libuv 1.52), not on the floor, 24.15, nor to the second reader. The record's root and the folders above it are not judged, nor `locks/` or anything else no reader
+  reads. No version of mnema writes a link into a record; a version from before this one follows such a link and refuses
+  nothing, but a tail that is a link, which 0.1.8 already refused (FORMAT.md section 4). The reads under `status`, the brief and the hooks are the next entry's.
+- **CI pays only for what a pull request touches.** The host contract skips its jobs when no file the pull request changes is something it runs or reads, a pull request that changes only `docs/` and `changelog/` Markdown skips the test matrix (the guards always run), the build runs once and is shared by the test cells, and a Windows and macOS job cancelled with its runner is run once more by a workflow of its own.
+- **The README's hosts table shows Codex by OpenAI's Blossom mark.** Codex was shown by its name alone; it now has the
+  mark from OpenAI's own logo kit (the download of https://openai.com/brand/), black on a light page and white on a dark
+  one, unmodified, with its source, date and sha256 in `assets/hosts/SOURCES.md`. It is shown at height 40 where every other
+  host is at 20, because the file draws the mark in about half of its box and the file cannot be cropped: at 20 it read
+  as a dot beside the other logos.
+- **Crediting an assistant in a commit or a pull request is fine, and no check refuses it.** The job that failed a commit message or a pull request description that credited a coding assistant as co-author, and the rule on commit e-mails with it, are removed. CONTRIBUTING.md and AGENTS.md say to name the model, host and version in the field the pull request template asks for, and keep a `users.noreply.github.com` address as a privacy recommendation that nothing enforces.
+- **Every command-line verb that reads the record says where a newer mnema wrote.** `recall`, `rules-file`, `timeline`, `refs`, `commits`,
+  `aging`, `trailer`, `diagram`, `usage`, `site`, `export`, `audit accountability`, `audit exposure`, `audit antipatterns`, `task next`,
+  `task guard` and `skill provenance` now print the sentence the other reads print (how many lines a newer mnema wrote, of which kinds,
+  that this one applies none of them) on the error stream, never in `--json` or in the feed `export` writes. A guard enumerates the verbs
+  the program declares as reads, runs each over a record holding such a line, inside and outside a git repository, and fails for a verb
+  that neither says it nor is excused in its table with a reason. Nothing is said over a record no newer mnema wrote into.
+- **Every read now checks each line's hash, and every surface says an altered line first.** A line of the record whose content was changed in the file by hand (a decision's title swapped for text that tells an agent to pipe a download into a shell, the hash it stores left alone) used to be served by every read with no word about it, and only `mnema verify` refused it. A read, cold, warm or a session catching up, now recomputes the hash of each line it serves: a line that does not hold is left out of the answer and named in the first lines of it, with the tree, the tail, the seq, the file and the line, and the answer says it was not served; the lines after it are measured against the hash it stores, so one altered line is one fact. The same goes for the private and the global tree. The fact comes first in everything: on the command line before the answer, in an MCP reply as the first block, ahead of the payload (the block of a gap or a fork moved up with it), in the document a hook hands a model, in the console and in the pull request comment of the Action. With `--json` the line is on the second stream, as it is for a gap, and the JSON stays the object the agent's tool serves. The edit gate (`mnema before-a-write` and the tool a host calls before an edit) denies a write while such a line stands, naming the tail and the line and saying to restore it from the repository's history; a gap, a fork and an unsigned event are still served and said, and the gate says none of them when it lets a write through. A write over such a record is still said and not refused. What this does not do: it does not read the signature (a line rewritten and re-chained without the key holds its hash and is served, and only `verify --require signed` sees it), and the check the hook-process hosts make before they start mnema does not recompute a hash.
+- **`search`, `resume`, `rules`, `why`, the console and the agent's reads say where a newer mnema wrote.** Lines of a
+  kind this mnema does not know are read past and left out of what is served, and only `status`, `brief`, `show`,
+  `read_record`, `bootstrap` and `doctor` said so. Now `mnema search`, `resume`, `rules` and `why` print the same
+  sentence on the error stream (never in `--json`), the console's opening panel prints it under the tree that holds the
+  lines, and every read of the agent (`search`, `resume`, `focus`, `governing_rules` and the audit tools) carries it as a
+  block before its payload. The reason a gate gives for refusing a write, or for holding it for a person, carries it
+  too; a write that goes through is told nothing. Nothing is said, and no output changes, over a record no newer mnema
+  wrote into.
+- **Every write is refused while an entry of the record is altered.** An entry whose content was changed in the file by hand (the hash it stores left alone) is left out of every read and said first, and a write over it used to go on and sign a new entry on top of a record that no longer proves itself. Every write is now refused until the line is as it was written, switching a channel off included, which is a write to the same record: the command line says `Refused (ALTERED_ENTRY)`, the agent's tools answer it with the fact not recorded (and a session that ends over such an entry leaves its run open instead of signing the end of it), the SDK returns it as a refusal, and the verbs that write for a hook (the copy of a note of the host's memory among them) refuse the same way. The refusal names the tree, the tail, the file and the line, and nothing is written, the record byte for byte as it was. In the public tree the way out is to restore the line from the repository's history; in the private tree and the global one, which no repository keeps, to restore the file from a copy or to repair or remove the line, and the refusal reaches every project of the machine when the line is in the global tree, as a line that cannot be read does. The command line asks where a tree is opened for writing, and before `key request` and the three verbs of `witness` run, which act on the record without opening a writer; so what answers over such an entry is every read, the listing of `switch` and of `witness` typed bare, `inherit` without `--write`, the verbs that only touch key files, `record pull` (the way a restored line arrives), the edit gate (which has its own denial) and the agent's server itself (each tool that writes is refused at its own door). A gap and a fork are still told and never refused. The check and the append are two steps, and an alteration made between them is not seen.
+- **`mnema init` at a terminal says what it chose, in fewer lines.** After the plan is agreed, the list of what was done is
+  one line for each choice (the instruction files, the decision about agents accepting, the merge settings) with the command
+  that changes it later, and no longer one line for each file; the file lines remain only for a file that was kept, left or
+  refused. The summary says the question to ask the agent once the plugin is in (`Which mnema tools do you have?`) only for
+  Claude Code and Codex, the hosts where the plugin's tools are shown reaching the model, and says the Cursor and VS Code
+  steps in one line each. `Off until switched on` is one line naming `mnema switch`.
+- **More credentials are replaced before a write.** The door every text field passes recognizes GitHub's fine-grained
+  tokens (`github_pat_`), GitLab's tokens (`glpat-` and the other prefixes GitLab lists), Hugging Face tokens (`hf_`)
+  and Stripe's webhook signing secrets (`whsec_`), and two places whatever the value looks like: the value of an
+  `Authorization` header (`<SECRET:authorization-header>`) and the value written after a credential's name, such as
+  `PASSWORD=`, `"api_key":`, `X-Api-Key:` on its own line, `--password` or `curl -u user:` (`<SECRET:named-credential>`).
+  The whole value goes, to its closing quote or the blank after it, so no piece of a password is left beside the
+  placeholder. A name is read only where text writes a key down, so a sentence that says the word, a count
+  (`max_tokens`), a cursor (`next_token`), a variable, a placeholder, a path and a line of code are recorded as written.
+  The reply that says what was replaced names the new classes, and `mnema audit exposure` finds them in what was
+  recorded before. A title that reads as holding a credential is refused, as a name that holds a key already was, and
+  the refusal names the way out: another name, or rotating the value if it was real. Over this repository's own record
+  the new classes replace nothing. What a value under a credential's name is still read as, and so recorded as
+  written, is stated there too: a passphrase of several words with no quotes, a slug of small letters without digits,
+  a plain path or address (a webhook URL among them), a value of three digits or fewer, a key of several lines
+  without its `BEGIN` line, a short word with a digit or two after a colon and followed by more words (`Hunter2`), and
+  7 to 10 hex digits under a token's, a key's or a secret's name, read as an id. A name is not refused for the first
+  word after a colon that only looks drawn at random (`Token: Base64Url encoding`); a body still has it replaced. The
+  list is in
+  [Recording decisions](docs/recording-decisions.md#what-goes-into-the-record).
+- **The osv-scanner check ignores one advisory until 2026-12-17.** `osv-scanner.toml` ignores GHSA-fc5q-39xc-vjpf (a ReDoS in
+  picomatch, every version up to 4.0.7, no patched release), with its reason beside it: picomatch is reached only by development
+  tooling (vite and fdir), and the published `@mnema/code` ships `string-width` alone. After that date the check accuses it again.
+- **Every read checks the signed checkpoints, and only what a signature proves governs** (ADR-557 to ADR-562). A read
+  folds each tail's `checkpoints.jsonl` over its events: the root and the link of every line, and the signature of the
+  last line of each tail, which binds every earlier one (every signature when anything fails, to name the first). The
+  events a holding checkpoint covers are proven, and so are the events this machine's signed note in `locks/` vouches
+  for (a write whose checkpoint did not land, the act in progress). The projection holds proven events only, so the
+  edit gate, the switches, the roster and every read that opens the record decide on them alone, and so does the gate
+  of a move: an event no signature proves neither refuses an accept nor lets a supersede name its successor.
+  - A run a checkpoint does not hold over (a rewrite re-chained under its checkpoints, a root or a signature replaced,
+    a checkpoint signed by a key the record does not hold), a signed event that is gone, checkpoints this machine
+    signed that are no longer in the file, and unsigned events beyond one write's window (more than 64, not at the
+    tail's end, or a tail with events and no checkpoint that verifies) are left out of every answer and said first,
+    `issue [T2/T4] ...; these entries were not served`; the gate denies and every write is refused while one stands,
+    with the way out (in the public tree, `mnema tail repair <tail>` puts the tail back from the history; for a tail with no
+    checkpoint, one more write on the machine that wrote it signs one, then commit it).
+  - One write's window at the end of a tail (at most 64 events above the last checkpoint) is served and said last,
+    `recorded and not yet signed`, and governs nothing until a checkpoint covers it; nothing denies over it.
+  - A catch-up takes only what new checkpoint lines prove, each signature checked; anything else replays the record.
+  - What a read does not ask, and `verify` does, is in [What it proves](docs/what-it-proves.md).
+- **Reference rows can show a record's state and title when the node carries them.** The title stays on one line, and rows with neither field keep their original bytes. The ordinary reference walk does not fill these fields yet. Thanks @dh1011.
+- **A search of several words that finds nothing now says every word must match.** Under "Nothing recorded matching …" it adds "Every word has to be in the same record: try fewer words.", so an empty answer no longer reads as nothing recorded on the subject when dropping a word would have found it. Thanks @fkolo.
+- **`mnema search --scope all` is accepted** as the same as leaving `--scope` out, and the flag's help says so. Other `--scope` consumers keep refusing `all`. Thanks @prascli.
+- **`mnema audit exposure`, `audit antipatterns`, `export` and `site` read the tails once.** The sentence about lines a newer mnema wrote used to cost them a second replay of the same tails; it is now taken from the reading they already make, so each is faster (`audit exposure` took about half the time on a record of this repository's size) and prints the same bytes.
+- **The dependencies the package bundles moved up.** `string-width` 9.0.0 (the one dependency `@mnema/code` declares), `@sigstore/bundle` 5.0.1, `@sigstore/verify` 4.1.3 and `commander` 15.1; the notices of the package say so.
+- **The claim workflow reads more claims and answers the ones it cannot read.** "Claiming this", "I'm working on this", "I'll take it", "assign me" and the like assign a free `good first issue` or `help wanted` issue to a contributor as `/take` does, a comment that sounds like a claim but matches nothing gets one reply that says to write `/take`, and the daily run assigns the author of an open pull request that closes a free issue and frees a hand assignment of an outside contributor after 14 days without a pull request, as it does its own. An outside pull request that waits on its author after a maintainer requested changes, or asked the author by name in a comment, gets one reminder after 7 days and one note after 14 days; the workflow only comments.
+- **The counts the guards keep per file restate themselves.** The ledgers of import clauses per file and of the commands
+  each page hands over (three of them) fail, when a count moved, with the line to change and the number to write, and
+  `pnpm vitest run <the guard's file> -u` rewrites those numbers in place. A file with no line and a line with no file
+  still fail: a person lists those on purpose.
+- **The em dash rule is lifted from the repository.** The check "the pull request text" and the guard that refused
+  U+2014 in every text file are removed, with their pages and the rows that named them; CONTRIBUTING.md and AGENTS.md no
+  longer state the rule.
+- **The notice of an update not yet applied reaches a machine that only uses a host's plugin.** The first verb a person
+  runs at a terminal on a machine with no state file (not `init`, `mnema mcp` or `mnema upgrade`, and not under
+  `--json`, in a hook or in a pipe) notes the running version in `machine-state.json` as the one applied, so an update
+  installed later is told the next time. `init` and the MCP server still leave the home as it was found.
+- **The hooks that answer the host in JSON say a record that did not answer.** After a write, after a question to the
+  person, after the agent tool, after a compaction, at the end of a response and at the end of a subagent, a refusal of
+  the record (a line it cannot read), a record held by another process and a run cut by its time (nine seconds for the verbs of Claude Code's hooks and of Copilot CLI's `choice-settled`, ten for the gate of Codex and Qwen Code, six for Copilot CLI's hook after a write, Gemini CLI and OpenCode) were silence;
+  they are now one line inside the reply: that the record was not handed over, or was not consulted. It goes in the
+  field the host reads as context (`additionalContext`; the flat one in Copilot CLI; `AfterTool` in Gemini CLI; the
+  result of the call in OpenCode), never outside the JSON and never as a decision that sends the agent back to work.
+  At the end of a response and of a subagent, whose context field would send the agent back to work, it goes in the
+  `systemMessage`; at the end of a session it is not said. The gate that lets a write through because the record did
+  not answer, where no rule that refuses it or asks for a person addresses the path, says it beside the write in Codex
+  and Qwen Code, and in Copilot CLI and Gemini CLI in the hook that follows the same write, which asks the record itself (it says a record another process holds, a line it cannot read and a run cut by its time, and is silent when no `node` takes `mnema`, when `mnema` exits non-zero with no code and when what it printed is not a reply), and in OpenCode in the result of the call; VS
+  Code and Cursor's agent have no such hook here, and Claude Code's gate is a call the host makes itself, so a write it
+  lets through for want of an answer passes with nothing for the model there (the hook after a write says a record that did not answer
+  only for the files it reads). What the gate refuses, and the words of the refusal, are as before. The hooks set `MNEMA_FOR_A_HOOK=1` for the verbs they run (`after-a-write`,
+  `beside-a-write`, `before-a-write`, `settled`, `tally`, `corrections`, `handback` and `dispatched`), and a refusal then opens
+  with its code alone on the first line of the error stream, as `brief` and `recall` do under `--hook`; a person typing
+  a verb sets nothing and reads what they read before.
+- **The mirror of what a session hands to other agents records only this project's work, and names a brief only when the prompt points at one.** A dispatch whose prompt cites places that exist (a file or a folder, of any extension: an absolute path, `~/`, `./` or `../`), one in another repository and none in this project, is no longer recorded: the second stream says so and the session task's closing note counts it. A place in no repository (a scratch folder) says nothing either way, and only the first twelve places a prompt cites are looked at. The brief names a file only when a word such as `read`, `see`, `follow` or `leia` points at it and it is not in another repository (a file that is only mentioned, like `CHANGELOG.md`, is not named), and the id of a task, decision or pattern of this project that the prompt cites becomes `Brief in the record: <id>` with no pointing word needed. The prompt itself is still never recorded.
+- **`npm i -g @mnema/code` installs 5 packages, not 145.** The published manifest declares only what the bundle imports
+  at run time, `string-width`; the other twelve dependencies (the four sibling packages included) are
+  `devDependencies`, because the bundle carries their code. The tarball holds `dist/bundle/` (the stack index now sits
+  in `dist/bundle/stack-index/`), the notices and the manifest, and its `exports` name only `package.json`. If you
+  imported `@mnema/code` or `@mnema/code/library` from npm, that import now fails with "not exported": the library
+  is not a published surface, and the workspace's own `exports` are unchanged for the packages that build against it
+  here. The packed-install check and the Windows and macOS smoke now install `@mnema/code` alone and fail above five
+  packages.
+- **The pages now describe what changed since 0.1.8.** Documentation only, no behaviour changes: the help of the hook verbs
+  says that a refusal opens with its code alone under `MNEMA_FOR_A_HOOK=1`, and of `corrections` and `tally` what counts as
+  the person's line; the backup pages say that a copy of another record is asked and undone and that a git remote is a
+  destination; the pages on `verify`, `doctor`, `recall`, the glossary and the install page say what a symbolic link in the
+  record does, what `doctor` lists, what the last-session section cites, what a write after a branch switch leaves, and how to
+  check a release's Sigstore bundles.
+- **The marketplace lists both plugins from the `release` branch, and `mnema doctor` says whether the installed plugin's files are the released ones.**
+  The branch is moved to each release's tag by the release workflow, with a deploy key only that job can read, and by a push that
+  is refused unless it is a fast-forward; the entries of `.claude-plugin/marketplace.json` are now of the `git-subdir` form with
+  `ref: release`. A plugin installed from the folder of `main` is updated with the commands in
+  [Install](docs/install.md#if-you-already-had-the-marketplace), measured on Claude Code, Codex and Copilot CLI. `doctor` hashes the
+  folder Claude Code installed the plugin in (a line ending is not a difference) against the digest the build wrote into the binary,
+  and says "the ones released with this binary" or "the label but other content"; it says nothing where the binary is not the
+  bundle. A copy of `plugin/opencode/mnema.js` and the Gemini and Qwen checkouts in the Hosts page are now of a release tag, not `main`.
+- **The property tests spell their seed once, in a setup file every configuration loads, and `exitCodeOf` is pinned to rank a broken ruler above a passed run.** Two small test changes, no change to the product. Thanks @tylrcc.
+- **`status`, `brief`, the hooks, the edit gate and the server's tools name a symbolic link in a record, serve the rest, and open nothing it points at.** Until now only `verify` did: a segment, `checkpoints.jsonl`, `tailproof.json`, a key file or a witness file replaced by a link was followed by every other read, so the bytes of a file outside the repository could be served as the record, and a tail that was a link vanished from them in silence. A segment or a tail that is a link is now left out of the reads that serve the record, and each says where it is (`tails/<tail>/000001.jsonl is a symbolic link, and a record is read from its own files and directories: ...`) with the way out, which is to replace the link with the folder or file it points to. They say it first, as they say a line they cannot read (see the entry on a line that does not read); a link at `checkpoints.jsonl`, `tailproof.json`, a key file or a witness file is not among the parts these reads leave out, and `verify` is what fails on it. A write is refused (the file the link points at is not touched), and the edit gate denies. The readers the command hooks of Cursor, Qwen Code, Gemini CLI and OpenCode run before `mnema` doubt a link too, found by `lstat` and never opened, so the verb runs and denies the write instead of the hook letting it through, and a link to a pipe hangs neither them nor a command. A cache that remembers a segment is not believed over one that became a link. The record's root and the folders above it are not judged.
+- **The suite runs in three shards per Node.** CI used to run the whole suite in one job per Node, 11 to 14 minutes of which
+  the pull request waited. Each Node now runs it as three shards at the same time (`test (node 24.15.0, shard 1/3)` and the
+  other eight), lint and the type-check run once in `lint + typecheck` instead of once per Node, and the coverage of the three
+  shards on Node 24 is merged in `the coverage gate`, which checks the same thresholds against the figures of the whole
+  suite. A guard fails if the matrix and the steps disagree on the number of shards, or if the merge does not wait for them
+  and count their blobs.
+- **The write that founds a tail signs a checkpoint over what it founded before the act goes on.** A process killed later in a new
+  tail's first act, after its writes and before the checkpoint that ends the act, left a tail with events and no checkpoint, which a
+  clone withholds and which denies there until the next write of its key; now a clone reads the founding as proven and the act's later
+  writes as the one write's window, served and governing nothing. Only a crash inside the founding write itself, between its lines and
+  its checkpoint, still leaves a tail with no checkpoint. An act that founds a tail and writes nothing more signs nothing more at its
+  end; one that goes on signs one checkpoint more. The checkpoint, its format and its signature are the ones the writer always signed,
+  a tail that already holds events is written as before, and the second reader needs nothing.
+- **The notice of events recorded and not yet signed says what they cost.** While such a window stands a catch-up cannot take only
+  the new lines, so every session reads the whole record again (on a 503-event record, `mnema status` took 0.33 s without the
+  window and 0.77 s with it, on a loaded machine); a window nobody signs makes that permanent. The line now says so, and says how it
+  ends: the tail's owner writes once (and commits), or, in the public tree, `mnema tail repair <tail>` puts the tail back from the
+  repository's history. What is proven, and what the gate decides, did not change.
+- **What an earlier mnema kept in the record's own `keys/` and `locks/` is moved at the first write.** Once per key and checkout, the
+  id and the notes of the key's tails go to the new places, under the earlier lock and then the new one, the id last: an interruption
+  leaves a write that finishes the move, never a fork. Where the two places hold different notes of one tail, the tail is retired
+  (no write goes on with it, and a new one is opened), and a note or an id an earlier mnema writes in the record again afterwards
+  is left where it is. A checkout that an earlier mnema still writes holds one tail more, for as long as it writes, and `verify`
+  accepts it as it accepts any tail. One window stays: after the move this mnema writes a tail only under the new lock and the earlier
+  one only under its own, so an earlier mnema process that opened its writer before the upgrade and makes a second act in the same
+  process, at the very moment this one writes the same tail, can start from the same end and fork it. Restarting the host after
+  updating closes it.
+- **A write inside a repository is refused where the notes cannot be kept, and the note naming each line is made certain first.**
+  The note an append writes before its line is synced and read back; where that fails, the write is refused with
+  `INTENT_NOT_KEPT` and nothing is written. A git directory that lies inside the working tree, and a place under `.git` that
+  cannot be written, are refused by name with `MACHINERY_UNAVAILABLE`, and a worktree whose git directory is gone is not given
+  one again. The refusal to write through a symbolic link follows the lock and the notes to their new place. Each write in a
+  repository syncs the intent note and its directory, which one write in a repository did not do before.
+- **A project reached through a link notes its tail where the file system says the project is**, so the folder and the link share
+  one place and one lock.
+
+### Fixed
+
+- **A build of mnema no longer rewrites the read cache another build wrote, unless it is a newer version.** `locks/projection.db`
+  is one file per tree and carries the stamp of the code that wrote it, now with the mnema version. A process whose code
+  differs, such as another installed version or a checkout under development, used to replay the whole record and rewrite
+  the file, and the long-lived server of the first build then replayed it back (158 MB read and 114 MB written per write in
+  a measured session). Now only a newer version takes the file over (once, after an update); the same version or an older
+  one, and a file that is busy or locked, builds in memory for that process and leaves the file alone. A file with no stored
+  version counts as the oldest, and a suffix such as `-beta` does not order versions. The process that does not take the file pays a replay on each command and each hook of the
+  command line, and once per MCP server. Deleting `locks/projection.db` is always safe. A missing or damaged file is still
+  built and kept.
+- **A rewrite of the record that keeps its size is no longer served from a warm cache.** An edit to a line before the last one of
+  a tail's live segment, to the same size, used to leave the projection cache and a session's memory of the record where they
+  were: the same unreadable line was refused by a cold read and accepted by a warm one, and a decision turned from accepted to
+  rejected was reported as it had been. The cache now keeps, for the segment each tail is appending to, its size, its modification
+  time and the sha256 of the bytes below what it read, and hashes only when the size or the time moved; a session replays whole
+  when its last segment changed without growing, and the small index of the other projects of a workspace carries the same time.
+  It does not see a rewrite that puts the modification time back on purpose, nor one inside the resolution of the filesystem's
+  clock (a second on HFS+, two on FAT and exFAT): `verify` and a cold read are what read every byte.
+- **A tail proof a power cut left empty or cut short is written again, and the staging notes of a killed writer are removed.** A
+  `tailproof.json` that existed and did not parse was never replaced: every later write passed in silence and `verify`, in both
+  readers, refused the tail for good. The next write of the tail now writes it again, to the disk like the birth, when it is empty
+  or does not parse; one that parses is left as it is, whichever record it names. The files a writer stages in `locks/` before it
+  renames them into place (`<tail>.head.<pid>`, `<tail>.head.sig.<pid>`, `<tail>.cited.<pid>`) stayed for good when the writer was
+  killed in between; a writer holding the tail's lock now removes the ones of that tail whose pid no longer answers, and never the
+  ones of another tail or of a writer that is alive.
+- **A tail that lost its start is refused for the damage first.** When the segment of a tail was emptied or deleted, or the first
+  segment of a tail of several was removed, the first refused write said `STALE_ANCHOR` and advised deleting `keys/<fp>.anchor`,
+  which is not the damage (after it the write said `TAIL_DAMAGED`, or passed over a tail with no start and left `verify` failing).
+  A write whose recorded identity no longer counts its key now asks the tail first and says `TAIL_DAMAGED`: where the tail ends
+  short of what its checkpoints signed, or where it begins above seq 0. `mnema init` says the same refusal, not the anchor's.
+  A tail removed whole is still refused `STALE_ANCHOR` first.
+- **A `CLAUDE.md` with many unclosed HTML comments no longer slows `init`, `instructions` and `doctor`.** Whether the file imports `AGENTS.md` is read in one pass: each comment marker is looked up once, so 20,000 lines of unclosed comments take milliseconds instead of more than a second. Thanks @bfs2021.
+- **A longer run of backticks no longer closes a code span early** when mnema reads whether a `CLAUDE.md` imports `AGENTS.md`: a span closes only at a run of exactly the length of its opener, so a longer run neither ends it nor counts as part of a shorter one. Thanks @jay23606.
+- **A checkout that goes back and forth between two branches no longer opens a tail at every visit, and a worktree no longer opens one
+  for nothing.** When the tail a worktree's hint names does not end where this machine left it, the write now goes on with another tail
+  of the same key that does, before it opens one: a tail this worktree wrote itself on the branch it is on now, or whose end is already
+  on the base branch (the remote's default branch as the clone last read it), and that no other worktree names as its hint. Six visits alternating between two
+  branches leave two tails, not six; a worktree made after the others were merged and removed goes on with a tail they left. A tail
+  whose end only some branch holds is never gone on with by another branch (another worktree's, a branch cut from the one that wrote
+  it, or a detached HEAD, the tail the hint names included): a branch cut from another that the host has not merged founds a tail, so
+  two branches never write one tail file past the point they share and a squash merge of one and a merge of the other on a host with
+  no merge driver conflict on none. A tail no mark of the worktree speaks of (written before marks were kept) is asked of the base
+  branch once, and the first write after it is marked. In a repository kept in the `reftable` format, whose `HEAD` file names no
+  branch, the branch is asked of git. The questions put to the base branch take ten seconds in all; a git that does not answer in that
+  time counts as no, the write opens a tail, and the sentence says the base branch did not answer. Where a repository has no remote, or no default branch
+  known to it, a worktree goes on only with the tails it wrote itself. No event, field, check or vector differs, and the second reader
+  needs nothing.
+- **A write that opens a tail where the key already writes others says why.** `mnema: wrote to a new tail, ...` now says whether this
+  repository holds no note of this machine writing any of them (a new clone, or the key on another machine), none ends here where this
+  machine left it or is on the base branch, the ones that do are the hint of another worktree, or they were being written by another
+  process. The first tail of a key in a record stays silent, as does a write that goes on with a tail.
+- **A tail founded in a record of many tails no longer cites every other tail's head.** The first entry of a new tail used to
+  name the head of every other tail, so it took about 20 KB among 300 tails and the whole record grew with the square of their
+  number. A writer now cites the frontier: the heads that no other tail's head already covers, the head of every tail that holds
+  the enrolment of a key, on a move or a retraction the head of every tail that holds its subject, and for the facts that add,
+  remove or vouch for a key every head it has not cited directly (ADR-321, ADR-506). The same first entry takes about 660
+  bytes at 101 tails and at 301, a record of 301 tails takes 14% of the bytes it took, `verify` is faster in both readers, and
+  a write is within a few percent of what it was. No reader, kind or field changed: both readers verify a record written either
+  way, and in a record that holds every tail the order and what a move had read are the ones citing every head gives. A clone
+  missing a tail that covered another can place some informative entries by the clock; `FORMAT.md` says which and measures it.
+  The writer keeps two notes more in `locks/` (what its citations cover, and what each tail cites), rebuilt from the tails when
+  lost or when they do not agree with the bytes.
+- **A folder or a file the disk will not open is named, not printed as the system's error.** A `tails/` folder, a tail's
+  folder or a segment with no permission, and a file where `tails/` or a tail's folder belongs, used to end commands in the
+  system's own message (`EACCES: permission denied, scandir ...`), inside a repository or outside one. The reads that
+  serve the record (`status`, `show`, `search`, `brief`, `rules`, `why`, the bare command) now serve around the part and
+  say it on the first line, as they say a line they cannot read; every write, `switch off` included, is refused naming where
+  the part is and what to do, and so is a write of the agent's server. The refusal names no repair: the verb that puts a line back from git puts
+  back no permission, and the private and the global tree have no history to put anything back from. A test
+  runs the binary on each damage, outside and inside a repository, and is red on any name from the system's own table
+  of errors.
+  The same holds for the folders a write meets on its way: a `locks/` or a `keys/` folder with no permission, a file
+  where `locks/` belongs, and an installation id the disk will not open or create are named by their place (`locks`,
+  `keys/<name>.inst`) in every tree and in the key folder, and so is the doctor command's listing of `keys/`. A restore
+  of another record over a tree whose `tails/` folder the disk will not open is refused naming the part, instead of
+  reading the tree as holding no tail and putting the copy over it. The agent's server refuses a write over such a part
+  with its own code, `UNREADABLE_PART`, and in words for an act that names no path.
+  A part outside the record's own folder is named with where it is (the git directory's `mnema` folder inside a repository,
+  the identity's keys folder in the mnema home), and `doctor` lists each such folder it cannot open as something to do,
+  as a read, instead of saying all is well.
+  Not covered: the audit commands (`verify`, `export`, `backup status`) refuse in one block and do not serve around the
+  part.
+- **A detached OpenTimestamps proof with bytes after its end is refused by both readers.** The Python reader refused a `.ots`
+  with trailing bytes ("N trailing bytes after the proof"), and the TypeScript reader read the proof and ignored the rest, so
+  the same file was a refusal in one and a verified witness in the other. The TypeScript reader now refuses it with the same
+  words. A vector both readers run (`PROOF_WITH_A_TRAILING_BYTE_HEX`) holds them to it; the existing vectors and the proof
+  format are unchanged.
+- **A `mnema decision review` run with no terminal offers an accept only where an agent may make one.** With `agent-accepts`
+  switched off it already left only the reject line; with the switch unreadable it still offered the accept line,
+  which an agent is then refused. It now leaves only the reject line and says the switch could not be read. The pages that
+  describe the VS Code extension (`docs/packages.md`, `docs/features.md`) now say that with `agent-accepts` off its Accept
+  button is refused and a person accepts with `mnema decision review` in a terminal, as the extension's own README already did.
+- **`git clean -fdX` no longer makes the next write open a tail.** Inside a git repository, a writer's lock and its notes of what it
+  wrote last (`<tail>.lock`, `.head`, `.head.sig` and `.cited`) now live under the repository's common git directory
+  (`<git common dir>/mnema/<project>/public/locks/`), where a clean of what git ignores does not reach, and each worktree keeps its
+  installation id as a hint under its own git directory (`<git dir>/mnema/<project>/public/keys/`). The write after a clean goes on
+  with the same tail instead of opening one, and says nothing, as it never did. What a reader of the record sees is unchanged:
+  no event, no field and no check differs, and the second reader needs nothing.
+- **A write the disk could not create a segment for says nothing was written.** The refusal said the part of the write that
+  reached the tail "could not be cut back" when no file had been created, so nothing had reached it. `docs/what-it-proves.md`
+  now says what a failed `fsync` leaves unproven: a checkpoint proves the bytes the writer saw, not that they reached the disk.
+- **A write the disk fails now says whether the fact landed, and no longer reports a failure for one that did.** A full disk
+  (`ENOSPC`) or an I/O error (`EIO`) used to end a write with the bare errno and exit 1 whichever file call had failed, though
+  three of the four calls that can fail leave the fact on the tail: the append of its checkpoint, and the sync of the segment or of
+  the checkpoint file. A caller that retried wrote the fact twice. Now, where the line was not written, the write is refused
+  by name (`WRITE_NOT_LANDED`, the errno in the sentence, `isError` on the MCP tool, exit 1) and trying again is safe; where the
+  line is on the tail and its checkpoint is not, the write succeeds (exit 0, no `isError`) with one line, `recorded, not yet
+  signed: the next write signs it`, and the disk's error, which the next write then signs; where the checkpoint is in the file
+  and only its sync failed, the line says the disk did not confirm the signature. The command line prints the line on standard
+  error and the server puts it in the reply (a program that calls the library, and a hook, get it on the standard error of their own
+  process, as they do the sentence for a new tail). A write of several entries that the disk tears halfway is cut back to what the
+  segment held before it, so "nothing was written" is true of the file. A sync that fails after the line was written is decided by reading the end of the
+  file, not by the error. It does not retry a failing disk, and a power cut or a disk that fails after reporting success is
+  still for `verify` to find.
+- **Refusals for a long text no longer end in `.:`.** The sentences that report a missing text or a text given from
+  two places ended in a period, and the printer joins the sentence and its detail with `: `, so a person read `.:`.
+  The sentence now has no final period, and the detail keeps its own. Thanks @bfs2021.
+- **Relinking tails no longer writes over an altered entry.** In a directory holding tails of two records, which is
+  where the verb is used, the check that refuses a write while an entry is altered saw nothing, because every reading of
+  such a directory reads no tail; the relink was signed over the altered record. The check now asks the chain's own
+  verification there. A test enumerates every verb, hook and agent tool declared as writing and runs each over an
+  altered entry and over a line that cannot be read.
+- **Four patterns that backtracked quadratically on input the product does not write are read in one pass.** The `name:` and `type:` lines of a host memory file, the e-mail shape of a Sigstore identity, the trailing slashes of a tar entry name and of the folder the two ADR scanners read now take milliseconds where the worst cases took 1.5 to 14 seconds. What each one accepts is unchanged.
+- **Harness text no longer reads as something the person said.** The reading of a Claude Code transcript took a `user`
+  line with no `origin` as the person's prompt, so a compaction summary, a local command (`<command-name>`,
+  `<local-command-stdout>`) and `[Request interrupted by user]` were counted as a person's words: they could end a
+  response in `mnema tally` and be quoted as a correction by the corrections hook. A line is now a person's only when
+  the host marks it `origin.kind: human`, and a compaction summary is passed over even when it carries that mark. A slash
+  command the person typed still begins a new response, but its text is never quoted as something they said. A
+  transcript of an older Claude Code with no `origin` field has no line read as the person's (it fails closed).
+- **With `agent-accepts` off, an agent can no longer replace a decision or switch the brake back on.** A `supersede`
+  is now asked like an `accept`: refused (`AGENT_ACCEPTS_IS_OFF`) when it declares an agent, and when it declares none
+  unless it is made at a terminal, through `decision supersede` and through `decision_transition` alike (before,
+  an agent took a decision a person had accepted out of force by superseding it with a proposed successor, and nothing
+  was in force afterwards). `mnema switch on agent-accepts` is a person's too: it is refused
+  (`AGENT_ACCEPTS_NEEDS_A_PERSON`) with an agent declared and with no terminal, and `switch off` and every other channel
+  stay open to anyone. `reject` is unchanged.
+- **With `agent-accepts` off, an agent cannot adopt or deprecate a pattern either.** `skill_transition` (adopt and
+  deprecate) and the command line's `skill move` are asked like a supersede, under the tail's lock: refused with an
+  agent declared, and with none unless at a terminal. `review` and `reject` are unchanged. The tool descriptions of
+  `decision_transition` and `skill_transition` say so.
+- **The first write after `git init` goes on with the tail `mnema init` wrote, instead of founding a second one.** `mnema init` in a folder that is not yet a git repository writes its first entries to a tail with no mark of the branch, and a repository with no remote has no base branch to ask, so the first write after `git init` founded a second tail and left the first with only those entries. A tail that is the only one of its key in the checkout, that no mark and no note of another tail of the key on this machine speaks of, and that either no commit holds a file of or every ref that contains a commit holding one (branches, remote-tracking branches and tags) is the branch the write is on, alone, is now continued, so `mnema init`, `git init`, a commit of the record and a first write make one tail, not two, and the write marks it with the branch it is on. Everything else is as it was: a tail with a mark on another branch, one of several tails of the key, and one another branch, a remote or a tag holds too still ask the base branch, and so does a branch cut later from the one that wrote the tail. The private tree and the global one keep asking the base branch, since no repository's history holds them.
+- **`mnema recall --hook` stays inside what a hook carries when the last session recorded hundreds of decisions.** The section
+  on where the last session stopped named every decision it recorded on one line; on a record where one session had recorded
+  about 590, the text came to 12,271 characters, over the 10,000 a hook carries, so the host replaced it with a file path
+  and the session opened with no notes. The section now names the newest five and counts the rest, and the verb hands
+  nothing, rather than a text above the ceiling, when even the part that is always printed would not fit, and says on the error
+  stream that it did.
+- **The shell blocks of the command reference pages hold no trailing comment**, so a block a reader pastes runs as pasted. The `completion` and `instructions` pages and `docs/cli-reference.md` were changed first, and four more pages followed. Thanks @mentallyunstable-lab.
+- **A write no longer goes through a symbolic link in the record.** A link where the writer writes (`tails/`, the tail's own
+  directory, `keys/`, `locks/`, or a segment, `checkpoints.jsonl`, `tailproof.json`, the public key, or a lock or note in
+  `locks/`) used to carry the bytes to wherever it pointed while the write read as done, and a `locks/` that was a link
+  received the lock, the notes and the staging files. Now the write is refused by name (`RECORD_LINKED`, the path of the link
+  in the sentence, `isError` on the MCP tool, exit 1), with nothing written and nothing the link points at opened; the
+  hooks' own write says it in the reason. It does not found a new tail in the link's place: the link stays, and the refusal
+  says to replace it with the folder or file it points to. `init` refuses a linked `.gitignore`, `.gitattributes` or
+  `.mnema/README.md` the same way. A read no longer creates its projection cache through a linked `locks/`: the cache
+  stays in memory there, so the folder the link points at gains no file from a read either. A write is refused when a link stands in a place it writes, and not for a link anywhere
+  else in the record, which the reads already refuse. The one gap left is a window between the question about `locks/` and the creation of the lock: a `locks/` that becomes a link in it receives the lock file, and the question under the lock refuses right after.
+- **A write is refused over a tail that begins above seq 0.** With the tail's first segment file gone and the anchor still counting,
+  the next write appended over the rest and left `mnema verify` failing on a seq gap. The writer now refuses it as `TAIL_DAMAGED`
+  ("begins at seq N and not at seq 0"), whatever the anchor says, and leaves the tail as it was; so does a checkpoint over it. A first segment emptied, or cut inside its first line, with segments after it is the same missing start. `mnema init` and the write ask the
+  files one rule: a tail that only lost the last newline of a signed line is named by both (`init` named nothing before). Checkpoints
+  taken out under a whole end are still named by the writer alone, because they need the signed note of the key's last write.
+- **`mnema verify` reads a tail's checkpoints before the tail, and the Action labels a pull request only from proven decisions.** A verify run beside a write no longer reports a signed fact as missing, and its output on a quiet record is unchanged. The GitHub Action names a decision a pull request cites only from events a signed checkpoint proves, as every read of the product does since 0.1.9; a decision past the last checkpoint is named by its id alone.
+
 ## [0.1.8] - 2026-11-11
 
 ### Added
@@ -2997,6 +3917,8 @@ Requires Node ≥ 22.12.0; the packages are ESM-only.
   committed tree (`packages/chain/FORMAT.md` §4.1).
 
 [Unreleased]: https://github.com/mnema-work/mnema/commits/main
+[0.1.10]: https://github.com/mnema-work/mnema/releases/tag/v0.1.10
+[0.1.9]: https://github.com/mnema-work/mnema/releases/tag/v0.1.9
 [0.1.8]: https://github.com/mnema-work/mnema/releases/tag/v0.1.8
 [0.1.7]: https://github.com/mnema-work/mnema/releases/tag/v0.1.7
 [0.1.6]: https://github.com/mnema-work/mnema/releases/tag/v0.1.6

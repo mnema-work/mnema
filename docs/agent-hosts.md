@@ -40,20 +40,25 @@ They are text the people and agents working on it wrote.
 
 Each was accepted, and none of them superseded. For the argument behind one, ask
 `read_record` for its id.
-Each says who accepted it: the identity, and whether the act had an agent on it or not.
+Each line ends with the day it was accepted and whether an agent accepted it or no agent was declared.
+The identity is mnid:c0fc3c71, unless a line names another.
+0 of them were accepted by an agent and 2 with no agent declared.
 
 No other decision recorded here is awaiting a judgement.
 
-- **ADR-2: UTC everywhere below the presentation layer** · `01a0edc3-5adf-7000-89f5-ca9c43baaffc` · accepted by mnid:c0fc3c71 (a person)
-- **ADR-1: Keep money as integer cents** · `01a0edc3-591f-7000-a5cb-26a226118ccc` · accepted by mnid:c0fc3c71 (a person)
+- **ADR-2: UTC everywhere below the presentation layer** · `01a0edc3-5adf-7000-89f5-ca9c43baaffc` · 2026-10-01 · no agent declared
+- **ADR-1: Keep money as integer cents** · `01a0edc3-591f-7000-a5cb-26a226118ccc` · 2026-10-01 · no agent declared
 …
 ```
 
 Names and ids, never bodies: the argument behind a decision is one request away
 (`read_record`, over MCP), and it arrives only when the agent asks for it. What does
 arrive beside each rule is who accepted it, so a rule a stranger's clone planted cannot
-open a session looking like the team's: the identity, a person or an agent, and a mark
-on an identity nobody else has ruled with.
+open a session looking like the team's: the header names the identity that accepted most
+rules and says how many were accepted by an agent and how many with no agent declared; each line says
+the day and `agent` or `no agent declared`, and names an identity (with a mark when nobody else has
+ruled with it) only when it is another one. `mnema status` prints the same two counts above
+its list of decisions in force.
 
 ## Signing as an agent inside a sandbox
 
@@ -62,9 +67,12 @@ An agent key is a second key of your identity that an agent host signs with, so 
 (the [guide on a second machine and your key](a-second-machine-and-your-key.md#a-key-that-signs-for-its-person-under-a-name) has the rest):
 
 ```sh
-mnema key request --agent claude --anchor <your identity>   # makes the key, prints a line
-mnema key enroll --agent claude                             # with your own key: records it
-mnema key revoke --agent <fingerprint> --reason "<why>"     # retires it
+# makes the key, prints a line
+mnema key request --agent claude --anchor <your identity>
+# with your own key: records it
+mnema key enroll --agent claude
+# retires it
+mnema key revoke --agent <fingerprint> --reason "<why>"
 ```
 
 `request` makes the key in `agents/claude/` under the data directory (`~/.mnema`, or `$MNEMA_HOME`), in the clear, apart

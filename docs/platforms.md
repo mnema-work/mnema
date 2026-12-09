@@ -16,6 +16,9 @@ drives the installed binary:
   does, and none is made there, nor a link at any other place a reader reads, nor a OneDrive placeholder (which both
   readers read as the file it holds) or a WSL link (a link to the binary from Node 24.16, whose libuv is 1.52, and not on the floor, 24.15);
 - `mnema doctor`;
+- the MCP server, started by the installed launcher as a host starts it: it must answer `initialize` and `tools/list`
+  over standard input and output (a list that holds `bootstrap` and `capture_memory`), end its session and exit 0 when
+  its input ends, and write no stack trace;
 - two of the plugin's hook scripts, started as Node starts them: `session-start.mjs` must hand over a decision in
   force, and `edit-refuses-a-write.mjs`, with Cursor's arguments (`--host cursor`) and a Cursor payload, must refuse
   a write under a rule, naming that rule (a refusal that says `mnema` could not answer fails the check), when the
@@ -38,7 +41,7 @@ stops at 260 for a whole path, drive and separators included, so the project fol
 Past that, `git checkout` or `git clone` can fail with `Filename too long` unless `git config core.longpaths true` is
 set, and the Python reader may fail to open the file unless the system's `LongPathsEnabled` is on. The job turns
 `core.longpaths` on for the repository's own fixtures, and its record holds no witness, so neither failure is
-exercised for the installed product.
+exercised for the installed product. On Windows, `mnema doctor` measures the record against that limit and, where git's `core.longpaths` is not true, says the command to run; it never writes git's global configuration.
 
 On Windows the hooks start `mnema.cmd` through `cmd.exe`, which cannot be given a `"`, a `%`, a `^` or a line break
 inside a word. A path of `mnema` (the plugin's `mnema_path`) that has one is not run: the opening is silent, and a

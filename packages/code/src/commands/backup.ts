@@ -28,7 +28,7 @@
  */
 
 import { existsSync, lstatSync, statSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { recordNamedIn } from '@mnema/chain';
 import {
   AsideError,
@@ -62,6 +62,7 @@ import {
   type Pushed,
   prepareCopy,
   prepareRestore,
+  publicTreeIsLocal,
   type Restored,
   readBackupConfig,
   readCopy,
@@ -75,6 +76,7 @@ import {
   type Undone,
   undoAside,
   undoCommandFor,
+  vanishedLocalTrees,
   whyNotADestination,
   whyNotARemote,
   withCacheLock,
@@ -110,6 +112,8 @@ interface Project {
   readonly trees: readonly (readonly [BackupTree, string])[];
   /** The same, whether or not the tree is on this machine now: what `verify` and `restore` are about. */
   readonly wanted: readonly (readonly [BackupTree, string])[];
+  /** Whether git holds the public tree, so no copy is made of it. */
+  readonly publicIsInGit: boolean;
   readonly configPath: string;
   readonly resolved: ReturnType<typeof resolveTrees>;
 }
@@ -127,27 +131,42 @@ const saysOfNaming = (state: string): string =>
     ? 'its public tree holds tails of more than one record'
     : 'its public tree holds no tail that names a record';
 
-function locate(ctx: BackupContext): Located | BackupRefused {
-  const resolved = resolveTrees(ctx.cwd, ctx.env);
+/**
+ * Whether the public tree is in git's history, so a backup does not copy it: a project in a repository
+ * whose `.mnema/` git does not exclude. A local record is in a repository too, and git holds none of it.
+ */
+function publicIsKeptByGit(resolved: ReturnType<typeof resolveTrees>): boolean {
+  return (
+    resolved.projectPublicMachinery !== undefined &&
+    !publicTreeIsLocal(resolved.projectPublic as string)
+  );
+}
+
+function locate(ctx: BackupContext, vanished = false): Located | BackupRefused {
+  const found = resolveTrees(ctx.cwd, ctx.env);
+  // A restore may start from a local record whose folder is gone: the walk up cannot find it, git's exclude can.
+  const resolved =
+    found.projectPublic === undefined && vanished
+      ? (vanishedLocalTrees(ctx.cwd, ctx.env) ?? found)
+      : found;
   if (resolved.projectPublic === undefined) return { ok: false, reason: 'NO_PROJECT' };
   const naming = recordNamedIn([resolved.projectPublic]);
+  const kept = publicIsKeptByGit(resolved);
   const trees: (readonly [BackupTree, string])[] = [];
   if (resolved.projectPrivate !== undefined && existsSync(resolved.projectPrivate)) {
     trees.push(['private', resolved.projectPrivate]);
   }
-  // A repository's history is the public tree's backup: only a project without git copies it.
-  if (resolved.projectPublicMachinery === undefined) {
-    trees.push(['public', resolved.projectPublic]);
-  }
+  // A repository's history is the public tree's backup: a project without git, or with a local record, copies it.
+  if (!kept) trees.push(['public', resolved.projectPublic]);
   const wanted: (readonly [BackupTree, string])[] = [];
   if (resolved.projectPrivate !== undefined) wanted.push(['private', resolved.projectPrivate]);
-  if (resolved.projectPublicMachinery === undefined)
-    wanted.push(['public', resolved.projectPublic]);
+  if (!kept) wanted.push(['public', resolved.projectPublic]);
   return {
     record: naming.state === 'named' ? naming.name : undefined,
     why: saysOfNaming(naming.state),
     trees,
     wanted,
+    publicIsInGit: kept,
     configPath: backupConfigPath(resolved),
     resolved,
   };
@@ -179,6 +198,33 @@ function refusedBy(error: unknown): BackupRefused {
     return { ok: false, reason: 'REFUSED', code: error.code, message: error.message };
   }
   throw error;
+}
+
+/** How a verify brought a destination's cache up to the remote: cloned it, or fetched into it. */
+export type CacheRefreshed = 'cloned' | 'fetched';
+
+/** What verify will do to the cache of a remote destination, found before it does it. */
+function refreshOf(stored: string, configPath: string): CacheRefreshed | undefined {
+  if (!isGitDestination(stored)) return undefined;
+  return existsSync(join(cacheOf(dirname(configPath), stored), '.git')) ? 'fetched' : 'cloned';
+}
+
+/**
+ * A refusal after a remote destination's cache was brought up to the remote: the "Nothing was
+ * written" a refusal of the copy ends with is not true of the cache, and is not said.
+ */
+function afterRefresh(
+  refused: BackupRefused,
+  refreshed: CacheRefreshed | undefined,
+): BackupRefused {
+  if (refreshed === undefined || !('message' in refused)) return refused;
+  return {
+    ...refused,
+    message: refused.message.replace(
+      / Nothing was written\.$/,
+      ` The cache of the destination was ${refreshed} to read it; no file of the record was written.`,
+    ),
+  };
 }
 
 /**
@@ -402,7 +448,7 @@ export function runBackupRun(
     destination: shown(stored),
     copied,
     noPrivateTree: !project.trees.some(([tree]) => tree === 'private'),
-    publicIsInGit: project.resolved.projectPublicMachinery !== undefined,
+    publicIsInGit: project.publicIsInGit,
     pushed,
   };
 }
@@ -440,7 +486,7 @@ export function runBackupStatus(ctx: BackupContext): BackupStatus | BackupRefuse
         ...standingOfCopy(root, destination, project.record, tree),
       })),
       noPrivateTree: !project.trees.some(([tree]) => tree === 'private'),
-      publicIsInGit: project.resolved.projectPublicMachinery !== undefined,
+      publicIsInGit: project.publicIsInGit,
       git: isGitDestination(stored)
         ? { ...standingOfCache(stored, destination), cache: destination }
         : undefined,
@@ -645,15 +691,18 @@ export interface BackupVerified {
   /** Whether every copy is a record the readers accept, no tree is shown cut, lost or forked, and no commit of a git destination's cache is left unpushed. */
   readonly sound: boolean;
   /** Where the destination is a git repository: how the cache stands against the remote just fetched. */
-  readonly git: (CacheStanding & { readonly cache: string }) | undefined;
+  readonly git:
+    | (CacheStanding & { readonly cache: string; readonly refreshed: CacheRefreshed })
+    | undefined;
 }
 
-/** Reads each copy as a record and sets it against its tree. Writes nothing. */
+/** Reads each copy as a record and sets it against its tree. Writes nothing of the record; a remote destination's cache is brought up to the remote first. */
 export function runBackupVerify(ctx: BackupContext): BackupVerified | BackupRefused {
   const project = projectOf(ctx);
   if ('ok' in project) return project;
   const stored = assigned(project);
   if (typeof stored !== 'string') return stored;
+  const refreshed = refreshOf(stored, project.configPath);
   const destination = folderFor(stored, project.configPath, true);
   if (typeof destination !== 'string') return destination;
   const trees: TreeReading[] = [];
@@ -668,18 +717,22 @@ export function runBackupVerify(ctx: BackupContext): BackupVerified | BackupRefu
       }
     }
   } catch (error) {
-    return refusedBy(error);
+    return afterRefresh(refusedBy(error), refreshed);
   }
-  const git = isGitDestination(stored)
-    ? { ...standingOfCache(stored, destination), cache: destination }
-    : undefined;
+  const git =
+    refreshed === undefined
+      ? undefined
+      : { ...standingOfCache(stored, destination), cache: destination, refreshed };
   if (!trees.some((one) => 'reading' in one)) {
-    return {
-      ok: false,
-      reason: 'REFUSED',
-      code: 'NO_COPY',
-      message: (trees[0] as { noCopy: string }).noCopy,
-    };
+    return afterRefresh(
+      {
+        ok: false,
+        reason: 'REFUSED',
+        code: 'NO_COPY',
+        message: (trees[0] as { noCopy: string }).noCopy,
+      },
+      refreshed,
+    );
   }
   return {
     ok: true,
@@ -693,18 +746,20 @@ export function runBackupVerify(ctx: BackupContext): BackupVerified | BackupRefu
   };
 }
 
-/** Reads the copy of the global tree as a record and sets it against the tree. Writes nothing. */
+/** Reads the copy of the global tree as a record and sets it against the tree. Writes nothing of the record; a remote destination's cache is brought up to the remote first. */
 export function runGlobalBackupVerify(ctx: BackupContext): BackupVerified | BackupRefused {
   const machine = machineOf(ctx);
   const stored = globalAssigned(machine);
   if (typeof stored !== 'string') return stored;
+  const refreshed = refreshOf(stored, machine.configPath);
   const destination = folderFor(stored, machine.configPath, true);
   if (typeof destination !== 'string') return destination;
   try {
     const reading = readCopy(machine.resolved.global, destination, undefined, 'global');
-    const git = isGitDestination(stored)
-      ? { ...standingOfCache(stored, destination), cache: destination }
-      : undefined;
+    const git =
+      refreshed === undefined
+        ? undefined
+        : { ...standingOfCache(stored, destination), cache: destination, refreshed };
     return {
       ok: true,
       record: undefined,
@@ -715,9 +770,12 @@ export function runGlobalBackupVerify(ctx: BackupContext): BackupVerified | Back
     };
   } catch (error) {
     if (error instanceof BackupRefusedError && error.code === 'NO_COPY') {
-      return { ok: false, reason: 'REFUSED', code: 'NO_COPY', message: error.message };
+      return afterRefresh(
+        { ok: false, reason: 'REFUSED', code: 'NO_COPY', message: error.message },
+        refreshed,
+      );
     }
-    return refusedBy(error);
+    return afterRefresh(refusedBy(error), refreshed);
   }
 }
 
@@ -831,7 +889,7 @@ interface RestoreSubject {
 
 /** Reads what a restore would do, and asks nobody and writes nothing. */
 export function planBackupRestore(ctx: BackupContext, from?: string): RestorePlan | BackupRefused {
-  const located = locate(ctx);
+  const located = locate(ctx, true);
   if ('ok' in located) return located;
   const where = whereIsTheCopy(located, from);
   if ('ok' in where) return where;

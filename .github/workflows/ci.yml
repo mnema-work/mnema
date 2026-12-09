@@ -62,7 +62,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: ${{ needs.changes.outputs.code == 'true' }}
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ needs.changes.outputs.code == 'true' }}
         with:
           node-version: '24'
@@ -127,7 +127,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: ${{ needs.changes.outputs.code == 'true' }}
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ needs.changes.outputs.code == 'true' }}
         with:
           node-version: ${{ matrix.node }}
@@ -314,7 +314,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         if: ${{ needs.changes.outputs.code == 'true' }}
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ needs.changes.outputs.code == 'true' }}
         with:
           node-version: '24'
@@ -359,7 +359,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.15.0'
           cache: 'pnpm'
@@ -414,7 +414,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -434,7 +434,8 @@ jobs:
       # line they reach, and only one error at a time: the reader first failed here on import, on
       # a `bytes | str | None` alias, which is 3.9's grammar and 3.10's library. `mypy`, told the
       # floor, reads every line of the reader and names that class of error without running it.
-      # 1.19.1 is pinned: it is the last release that installs on 3.9, the only Python this job
+      # mypy 1.19.1 is pinned (with ruff and what they need, by the hash of every file, in
+      # `.github/python-tools/verifier-checks`): it is the last release that installs on 3.9, the only Python this job
       # sets up; 1.20 still targets 3.9 but needs 3.10 to run, and 2.0 refuses 3.9 as a target.
       # Installing a checker here does not break the reader's promise,
       # which is about what it needs to RUN, not to be checked; and it goes into a venv of its
@@ -445,11 +446,11 @@ jobs:
         id: types
         run: |
           python -m venv "$RUNNER_TEMP/types"
-          "$RUNNER_TEMP/types/bin/pip" install --disable-pip-version-check mypy==1.19.1
+          "$RUNNER_TEMP/types/bin/pip" install --disable-pip-version-check --require-hashes \
+            -r .github/python-tools/verifier-checks/requirements.txt
           "$RUNNER_TEMP/types/bin/mypy" --python-version 3.9 --warn-unused-ignores --cache-dir "$RUNNER_TEMP/types-cache" packages/chain/verifier/
           # The linter reads the rules in the reader's own `pyproject.toml`; it is in the same
           # venv, for the same reason as the type checker.
-          "$RUNNER_TEMP/types/bin/pip" install --disable-pip-version-check ruff==0.17.2
           "$RUNNER_TEMP/types/bin/ruff" check --no-cache packages/chain/verifier/
 
       # `vitest` and not the `test` script: `what-the-suite-left-behind` counts every step of this
@@ -474,6 +475,7 @@ jobs:
           packages/chain/src/chain/every-reader-refuses-bytes-that-are-not-utf8.test.ts
           packages/chain/src/chain/ots.test.ts
           packages/chain/src/chain/outside-vectors.test.ts
+          packages/chain/src/chain/proof.test.ts
           packages/chain/src/chain/second-reader-agrees-on-a-relink.test.ts
           packages/chain/src/chain/second-reader-agrees-on-enrolment.test.ts
           packages/chain/src/chain/second-reader-agrees-on-the-bytes.test.ts
@@ -486,8 +488,10 @@ jobs:
           packages/chain/src/chain/second-reader-session.test.ts
           packages/chain/src/chain/the-promise-between-versions.test.ts
           packages/chain/src/chain/the-writer-names-the-record.test.ts
+          packages/chain/src/events/both-readers-read-a-showing.test.ts
           packages/chain/src/format-doc.test.ts
           packages/code/src/site/the-verdict-in-the-browser.test.ts
+          packages/code/tests/a-decision-is-proven-in-one-file.test.ts
           packages/code/tests/a-line-is-repaired-from-git.test.ts
           packages/code/tests/a-power-cut-at-a-tails-birth-leaves-a-proof-the-next-write-rewrites.test.ts
           packages/code/tests/a-record-holding-a-kind-this-mnema-does-not-know.test.ts
@@ -525,7 +529,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -586,7 +590,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.15.0'
           cache: 'pnpm'
@@ -598,7 +602,7 @@ jobs:
         run: pnpm build
 
       # The Node under the binary changes here, after the build and for nothing else.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
 
@@ -635,7 +639,7 @@ jobs:
           path: site
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.15.0'
 
@@ -669,7 +673,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -682,7 +686,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install the oracle, pinned
-        run: python3 -m pip install skills-ref==0.1.1
+        run: python3 -m pip install --require-hashes -r .github/python-tools/skills-ref/requirements.txt
 
       - name: Both validators, the same verdict
         run: pnpm vitest run packages/stacks/tests/the-skills-ref-oracle-agrees.test.ts
@@ -707,7 +711,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -720,7 +724,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Install the oracle, pinned
-        run: python3 -m pip install skills-ref==0.1.1
+        run: python3 -m pip install --require-hashes -r .github/python-tools/skills-ref/requirements.txt
 
       - name: Build
         run: pnpm build
@@ -752,7 +756,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -820,7 +824,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
           cache: 'pnpm'
@@ -859,7 +863,7 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24.15.0'
           cache: 'pnpm'
@@ -872,6 +876,37 @@ jobs:
 
       - name: Pack, install the tarballs, run the README's quick start in a terminal, verify
         run: bash .github/the-newcomer-path/run.sh
+
+  # THE NPX RECIPE RUNS THE PAGE. `docs/install.md` shows how to try mnema in a scratch repository with
+  # `npx`, without installing it. This packs `@mnema/code` from the commit and runs that block, read from
+  # the page when the job runs, with `npx` turned toward the tarball (the one substitution), in an empty
+  # HOME, then checks the decision it recorded is accepted and `verify` is green. A block that stops
+  # running makes this red. Every pull request and push, no path filter.
+  # `the-npx-recipe-runs-the-page.test.ts` reads this job and the script.
+  the-npx-recipe:
+    name: the npx recipe from the packed file
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.15.0'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Pack, run the page's npx recipe against the tarball, verify
+        run: bash .github/the-npx-recipe/run.sh
 
   # THE PAGE MOVES WITH THE BEHAVIOUR. On a pull request that changes a golden of the surface (the
   # program's help, its transcripts, its completions, its init screens), the files changed must
@@ -892,7 +927,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
@@ -933,6 +968,7 @@ jobs:
       - the-guards
       - the-other-systems
       - the-newcomer-path
+      - the-npx-recipe
       - the-page-moves-with-the-behaviour
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -945,7 +981,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
