@@ -21,6 +21,7 @@
 
 import { spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -573,6 +574,68 @@ try {
       join(project, 'SRC', 'Billing', 'invoice.ts'),
     );
   }
+
+  section('the after-a-write hook reads a path the way this system writes it');
+  // A fake `mnema` stands where the product would and keeps what it was handed, so that "the verb was
+  // reached" can be read: the hook ends before the verb for a write that cannot be one of its kinds.
+  const handed = join(real, 'handed-to-the-verb.txt');
+  const fakeScript = join(real, 'fake-mnema.mjs');
+  writeFileSync(
+    fakeScript,
+    [
+      "import { writeFileSync } from 'node:fs';",
+      "if (process.argv.includes('--identify')) {",
+      "  process.stdout.write('@mnema/code 999.0.0\\n');",
+      '  process.exit(0);',
+      '}',
+      'const chunks = [];',
+      'for await (const chunk of process.stdin) chunks.push(chunk);',
+      `writeFileSync(${JSON.stringify(handed)}, Buffer.concat(chunks));`,
+      '',
+    ].join('\n'),
+  );
+  const fakeMnema = join(real, WINDOWS ? 'fake-mnema.cmd' : 'fake-mnema');
+  writeFileSync(
+    fakeMnema,
+    WINDOWS
+      ? `@echo off\r\n"${process.execPath}" "${fakeScript}" %*\r\n`
+      : `#!/bin/sh\nexec "${process.execPath}" "${fakeScript}" "$@"\n`,
+  );
+  if (!WINDOWS) chmodSync(fakeMnema, 0o755);
+  const afterWriteEnv = { ...hookEnv, CLAUDE_PLUGIN_OPTION_MNEMA_PATH: fakeMnema };
+  /**
+   * Whether the verb was reached for a write to `file`.
+   * @param {string} file
+   */
+  const reachesTheVerb = (file) => {
+    rmSync(handed, { force: true });
+    const body = JSON.stringify({
+      hook_event_name: 'PostToolUse',
+      tool_name: 'Write',
+      tool_input: { file_path: file, content: 'x\n' },
+    });
+    const ran = handler('after-a-write.mjs', [], afterWriteEnv, body);
+    const reached = existsSync(handed);
+    console.log(
+      `$ after-a-write.mjs ${file} -> ${reached ? 'the verb was reached' : 'the verb was not reached'}\n${ran.out}${ran.err}`.slice(
+        0,
+        600,
+      ),
+    );
+    return reached;
+  };
+  check(
+    reachesTheVerb(join(project, '.claude', 'rules', 'x')),
+    'a write to a rules file with no extension, in the system path form, reaches the verb',
+  );
+  check(
+    !reachesTheVerb(join(project, 'notes', 'x.md')),
+    'a .md write inside the project that is no decision file does not reach the verb',
+  );
+  check(
+    reachesTheVerb(join(`${project}2`, 'x.md')),
+    'a .md write in a folder that only starts with the project name reaches the verb',
+  );
 } catch (fault) {
   fail(`the smoke itself stopped: ${fault instanceof Error ? fault.stack : String(fault)}`);
 } finally {
