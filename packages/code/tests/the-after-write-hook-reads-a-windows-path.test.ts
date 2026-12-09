@@ -142,6 +142,16 @@ describe('the after-a-write hook with a Windows-shaped path', () => {
     expect(handedFor('D:\\memory-elsewhere\\x.md', project)).not.toBeNull();
   });
 
+  it('does not count a folder that only starts with the project name as inside it', () => {
+    // `C:\p2\x.md` is outside `C:\p`: the guard compares the project with its separator.
+    expect(handedFor(`${project}2\\x.md`, project)).not.toBeNull();
+  });
+
+  it('reads the project the same with a separator at its end', () => {
+    expect(handedFor(inProject('notes', 'x.md'), `${project}\\`)).toBeNull();
+    expect(handedFor(inProject('notes', 'x.md'), `${project}/`)).toBeNull();
+  });
+
   it('still reads a POSIX path as it always did', () => {
     // On Windows a host may hand forward slashes too; elsewhere this is a real POSIX project.
     const root = onWindows ? project.replaceAll('\\', '/') : join(directory, 'p');
