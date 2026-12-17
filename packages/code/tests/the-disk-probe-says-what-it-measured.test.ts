@@ -7,7 +7,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,9 +58,19 @@ describe('the probe as a process', () => {
     const out = join(dir, 'probe.json');
     try {
       const child = spawn(process.execPath, [PROBE, '--every', '20', '--out', out], {
+        env: { ...process.env, TMPDIR: dir },
         stdio: 'ignore',
       });
       const closed = new Promise((resolve) => child.on('close', resolve));
+      // The 600 ms are counted from the probe's first tick, not from the spawn: a node that takes
+      // most of them to start on a loaded runner took one sample and failed the count (#1474). The
+      // probe makes its own directory in TMPDIR just before it starts the timer.
+      while (
+        child.exitCode === null &&
+        !readdirSync(dir).some((name) => name.startsWith('fsync-probe-'))
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
       await new Promise((resolve) => setTimeout(resolve, 600));
       child.kill('SIGTERM');
       expect(await closed).toBe(0);
