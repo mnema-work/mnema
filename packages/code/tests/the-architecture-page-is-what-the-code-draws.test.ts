@@ -6,12 +6,14 @@
  * `.github/the-architecture-page/graph.mjs` makes of the imports under `packages/*\/src`. A page
  * that differs from it is red; to redraw it, run the script.
  *
- * A link to a file that is not tracked, or an anchor past the end of its file, is accused by
- * `every-link-a-page-carries-lands.test.ts`, which reads this page like any other. What it cannot
- * say is that a line anchor still holds the function the link is labelled with, which is what a
- * line moved by an edit above it breaks, so it is asked here: a link whose text is a bare
- * identifier in code font must have that identifier on the line it points at. A link labelled
- * with a file name is not asked.
+ * A link to a file that is not tracked is accused by `every-link-a-page-carries-lands.test.ts`,
+ * which reads this page like any other. What it cannot say is that the file still holds what the
+ * link is labelled with, so it is asked here: a link into a source file whose text is a bare
+ * identifier in code font must name something that file DECLARES ({@link declares}), or, for a
+ * tool or a command the file registers by name, a name it holds between quotes. The links carry
+ * no line anchor: a line added above a function moved every anchor below it, and the page needs
+ * that the file still declares the name, not where. A link labelled with a file name is not
+ * asked.
  *
  * AND THE GRAPH IS HELD AGAINST THE MANIFESTS: every import between two packages is one the
  * importer's `package.json` declares, and the layers have no ring.
@@ -37,6 +39,36 @@ interface Graph {
   packages: string[];
   edges: [string, string][];
   evidence: [string, string, string][];
+}
+
+/** What may stand before a declared name on its line. */
+const MODIFIERS =
+  '(?:(?:export|default|async|private|protected|public|static|readonly|abstract|override)\\s+)*';
+
+/**
+ * Whether a source file DECLARES `name`: a line that starts, after its indentation and modifiers,
+ * with `function`, `class`, `const`, `let`, `var`, `interface`, `type`, `enum` or `def` and the
+ * name, or a method: the name, an optional type parameter list and a parameter list that is
+ * followed by a body (`{`, after an optional return type) rather than a `;`, so a call standing
+ * at the start of a line is not one, nor a call whose argument is a callback (an arrow's body or
+ * a `function`). A comment line starts with `*` or `//` and is never read as one.
+ */
+export function declares(text: string, name: string): boolean {
+  const it = name.replace(/[$]/g, '\\$&');
+  const keyword = new RegExp(
+    `^[ \\t]*${MODIFIERS}(?:function\\*?|class|const|let|var|interface|type|enum|def)\\s+${it}\\b`,
+    'm',
+  );
+  const method = new RegExp(
+    `^[ \\t]*${MODIFIERS}${it}\\s*(?:<[^>;]*>)?\\s*\\((?:(?!=>\\s*\\{|function\\b)[^;])*?\\)\\s*(?::[^;{=]*)?\\{`,
+    'm',
+  );
+  return keyword.test(text) || method.test(text);
+}
+
+/** Whether the file holds `name` between quotes, as a tool or a command is registered by name. */
+export function holdsQuoted(text: string, name: string): boolean {
+  return [`'${name}'`, `"${name}"`, `\`${name}\``].some((quoted) => text.includes(quoted));
 }
 
 describe('the architecture page', () => {
@@ -79,12 +111,68 @@ describe('the architecture page', () => {
     }
   });
 
-  it('has every anchored link on a line that holds the name it is labelled with', () => {
-    const anchored = [...page.matchAll(/\[`([A-Za-z_][\w-]*)`\]\((\.\.\/[^)#]+)#L(\d+)\)/g)];
-    expect(anchored.length).toBeGreaterThan(20);
-    for (const [, name, path, line] of anchored) {
-      const lines = readFileSync(join(ROOT, 'docs', path as string), 'utf-8').split('\n');
-      expect(lines[Number(line) - 1], `${name} at ${path}#L${line}`).toContain(name as string);
+  it('has every code link name something its file declares, or registers by name', () => {
+    const named = [...page.matchAll(/\[`([A-Za-z_][\w-]*)`\]\((\.\.\/[^)#]+\.(?:ts|mjs|py))\)/g)];
+    expect(named.length).toBeGreaterThan(20);
+    for (const [, name, path] of named) {
+      const text = readFileSync(join(ROOT, 'docs', path as string), 'utf-8');
+      expect(
+        declares(text, name as string) || holdsQuoted(text, name as string),
+        `${name} in ${path}`,
+      ).toBe(true);
     }
+  });
+
+  it('reads a declaration, and refuses a call, a comment and a name that is gone', () => {
+    const file = [
+      'export function runIt(a: string): void {',
+      'export default async function runDefault() {',
+      'export const TABLE = 1;',
+      'let counter = 0;',
+      'export interface Shape {',
+      'type Alias = string;',
+      'class Writer {',
+      '  private static exclusively<T>(act: () => T): T {',
+      '  checkpoint(): void {',
+      '  async recover(',
+      '    at: number,',
+      '  ): Promise<void> {',
+      'def main(argv):',
+      '  called(first);',
+      '  return passed({ a: 1 });',
+      '  withCallback(() => {',
+      '    if (ready) {',
+      '  withFunction(function () {',
+      ' * mentioned() in a comment',
+      '// commented(x) {',
+      "  .command('merge-tail')",
+    ].join('\n');
+    for (const name of [
+      'runIt',
+      'runDefault',
+      'TABLE',
+      'counter',
+      'Shape',
+      'Alias',
+      'Writer',
+      'exclusively',
+      'checkpoint',
+      'recover',
+      'main',
+    ])
+      expect(declares(file, name), name).toBe(true);
+    for (const name of [
+      'called',
+      'passed',
+      'withCallback',
+      'withFunction',
+      'mentioned',
+      'commented',
+      'gone',
+      'merge-tail',
+    ])
+      expect(declares(file, name), name).toBe(false);
+    expect(holdsQuoted(file, 'merge-tail')).toBe(true);
+    expect(holdsQuoted(file, 'called')).toBe(false);
   });
 });
