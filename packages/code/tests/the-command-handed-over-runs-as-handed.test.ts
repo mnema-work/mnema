@@ -881,7 +881,7 @@ export const HANDED_OVER: Readonly<
   'docs/the-ledger-of-caught-failures.md': { name: 6 },
   'docs/the-session-journal-and-compaction.md': { line: 6, name: 6 },
   'docs/the-text-the-record-hands-a-model.md': { line: 2, name: 3 },
-  'docs/troubleshooting.md': { name: 7 },
+  'docs/troubleshooting.md': { line: 3, name: 12 },
   'docs/verify-without-installing.md': { line: 1, name: 1 },
   'docs/what-a-backup-keeps-and-what-it-loses.md': { line: 8, name: 13 },
   'docs/what-it-proves.md': { line: 17, name: 33 },
