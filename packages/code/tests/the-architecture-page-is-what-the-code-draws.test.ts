@@ -54,7 +54,7 @@ const MODIFIERS =
  * a `function`). A comment line starts with `*` or `//` and is never read as one.
  */
 export function declares(text: string, name: string): boolean {
-  const it = name.replace(/[$]/g, '\\$&');
+  const it = name.replace(/[\\[\].*+?^${}()|]/g, '\\$&');
   const keyword = new RegExp(
     `^[ \\t]*${MODIFIERS}(?:function\\*?|class|const|let|var|interface|type|enum|def)\\s+${it}\\b`,
     'm',
