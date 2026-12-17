@@ -17,6 +17,7 @@
 import { describe, expect, it } from 'vitest';
 import { thePayloadsKept } from './support/a-sandbox.js';
 import { aCopilotForEachCase, creating, patching } from './support/the-copilot.js';
+import { ruleAt } from './support/the-record-to-stand-on.js';
 import { theOnlyPayloadOf, theShapeOf } from './support/the-shape-of-a-payload.js';
 
 describe('what the Copilot CLI hands the hook it runs before a write', () => {
@@ -24,7 +25,13 @@ describe('what the Copilot CLI hands the hook it runs before a write', () => {
 
   it('`create`: the event, the tool `Write`, and the file under `path`', async () => {
     const session = await start({
-      project: (it) => it.keepThePayloads(),
+      // A rule at an address elsewhere, so the gate starts `mnema` at all: where no rule of any tree
+      // has an address, the handler answers silence without it (`an-address-can-be-met.mjs`), and
+      // nothing reaches the shim. The file is outside the address, so the rule does not meet it.
+      project: (it) => {
+        it.keepThePayloads();
+        ruleAt(it, 'Billing is governed', 'src/billing', 'governs');
+      },
       call: creating('src/free/a.ts'),
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'before-a-write');
@@ -47,7 +54,10 @@ describe('what the Copilot CLI hands the hook it runs before a write', () => {
 
   it('`apply_patch`: the tool `Edit`, and the patch itself as a string', async () => {
     const session = await start({
-      project: (it) => it.keepThePayloads(),
+      project: (it) => {
+        it.keepThePayloads();
+        ruleAt(it, 'Billing is governed', 'src/billing', 'governs');
+      },
       model: 'gpt-5.1-codex',
       call: patching('src/free/a.ts'),
     });
