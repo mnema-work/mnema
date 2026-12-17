@@ -1,0 +1,5 @@
+Added
+
+- **A troubleshooting page.** `docs/troubleshooting.md` quotes the first messages a new person meets (a folder that is no
+  project, `mnema init` in the home directory, a project already founded, a host `init` does not know), says what each
+  means and what to run next, and a test holds every quoted message to the source.
