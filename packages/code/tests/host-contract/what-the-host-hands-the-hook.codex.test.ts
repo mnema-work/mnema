@@ -9,6 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { thePayloadsKept } from './support/a-sandbox.js';
 import { aCodexForEachCase, aPatchAdding } from './support/the-codex.js';
+import { ruleAt } from './support/the-record-to-stand-on.js';
 import { theOnlyPayloadOf, theShapeOf } from './support/the-shape-of-a-payload.js';
 
 describe('what Codex hands the hook it runs before a patch', () => {
@@ -16,7 +17,13 @@ describe('what Codex hands the hook it runs before a patch', () => {
 
   it('hands the event, the tool and the patch under `command`, and the fields it keeps beside them', async () => {
     const session = await start({
-      project: (it) => it.keepThePayloads(),
+      // A rule at an address elsewhere, so the gate starts `mnema` at all: where no rule of any tree
+      // has an address, the handler answers silence without it (`an-address-can-be-met.mjs`), and
+      // nothing reaches the shim. The patch is outside the address, so the rule does not meet it.
+      project: (it) => {
+        it.keepThePayloads();
+        ruleAt(it, 'Billing is governed', 'src/billing', 'governs');
+      },
       patch: aPatchAdding('src/free/a.ts'),
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'before-a-write');
@@ -32,6 +39,7 @@ describe('what Codex hands the hook it runs before a patch', () => {
         'session_id',
         'tool_input',
         'tool_name',
+        'tool_target_is_remote',
         'tool_use_id',
         'transcript_path',
         'turn_id',
