@@ -32,12 +32,14 @@ const SHORTEST_PIECE = 12;
 
 /**
  * One spelling for the page and the source: an escaped backtick is a backtick, two string literals
- * joined by `+` over a line break are one, and every run of whitespace is one space.
+ * joined by `+` over a line break are one (a template joined to a quoted string too, since a
+ * message often goes on in plain quotes after the line that fills something in), and every run of
+ * whitespace is one space.
  */
 export function normalised(text: string): string {
   return text
     .replaceAll('\\`', '`')
-    .replace(/(['"`])\s*\+\s*\n\s*\1/g, '')
+    .replace(/(['"`])\s*\+\s*\n\s*['"`]/g, '')
     .replace(/\s+/g, ' ');
 }
 
@@ -86,6 +88,8 @@ describe('the troubleshooting page', () => {
   it('reads an escaped backtick and a `+` joint as the message prints them', () => {
     const literal = "'Run \\`mnema init\\` in the ' +\n      'project’s own directory'";
     expect(normalised(literal)).toBe("'Run `mnema init` in the project’s own directory'");
+    const mixed = "`a template that is ` +\n      'not set'";
+    expect(normalised(mixed)).toBe("`a template that is not set'");
     expect(whatMustExist('Refused (SOME_CODE): at <path>: nothing to found here.')).toEqual({
       code: 'SOME_CODE',
       pieces: [': nothing to found here.'],

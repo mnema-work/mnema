@@ -113,3 +113,56 @@ as [Your first record](first-record.md) shows.
 This is information, exit 0, and nothing needs to be run. `mnema init` made a backup key so that the record can be signed
 again if this machine's key is lost; it signs nothing until it is restored. `mnema verify --verbose` names it, and
 [What a backup keeps and what it loses](what-a-backup-keeps-and-what-it-loses.md) says when you would restore it.
+
+### A key protected by a passphrase, with no terminal
+
+> Refused (KEY_IS_PROTECTED): the private key at <path> is protected by a passphrase and <variable> is not set, and there is no terminal to ask at. Run the command in a terminal, which asks.
+
+The `<variable>` is `MNEMA_KEY_PASSPHRASE`. This machine's key was protected with `mnema key protect`, and the command that
+had to sign ran where nobody could type the passphrase, so nothing was written. Run it again in a terminal, which asks, or
+set `MNEMA_KEY_PASSPHRASE` for that one command. The message goes on:
+
+> A host that signs for an agent has no terminal, and is not given the passphrase: it is given a key of its own: `mnema key request --agent <name> --anchor <your identity>` makes one, and `mnema key enroll --agent <the line it prints>` puts it in force, then tell the host to sign with it (`mnema mcp --agent-key <name>`, the plugin's `agent_key` option).
+
+That half is for an agent's host, such as the plugin: give it a key of its own as the message says, never the passphrase.
+[mnema key protect](reference/cli/key-protect.md) says what protecting does and how to undo it.
+
+### A passphrase that does not open the key
+
+> Refused (KEY_PASSPHRASE_WRONG): the passphrase given does not open the private key at <path>: the passphrase is wrong, or the file was changed. Nothing was written.
+
+The passphrase typed, or the one in `MNEMA_KEY_PASSPHRASE`, is not the one the key was protected with. Run the command
+again with the right one; a wrong passphrase changes none of the key files. A lost passphrase is a lost key, and what is
+left then is the cold backup key, restored with [mnema key restore](reference/cli/key-restore.md):
+[A second machine and your key](a-second-machine-and-your-key.md) says what protecting a key does and does not do.
+
+### A machine with no key
+
+> This machine has no key, so the record cannot show this write, and a hook never founds an identity. Run `mnema init` to found one here, then try again.
+
+The agent's host showed this when an edit was refused. The project has a record, but this machine has no key to sign with,
+as on a fresh clone, and a hook does not make one. `mnema status` says the same thing in its own words:
+
+> Refused (NO_IDENTITY): this machine has no key of its own, so there is no identity to report as: run `mnema init`, or say whose report with --actor <id>
+
+Run `mnema init` in the project to give this machine an identity ([mnema init](reference/cli/init.md)), or, where this
+machine is to join an identity you already have, follow [A second machine and your key](a-second-machine-and-your-key.md),
+since a key never travels between machines. `mnema status --actor <id>` reports for another identity without a key here.
+
+### Restoring a key outside a project
+
+> No mnema project here. Run `mnema key restore` inside the project to recover.
+
+A key is restored into a project's record, so the command has to run inside one. With `--agent`, the line is:
+
+> No mnema project here. Run `mnema key restore --agent <name> <file>` inside the project whose record enrols the agent.
+
+Change to the project's directory and run it again; [mnema key restore](reference/cli/key-restore.md) has the options.
+
+### Another `mnema` first on the PATH
+
+> the first “mnema” on the PATH is <path>, and the one running now is <path> (<version>); a host that starts `mnema mcp` starts the first: put the one you mean first on the PATH.
+
+`mnema doctor` prints it on a line that starts with `to do · binary:`. A host starts `mnema` by its name, so it gets the
+first one on the `PATH`, which is not the one you just ran. Remove the one you do not want, or put the directory of the one
+you mean first on the `PATH`, then run `mnema doctor` again ([mnema doctor](reference/cli/doctor.md)).

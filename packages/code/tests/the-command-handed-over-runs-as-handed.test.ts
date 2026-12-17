@@ -431,6 +431,10 @@ export const NAMES_THAT_NEED_MORE: Readonly<
     times: 3,
     why: 'the new verb named in prose, in its entry, in the sentence of the refusal that points at it, and in the fix that refuses a relink the record would not verify with; the reference hands the whole line over',
   },
+  'docs/troubleshooting.md: mnema key restore': {
+    times: 1,
+    why: 'the verb named inside the refusal the page quotes word for word, which tells a person where to run it; the page of the verb hands the whole line over',
+  },
   'docs/cli-reference.md: mnema tail relink': {
     times: 2,
     why: 'the verb named in the list of where the sections of the page went, and in the tour, where it says what writes a relink; the page of the verb hands the whole line over',
@@ -881,7 +885,7 @@ export const HANDED_OVER: Readonly<
   'docs/the-ledger-of-caught-failures.md': { name: 6 },
   'docs/the-session-journal-and-compaction.md': { line: 6, name: 6 },
   'docs/the-text-the-record-hands-a-model.md': { line: 2, name: 3 },
-  'docs/troubleshooting.md': { line: 3, name: 12 },
+  'docs/troubleshooting.md': { line: 8, name: 21 },
   'docs/verify-without-installing.md': { line: 1, name: 1 },
   'docs/what-a-backup-keeps-and-what-it-loses.md': { line: 8, name: 13 },
   'docs/what-it-proves.md': { line: 17, name: 33 },
