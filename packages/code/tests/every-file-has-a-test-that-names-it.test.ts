@@ -1509,6 +1509,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-issues-a-workflow-opens-carry-labels.test.ts': 4,
   'packages/code/tests/the-key-lives-in-one-place.test.ts': 8,
   'packages/code/tests/the-last-session-is-told-to-the-next.test.ts': 13,
+  'packages/code/tests/the-layout-block-names-every-entry-of-the-data-directory.test.ts': 3,
   'packages/code/tests/the-ledger-from-a-hook-is-the-ledger.test.ts': 7,
   'packages/code/tests/the-line-a-reading-words-is-one-line.test.ts': 10,
   'packages/code/tests/the-logs-of-the-data-dir-do-not-write-through-a-link.test.ts': 7,
