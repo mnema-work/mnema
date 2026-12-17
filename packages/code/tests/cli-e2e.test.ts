@@ -2368,6 +2368,21 @@ describe('mnema CLI: run (the session), end to end', () => {
     expect(f.out.join('\n')).toContain('1 run(s) still open');
     expect(f.out.join('\n')).toContain(started.id);
     expect(f.out.join('\n')).toContain('wire the run into the CLI');
+    // status says the same count, and under it where the open runs are listed and how
+    // one closes: a count alone leaves the reader asking which run, and where.
+    const so = capture();
+    await run(['status'], so.io);
+    expect(so.failed()).toBe(false);
+    expect(so.out.join('\n')).toContain('1 run(s) still open');
+    expect(so.out.join('\n')).toContain('`mnema run end <id> --which <agent>` closes one');
+    // The actor it names is the short form status prints, and it is one that can be typed
+    // back: the command it hands over lists the run that is open.
+    const typed = /`mnema resume --actor (mnid:[0-9a-f]+)` lists them/.exec(so.out.join('\n'))?.[1];
+    expect(typed !== undefined && anchor.startsWith(typed)).toBe(true);
+    const handed = capture();
+    await run(['resume', '--actor', typed as string], handed.io);
+    expect(handed.failed()).toBe(false);
+    expect(handed.out.join('\n')).toContain(started.id);
 
     // 5. The session closes (by MNEMA_RUN, with no id retyped) and says how to
     //    let go of a variable that would otherwise refuse every later write.
@@ -2388,6 +2403,12 @@ describe('mnema CLI: run (the session), end to end', () => {
     expect(r.failed()).toBe(false);
     expect(r.out.join('\n')).toContain(`last run ${started.id} (ended)`);
     expect(r.out.join('\n')).toContain('0 run(s) still open');
+    // With none open, status has nothing to point at, so the pointer goes.
+    const sc = capture();
+    await run(['status'], sc.io);
+    expect(sc.failed()).toBe(false);
+    expect(sc.out.join('\n')).toContain('0 run(s) still open');
+    expect(sc.out.join('\n')).not.toContain('lists them');
 
     // 7. Everything the session touched still verifies, fully signed.
     delete process.env.MNEMA_RUN;

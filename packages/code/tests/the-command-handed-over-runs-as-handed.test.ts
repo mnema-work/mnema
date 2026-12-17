@@ -943,7 +943,7 @@ export const HANDED_OVER: Readonly<
   'packages/code/src/pinned-run.ts': { line: 1 },
   'packages/code/src/presentation/brief.ts': { line: 7, name: 11 },
   'packages/code/src/presentation/promoted.ts': { line: 4 },
-  'packages/code/src/presentation/runs.ts': { line: 1 },
+  'packages/code/src/presentation/runs.ts': { line: 3 },
   'packages/code/src/presentation/site.ts': { name: 1 },
   'packages/code/src/presentation/status.ts': { line: 2, name: 1 },
   'packages/code/src/presentation/summary.ts': { line: 2, name: 9 },
