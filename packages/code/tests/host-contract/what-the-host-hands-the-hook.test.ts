@@ -46,9 +46,11 @@ describe('what Claude Code hands the hook it runs after a write', () => {
     expect(typeof payload['transcript_path']).toBe('string');
     expect(theShapeOf(payload)).toEqual({
       fields: [
+        'context_window',
         'cwd',
         'duration_ms',
         'hook_event_name',
+        'model',
         'permission_mode',
         'prompt_id',
         'session_id',
