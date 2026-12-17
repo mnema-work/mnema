@@ -11,10 +11,7 @@ export const SIGNATURE_FILE = 'stack.sigstore.json';
 
 /** Why a path cannot be part of a stack. */
 export type PathProblem =
-  | 'outside-the-root'
-  | 'not-normalized'
-  | 'unreadable-by-the-reproducer'
-  | 'duplicate';
+  'outside-the-root' | 'not-normalized' | 'unreadable-by-the-reproducer' | 'duplicate';
 
 export interface PathRefusal {
   readonly path: string;

@@ -272,13 +272,13 @@ function aLineTheReaderRefusesIn(segment: string): string {
 /** The permission decision of a reply. */
 function decided(reply: Record<string, unknown>): { value?: string; reason?: string } {
   // Gemini CLI reads its decision at the top level of the reply, not under `hookSpecificOutput`.
-  if (typeof reply['decision'] === 'string') {
+  if (typeof reply.decision === 'string') {
     return {
-      value: reply['decision'],
-      ...(typeof reply['reason'] === 'string' ? { reason: reply['reason'] } : {}),
+      value: reply.decision,
+      ...(typeof reply.reason === 'string' ? { reason: reply.reason } : {}),
     };
   }
-  const specific = reply['hookSpecificOutput'] as
+  const specific = reply.hookSpecificOutput as
     | { permissionDecision?: string; permissionDecisionReason?: string; additionalContext?: string }
     | undefined;
   return {
@@ -703,8 +703,8 @@ describe('the verb a command host runs', () => {
     // `permissionDecision` of the other hosts is not a field it knows.
     const { reply } = verb('gemini', 'src/billing/invoice.ts');
     expect(Object.keys(reply).sort()).toEqual(['decision', 'reason']);
-    expect(reply['decision']).toBe('deny');
-    expect(String(reply['reason'])).toContain('refuses a write at src/billing/invoice.ts');
+    expect(reply.decision).toBe('deny');
+    expect(String(reply.reason)).toContain('refuses a write at src/billing/invoice.ts');
   });
 
   it('gemini: a write that only asks is let through in silence, with nothing recorded', () => {
@@ -717,23 +717,23 @@ describe('the verb a command host runs', () => {
 describe('the MCP tool Claude Code’s hook calls', () => {
   it('denies where a rule refuses, citing it, with the refusal recorded and nothing pushed', () => {
     const reply = tool('src/billing/invoice.ts');
-    const specific = reply['hookSpecificOutput'] as Record<string, string>;
-    expect(specific['permissionDecision']).toBe('deny');
-    expect(specific['permissionDecisionReason']).toContain(refusing);
+    const specific = reply.hookSpecificOutput as Record<string, string>;
+    expect(specific.permissionDecision).toBe('deny');
+    expect(specific.permissionDecisionReason).toContain(refusing);
     expect(Object.keys(specific).sort()).toEqual([
       'hookEventName',
       'permissionDecision',
       'permissionDecisionReason',
     ]);
-    expect(specific['hookEventName']).toBe('PreToolUse');
+    expect(specific.hookEventName).toBe('PreToolUse');
     expect(refusals()).toEqual([`${refusing} @ src/billing/invoice.ts by agent-alpha`]);
     expect(counts()).toEqual({ 'channel.refused': 1, 'channel.asked': 0, 'channel.served': 0 });
   });
 
   it('puts the refusal over the asking at one path, and records no asking', () => {
-    const specific = tool('src/ledger/entry.ts')['hookSpecificOutput'] as Record<string, string>;
-    expect(specific['permissionDecision']).toBe('deny');
-    expect(specific['permissionDecisionReason']).not.toContain(asking);
+    const specific = tool('src/ledger/entry.ts').hookSpecificOutput as Record<string, string>;
+    expect(specific.permissionDecision).toBe('deny');
+    expect(specific.permissionDecisionReason).not.toContain(asking);
     expect(counts()).toEqual({ 'channel.refused': 1, 'channel.asked': 0, 'channel.served': 0 });
   });
 
@@ -747,26 +747,25 @@ describe('the MCP tool Claude Code’s hook calls', () => {
     const write = () => {
       const result = runRulesBeforeAnEditTool(session, { path: 'src/billing/invoice.ts' });
       if (!result.ok) throw new Error('unreachable');
-      return (JSON.parse(JSON.stringify(result.value)) as Record<string, unknown>)[
-        'hookSpecificOutput'
-      ] as Record<string, string>;
+      return (JSON.parse(JSON.stringify(result.value)) as Record<string, unknown>)
+        .hookSpecificOutput as Record<string, string>;
     };
     const first = write();
-    expect(first['permissionDecision']).toBe('deny');
-    expect(first['permissionDecisionReason']).toContain(refusing);
+    expect(first.permissionDecision).toBe('deny');
+    expect(first.permissionDecisionReason).toContain(refusing);
     expect(counts()).toEqual({ 'channel.refused': 1, 'channel.asked': 0, 'channel.served': 0 });
     // The hold lets a repeated write through; the refusal does not.
     const second = write();
-    expect(second['permissionDecision']).toBe('deny');
-    expect(second['permissionDecisionReason']).toContain(refusing);
+    expect(second.permissionDecision).toBe('deny');
+    expect(second.permissionDecisionReason).toContain(refusing);
     expect(counts()).toEqual({ 'channel.refused': 2, 'channel.asked': 0, 'channel.served': 0 });
   });
 
   it('falls to the rules it pushes when the refusing channel is off, and to nothing when all are', async () => {
     await did('switch', 'off', 'edit-refuses-a-write');
-    const specific = tool('src/billing/invoice.ts')['hookSpecificOutput'] as Record<string, string>;
-    expect(specific['permissionDecision']).toBeUndefined();
-    expect(specific['additionalContext']).toContain(governing);
+    const specific = tool('src/billing/invoice.ts').hookSpecificOutput as Record<string, string>;
+    expect(specific.permissionDecision).toBeUndefined();
+    expect(specific.additionalContext).toContain(governing);
     expect(counts()['channel.refused']).toBe(0);
     await did('switch', 'off', 'edit-asks-a-person');
     await did('switch', 'off', 'edit-rules-push');
@@ -775,9 +774,9 @@ describe('the MCP tool Claude Code’s hook calls', () => {
 
   it('refuses even when the refusal cannot be recorded, and the reason says so', () => {
     const tooLong = `src/billing/${'a'.repeat(70_000)}.ts`;
-    const specific = tool(tooLong)['hookSpecificOutput'] as Record<string, string> | undefined;
-    expect(specific?.['permissionDecision']).toBe('deny');
-    expect(specific?.['permissionDecisionReason']).toContain(
+    const specific = tool(tooLong).hookSpecificOutput as Record<string, string> | undefined;
+    expect(specific?.permissionDecision).toBe('deny');
+    expect(specific?.permissionDecisionReason).toContain(
       'This refusal could not be recorded in the project',
     );
     expect(refusals()).toEqual([]);
@@ -790,10 +789,10 @@ describe('the MCP tool Claude Code’s hook calls', () => {
     const bytes = `${sound}${last.replace('"v":1,', '"v":9,')}\n`;
     writeFileSync(segment, bytes);
     for (const path of ['src/billing/invoice.ts', 'src/free.ts']) {
-      const specific = tool(path)['hookSpecificOutput'] as Record<string, string> | undefined;
-      expect(specific?.['permissionDecision'], path).toBe('deny');
-      expect(specific?.['permissionDecisionReason']).toContain('The write is refused');
-      expect(specific?.['permissionDecisionReason']).toContain(
+      const specific = tool(path).hookSpecificOutput as Record<string, string> | undefined;
+      expect(specific?.permissionDecision, path).toBe('deny');
+      expect(specific?.permissionDecisionReason).toContain('The write is refused');
+      expect(specific?.permissionDecisionReason).toContain(
         'If a newer mnema wrote the line, read the record with it.',
       );
     }
@@ -806,9 +805,9 @@ describe('the MCP tool Claude Code’s hook calls', () => {
       const segment = theSegment(tree.root());
       const bytes = aLineTheReaderRefusesIn(segment);
       for (const path of ['src/billing/invoice.ts', 'src/free.ts']) {
-        const specific = tool(path)['hookSpecificOutput'] as Record<string, string> | undefined;
-        expect(specific?.['permissionDecision'], `${tree.scope}, ${path}`).toBe('deny');
-        const reason = specific?.['permissionDecisionReason'];
+        const specific = tool(path).hookSpecificOutput as Record<string, string> | undefined;
+        expect(specific?.permissionDecision, `${tree.scope}, ${path}`).toBe('deny');
+        const reason = specific?.permissionDecisionReason;
         expect(reason).toContain(`a line of ${tree.named} cannot be read`);
         expect(reason).toContain(`unreadable stored line at ${segment}`);
       }
@@ -822,12 +821,12 @@ describe('the MCP tool Claude Code’s hook calls', () => {
     const before = publicEvents().length;
     const lock = holdTheTail();
     const started = Date.now();
-    const specific = tool('src/billing/invoice.ts')['hookSpecificOutput'] as Record<string, string>;
+    const specific = tool('src/billing/invoice.ts').hookSpecificOutput as Record<string, string>;
     const waited = Date.now() - started;
     rmSync(lock);
-    expect(specific['permissionDecision']).toBe('deny');
-    expect(specific['permissionDecisionReason']).toContain(refusing);
-    expect(specific['permissionDecisionReason']).toContain(
+    expect(specific.permissionDecision).toBe('deny');
+    expect(specific.permissionDecisionReason).toContain(refusing);
+    expect(specific.permissionDecisionReason).toContain(
       `process ${process.pid} was writing the record`,
     );
     expect(publicEvents().length).toBe(before);
@@ -841,11 +840,11 @@ describe('the MCP tool Claude Code’s hook calls', () => {
     const before = publicEvents().length;
     const lock = holdTheTail();
     const started = Date.now();
-    const specific = tool('src/other/refund.ts')['hookSpecificOutput'] as Record<string, string>;
+    const specific = tool('src/other/refund.ts').hookSpecificOutput as Record<string, string>;
     const waited = Date.now() - started;
     rmSync(lock);
-    expect(specific['permissionDecision']).toBe('ask');
-    expect(specific['permissionDecisionReason']).toContain(
+    expect(specific.permissionDecision).toBe('ask');
+    expect(specific.permissionDecisionReason).toContain(
       'This request for a person could not be recorded',
     );
     expect(publicEvents().length).toBe(before);
@@ -925,9 +924,8 @@ describe('who accepted the rule, said where a rule is handed over', () => {
     const asked = decided(tool('src/other/refund.ts')).reason ?? '';
     expect(asked).toMatch(BY);
     await did('switch', 'off', 'edit-refuses-a-write');
-    const pushed = (tool('src/billing/invoice.ts')['hookSpecificOutput'] as Record<string, string>)[
-      'additionalContext'
-    ];
+    const pushed = (tool('src/billing/invoice.ts').hookSpecificOutput as Record<string, string>)
+      .additionalContext;
     expect(pushed).toContain(governing);
     expect(pushed).toMatch(BY);
   });
@@ -997,7 +995,7 @@ describe.each(BY_THEIR_VARIABLE)('the command $name runs from the plugin', (one)
     const config = JSON.parse(readFileSync(join(PLUGIN, 'hooks', 'hooks.json'), 'utf-8')) as {
       hooks: Record<string, { matcher?: string; hooks: { type: string; command?: string }[] }[]>;
     };
-    const found = (config.hooks['PreToolUse'] ?? []).flatMap((group) =>
+    const found = (config.hooks.PreToolUse ?? []).flatMap((group) =>
       group.hooks
         .filter(
           (hook) =>
@@ -1015,7 +1013,7 @@ describe.each(BY_THEIR_VARIABLE)('the command $name runs from the plugin', (one)
     const config = JSON.parse(readFileSync(join(PLUGIN, 'hooks', 'hooks.json'), 'utf-8')) as {
       hooks: Record<string, { matcher?: string; hooks: { type: string }[] }[]>;
     };
-    const tooled = (config.hooks['PreToolUse'] ?? []).find((group) =>
+    const tooled = (config.hooks.PreToolUse ?? []).find((group) =>
       group.hooks.some((hook) => hook.type === 'mcp_tool'),
     );
     // Cursor applies the matcher and names its write tool as Claude Code does; the command hands
@@ -1081,7 +1079,7 @@ describe("the command Cursor's gate yields to Qwen Code's", () => {
     const config = JSON.parse(readFileSync(join(PLUGIN, 'hooks', 'hooks.json'), 'utf-8')) as {
       hooks: Record<string, { hooks: { type: string; command?: string }[] }[]>;
     };
-    const commands = (config.hooks['PreToolUse'] ?? []).flatMap((group) =>
+    const commands = (config.hooks.PreToolUse ?? []).flatMap((group) =>
       group.hooks.flatMap((hook) =>
         hook.command?.includes(' --host cursor ') ? [hook.command] : [],
       ),
@@ -1137,7 +1135,7 @@ describe('the command Codex runs from the plugin', () => {
   }
 
   it('is the only gate in the file Codex reads, matched by the one tool it names a patch', () => {
-    const groups = codexHooks()['PreToolUse'] ?? [];
+    const groups = codexHooks().PreToolUse ?? [];
     expect(groups.map((group) => group.matcher)).toEqual(['apply_patch']);
     const commands = groups.flatMap((group) => group.hooks.map((hook) => hook.command ?? ''));
     expect(commands).toHaveLength(1);
@@ -1152,7 +1150,7 @@ describe('the command Codex runs from the plugin', () => {
     mkdirSync(bin);
     writeFileSync(join(bin, 'mnema'), `#!/bin/sh\nexec "${process.execPath}" "${CLI}" "$@"\n`);
     chmodSync(join(bin, 'mnema'), 0o755);
-    const command = codexHooks()['PreToolUse']?.[0]?.hooks[0]?.command ?? '';
+    const command = codexHooks().PreToolUse?.[0]?.hooks[0]?.command ?? '';
     // Codex substitutes `${CLAUDE_PLUGIN_ROOT}` itself and also sets it in the environment
     // (`codex-rs/hooks/src/engine/discovery.rs`, 0.161.0); the shell here does the second.
     const ran = spawnSync('sh', ['-c', command], {

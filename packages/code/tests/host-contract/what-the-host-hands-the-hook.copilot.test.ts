@@ -29,8 +29,8 @@ describe('what the Copilot CLI hands the hook it runs before a write', () => {
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'before-a-write');
 
-    expect(payload['hook_event_name']).toBe('PreToolUse');
-    expect(payload['tool_name']).toBe('Write');
+    expect(payload.hook_event_name).toBe('PreToolUse');
+    expect(payload.tool_name).toBe('Write');
     expect(theShapeOf(payload)).toEqual({
       fields: [
         'cwd',
@@ -53,7 +53,7 @@ describe('what the Copilot CLI hands the hook it runs before a write', () => {
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'before-a-write');
 
-    expect(payload['tool_name']).toBe('Edit');
+    expect(payload.tool_name).toBe('Edit');
     expect(theShapeOf(payload)).toEqual({
       fields: [
         'cwd',

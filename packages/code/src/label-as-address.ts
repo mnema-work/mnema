@@ -39,8 +39,7 @@ export type LabelResolution =
 
 /** What a verb does with an id-or-label: the id to use, or the sentence that refuses. */
 export type Addressed =
-  | { readonly ok: true; readonly id: string }
-  | { readonly ok: false; readonly message: string };
+  { readonly ok: true; readonly id: string } | { readonly ok: false; readonly message: string };
 
 /**
  * The one rule, over decisions already in hand: the door that holds its own caches (the MCP

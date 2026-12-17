@@ -1259,8 +1259,8 @@ describe('the reading FIRES', () => {
   });
 
   it('two adjacent holes of a template are one line, and a column gap after a hole still ends it', () => {
-    const hole = (name: string): string => '$' + '{' + name + '}';
-    const template = (body: string): string => 'const a = `' + body + '`;';
+    const hole = (name: string): string => `\${${name}}`;
+    const template = (body: string): string => `const a = \`${body}\`;`;
     expect(
       inSource(template(`mnema decision supersede ${hole('a')} ${hole('b')} --reason "<why>"`))
         .handed,

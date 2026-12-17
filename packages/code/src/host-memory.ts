@@ -85,7 +85,7 @@ function settingIn(file: string, home: string): string | undefined {
     return undefined;
   }
   if (typeof parsed !== 'object' || parsed === null) return undefined;
-  const value = (parsed as Record<string, unknown>)['autoMemoryDirectory'];
+  const value = (parsed as Record<string, unknown>).autoMemoryDirectory;
   if (typeof value !== 'string' || value.trim() === '') return undefined;
   if (value.startsWith('~/')) return resolve(home, value.slice(2));
   return isAbsolute(value) ? resolve(value) : undefined;

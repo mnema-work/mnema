@@ -135,9 +135,7 @@ function theGeminiUnderTest(): { readonly binary: string; readonly version: stri
 function partsOf(
   request: TheRequest,
 ): { readonly role: string; readonly part: Record<string, unknown> }[] {
-  const contents = Array.isArray(request.body['contents'])
-    ? (request.body['contents'] as unknown[])
-    : [];
+  const contents = Array.isArray(request.body.contents) ? (request.body.contents as unknown[]) : [];
   return contents.flatMap((content) => {
     const one = content as { role?: unknown; parts?: unknown } | null;
     const parts = Array.isArray(one?.parts) ? (one.parts as unknown[]) : [];
@@ -151,13 +149,13 @@ function partsOf(
 /** The text of every part the user's turns carry in a request, one string per part. */
 export function theUserTextsOf(request: TheRequest): string[] {
   return partsOf(request).flatMap(({ role, part }) =>
-    role === 'user' && typeof part['text'] === 'string' ? [part['text']] : [],
+    role === 'user' && typeof part.text === 'string' ? [part.text] : [],
   );
 }
 
 /** The names of the tools a request offers. */
 export function theToolsOf(request: TheRequest): string[] {
-  const tools = Array.isArray(request.body['tools']) ? (request.body['tools'] as unknown[]) : [];
+  const tools = Array.isArray(request.body.tools) ? (request.body.tools as unknown[]) : [];
   return tools.flatMap((tool) => {
     const declared = (tool as { functionDeclarations?: unknown } | null)?.functionDeclarations;
     return Array.isArray(declared)
@@ -173,7 +171,7 @@ export function theToolsOf(request: TheRequest): string[] {
 export function theResultOfTheCall(session: TheGeminiSession): string | undefined {
   for (const request of session.requests) {
     for (const { part } of partsOf(request)) {
-      const answered = part['functionResponse'];
+      const answered = part.functionResponse;
       if (answered !== undefined) return JSON.stringify(answered);
     }
   }
@@ -191,7 +189,7 @@ interface TheStandIn {
 
 /** Whether a request already carries the result of a call. */
 function carriesAResult(body: Readonly<Record<string, unknown>>): boolean {
-  return JSON.stringify(body['contents'] ?? []).includes('"functionResponse"');
+  return JSON.stringify(body.contents ?? []).includes('"functionResponse"');
 }
 
 /** One server-sent event, in the shape the host reads a streamed response in. */
@@ -517,7 +515,7 @@ export function aScriptOfCalls(turns: TheGeminiTurns): TheGeminiScript {
       return { text: turns.summary ?? 'Nothing is known about the work.' };
     }
     const call = turns.calls[made];
-    const held = JSON.stringify(body['contents'] ?? []).split('"functionResponse"').length - 1;
+    const held = JSON.stringify(body.contents ?? []).split('"functionResponse"').length - 1;
     there ??= turns.countsFromTheFirstRequest === true ? held : 0;
     const results = held - there;
     if (

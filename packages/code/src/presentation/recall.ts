@@ -147,7 +147,7 @@ const DECISIONS_NAMED = 5;
  */
 function lastSessionSection(last: LastSession): string[] {
   const left: string[] = [];
-  if (last.filesEdited > 0) left.push(counted(last.filesEdited, 'file') + ' edited');
+  if (last.filesEdited > 0) left.push(`${counted(last.filesEdited, 'file')} edited`);
   if (last.decisionFilesUncited > 0) {
     left.push(
       `${counted(last.decisionFilesUncited, 'file')} of decisions the record cites nowhere`,

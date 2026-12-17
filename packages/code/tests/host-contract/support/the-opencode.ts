@@ -108,7 +108,7 @@ function theOpencodeUnderTest(): { readonly binary: string; readonly version: st
 
 /** The system blocks of a request, one string per block. */
 export function theSystemBlocksOf(request: TheRequest): string[] {
-  const system = request.body['system'];
+  const system = request.body.system;
   if (typeof system === 'string') return [system];
   return Array.isArray(system)
     ? system.map((block) => String((block as { text?: unknown }).text))
@@ -117,7 +117,7 @@ export function theSystemBlocksOf(request: TheRequest): string[] {
 
 /** The names of the tools a request offers. */
 export function theToolsOf(request: TheRequest): string[] {
-  const tools = Array.isArray(request.body['tools']) ? (request.body['tools'] as unknown[]) : [];
+  const tools = Array.isArray(request.body.tools) ? (request.body.tools as unknown[]) : [];
   return tools.flatMap((tool) => {
     const name = (tool as { name?: unknown } | null)?.name;
     return typeof name === 'string' ? [name] : [];
@@ -127,8 +127,8 @@ export function theToolsOf(request: TheRequest): string[] {
 /** What the call's result handed the model, in the request after the call. */
 export function theResultOfTheCall(session: TheOpencodeSession): string | undefined {
   for (const request of session.requests) {
-    const messages = Array.isArray(request.body['messages'])
-      ? (request.body['messages'] as unknown[])
+    const messages = Array.isArray(request.body.messages)
+      ? (request.body.messages as unknown[])
       : [];
     for (const message of messages) {
       const content = (message as { content?: unknown } | null)?.content;

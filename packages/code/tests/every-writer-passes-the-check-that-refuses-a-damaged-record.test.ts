@@ -291,8 +291,7 @@ interface Invocation {
 }
 
 type Outcome =
-  | { readonly refuses: Invocation }
-  | { readonly answers: Invocation; readonly because: string };
+  { readonly refuses: Invocation } | { readonly answers: Invocation; readonly because: string };
 
 const hookPayload = (extra: Record<string, unknown>): string =>
   JSON.stringify({ cwd: repo, session_id: '5d1f0a52-0000-4000-8000-0123456789ab', ...extra });

@@ -117,9 +117,7 @@ function theCopilotUnderTest(): { readonly binary: string; readonly version: str
 
 /** The text of every block of a request's user messages, one string per block. */
 export function theUserBlocksOf(request: TheRequest): string[] {
-  const messages = Array.isArray(request.body['messages'])
-    ? (request.body['messages'] as unknown[])
-    : [];
+  const messages = Array.isArray(request.body.messages) ? (request.body.messages as unknown[]) : [];
   return messages.flatMap((message) => {
     const one = message as { role?: unknown; content?: unknown } | null;
     if (one?.role !== 'user') return [];
@@ -133,7 +131,7 @@ export function theUserBlocksOf(request: TheRequest): string[] {
 
 /** The names of the tools a request offers. */
 export function theToolsOf(request: TheRequest): string[] {
-  const tools = Array.isArray(request.body['tools']) ? (request.body['tools'] as unknown[]) : [];
+  const tools = Array.isArray(request.body.tools) ? (request.body.tools as unknown[]) : [];
   return tools.flatMap((tool) => {
     const name = (tool as { name?: unknown } | null)?.name;
     return typeof name === 'string' ? [name] : [];
@@ -143,8 +141,8 @@ export function theToolsOf(request: TheRequest): string[] {
 /** What the call's result handed the model, in the request after the call. */
 export function theResultOfTheCall(session: TheCopilotSession): string | undefined {
   for (const request of session.requests) {
-    const messages = Array.isArray(request.body['messages'])
-      ? (request.body['messages'] as unknown[])
+    const messages = Array.isArray(request.body.messages)
+      ? (request.body.messages as unknown[])
       : [];
     for (const message of messages) {
       const content = (message as { content?: unknown } | null)?.content;
@@ -335,9 +333,7 @@ async function aCopilotSession(
   // The run measured the binary it was started for: Copilot names its version in every request.
   const messages = standIn.requests.filter((request) => request.url.includes('/v1/messages'));
   for (const request of messages) {
-    if (
-      !JSON.stringify(request.body['system'] ?? '').includes(`Version number: ${copilot.version}`)
-    ) {
+    if (!JSON.stringify(request.body.system ?? '').includes(`Version number: ${copilot.version}`)) {
       throw new Error(`a request does not name the version ${copilot.version}`);
     }
   }

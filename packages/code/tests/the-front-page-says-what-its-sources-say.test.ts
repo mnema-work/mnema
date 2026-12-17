@@ -123,7 +123,7 @@ describe('the historical result the evidence page keeps', () => {
   it('shows every arm, at the rate the sentence beside it moves from and to', () => {
     const rates = ratesOnThePage(section);
     expect(Object.keys(rates)).toEqual(['base', 'host', 'mnema-doc', 'mnema+']);
-    expect(prose).toContain(`from ${rates['base']} to ${rates['mnema-doc']}`);
+    expect(prose).toContain(`from ${rates.base} to ${rates['mnema-doc']}`);
   });
 
   it('says what the rates are over: the day, the model, the cells and the runs', () => {

@@ -205,9 +205,7 @@ export interface WindowInverted {
 
 /** Both bounds, read: the window in the stored form, or the first refusal. */
 export type WindowParsed =
-  | { readonly ok: true; readonly window: Window }
-  | WindowRefusal
-  | WindowInverted;
+  { readonly ok: true; readonly window: Window } | WindowRefusal | WindowInverted;
 
 /** Reads the two raw bounds of a read (either may be absent), `from` first. */
 export function parseWindow(raw: {
