@@ -676,6 +676,7 @@ complete -c mnema -f -n '__mnema_at "timeline"' -l color -x -a 'auto always neve
 # mnema refs
 complete -c mnema -f -n '__mnema_at "refs"' -l direction -x -a 'both out in'
 complete -c mnema -f -n '__mnema_at "refs"' -l depth -r
+complete -c mnema -f -n '__mnema_at "refs"' -l live
 complete -c mnema -f -n '__mnema_at "refs"' -l json
 complete -c mnema -f -n '__mnema_at "refs"' -s h -l help
 complete -c mnema -f -n '__mnema_at "refs"' -s V -l version

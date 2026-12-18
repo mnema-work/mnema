@@ -97,7 +97,7 @@ _mnema_flags() {
     'search') echo '--kind --scope --state --from --to --limit --json -h --help -V --version --color' ;;
     'show') echo '--full --json -h --help -V --version --color' ;;
     'timeline') echo '--json -h --help -V --version --color' ;;
-    'refs') echo '--direction --depth --json -h --help -V --version --color' ;;
+    'refs') echo '--direction --depth --live --json -h --help -V --version --color' ;;
     'audit') echo '-h --help -V --version --color' ;;
     'audit accountability') echo '--from --to --who --which --json -h --help -V --version --color' ;;
     'audit antipatterns') echo '--json -h --help -V --version --color' ;;
