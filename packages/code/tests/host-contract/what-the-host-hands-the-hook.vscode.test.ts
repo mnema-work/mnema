@@ -22,8 +22,8 @@ describe("what VS Code's agent hands the hook it runs before a file is created",
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'before-a-write');
 
-    expect(payload['hook_event_name']).toBe('PreToolUse');
-    expect(payload['tool_name']).toBe('create_file');
+    expect(payload.hook_event_name).toBe('PreToolUse');
+    expect(payload.tool_name).toBe('create_file');
     expect(theShapeOf(payload)).toEqual({
       fields: [
         'cwd',

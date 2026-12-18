@@ -177,7 +177,7 @@ export const NO_RUNNABLE_EXAMPLE: readonly { pkg: string; why: string }[] = [
  */
 export const TYPESCRIPT_FENCES = ['ts', 'tsx', 'typescript'];
 
-const FENCED = '^```(?:' + TYPESCRIPT_FENCES.join('|') + ')$';
+const FENCED = `^\`\`\`(?:${TYPESCRIPT_FENCES.join('|')})$`;
 
 /** Whether a page publishes TypeScript at all: the discriminant the roster is swept by. */
 export function publishesTypeScript(markdown: string): boolean {
@@ -190,7 +190,7 @@ export function publishesTypeScript(markdown: string): boolean {
  */
 export function publishedBlock(markdown: string): string[] {
   const blocks = [
-    ...markdown.matchAll(new RegExp(FENCED.slice(0, -1) + '\\n([\\s\\S]*?)^```$', 'gm')),
+    ...markdown.matchAll(new RegExp(`${FENCED.slice(0, -1)}\\n([\\s\\S]*?)^\`\`\`$`, 'gm')),
   ].map((m) => m[1] as string);
   if (blocks.length !== 1) {
     throw new Error(`expected exactly one TypeScript block, found ${blocks.length}`);

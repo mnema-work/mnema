@@ -480,7 +480,7 @@ describe('a tail that two worktrees may both write', () => {
     write(elsewhere, 'next');
     expect(elsewhere.tail).not.toBe(first.tail);
     expect(readFileSync(join(second.record, 'tails', first.tail, '000001.jsonl'), 'utf-8')).toBe(
-      lines.join('\n') + '\n',
+      `${lines.join('\n')}\n`,
     );
   });
 });

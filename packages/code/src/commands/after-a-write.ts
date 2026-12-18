@@ -105,9 +105,9 @@ export function runAfterAWrite(
   } catch {
     return silent(['The hook input was not JSON, so the write was not read.']);
   }
-  if (payload['hook_event_name'] !== 'PostToolUse') return silent();
-  if (!WRITES.has(String(payload['tool_name']))) return silent();
-  const named = text(payload['tool_input'], 'file_path');
+  if (payload.hook_event_name !== 'PostToolUse') return silent();
+  if (!WRITES.has(String(payload.tool_name))) return silent();
+  const named = text(payload.tool_input, 'file_path');
   if (named === undefined || named === '') return silent();
   const file = isAbsolute(named) ? resolve(named) : resolve(ctx.cwd, named);
 
@@ -125,7 +125,7 @@ export function runAfterAWrite(
   if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) return silent();
   const path = rel.split(sep).join('/');
   const written =
-    text(payload['tool_input'], 'content') ?? text(payload['tool_input'], 'new_string') ?? '';
+    text(payload.tool_input, 'content') ?? text(payload.tool_input, 'new_string') ?? '';
   const reading = decisionFileAt(path, written);
   if (reading === undefined) return silent();
   const transcript = text(payload, 'transcript_path');

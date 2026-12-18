@@ -387,13 +387,13 @@ describe('what the prompt hook of each host keeps', () => {
       const words = personsWordsFor(one.session, one.host, trees());
       expect(words).toHaveLength(1);
       expect(words[0]).toMatchObject({ kind: 'typed', host: one.host });
-      const expected = (one.payload['prompt'] as string | undefined) ?? 'Pick the second option.';
+      const expected = (one.payload.prompt as string | undefined) ?? 'Pick the second option.';
       expect(words[0]?.text).toBe(expected);
     });
   }
 
   it('keeps of an OpenCode message only the text parts the host does not mark synthetic or ignored', () => {
-    const one = PROMPTS['opencode'];
+    const one = PROMPTS.opencode;
     if (one === undefined) throw new Error('no fixture');
     keep(one.host, one.payload);
     expect(personsWordsFor(one.session, 'opencode', trees()).map((w) => w.text)).toEqual([
@@ -402,7 +402,7 @@ describe('what the prompt hook of each host keeps', () => {
   });
 
   it('does not read a session of another host, and answers nothing for a session that has no file', () => {
-    const one = PROMPTS['claude'];
+    const one = PROMPTS.claude;
     if (one === undefined) throw new Error('no fixture');
     keep(one.host, one.payload);
     expect(personsWordsFor(one.session, 'gemini', trees())).toEqual([]);
@@ -496,7 +496,7 @@ describe('what the hook after a question keeps', () => {
 
   it('keeps typed and chosen in the order they were said', () => {
     keep('claude', { session_id: 's-3', prompt: 'first' }, new Date('2026-11-20T10:00:00Z'));
-    const answer = ANSWERS['claude'];
+    const answer = ANSWERS.claude;
     if (answer === undefined) throw new Error('no fixture');
     keep('claude', { ...answer.payload, session_id: 's-3' }, new Date('2026-11-20T10:01:00Z'));
     keep('claude', { session_id: 's-3', prompt: 'third' }, new Date('2026-11-20T10:02:00Z'));
@@ -544,7 +544,7 @@ describe('where the words are and who can read them', () => {
   it('writes nothing to the record, and the verb prints {} and never the words', async () => {
     const dirs = [join(repo, '.mnema'), join(repo, '.git', 'mnema')];
     const before = dirs.map(filesUnder);
-    const payload = JSON.stringify({ ...PROMPTS['claude']?.payload, prompt: 'a secret sentence' });
+    const payload = JSON.stringify({ ...PROMPTS.claude?.payload, prompt: 'a secret sentence' });
     const printed = await ran(['words', '--host', 'claude'], payload);
     expect(printed.failed).toBe(false);
     expect(printed.out).toEqual(['{}']);
@@ -706,7 +706,7 @@ describe('a FIFO planted at the words file', () => {
       timeout: 8000,
       env: {
         HOME: join(sandbox, 'home'),
-        PATH: process.env['PATH'] ?? '',
+        PATH: process.env.PATH ?? '',
         GIT_CONFIG_NOSYSTEM: '1',
       },
       encoding: 'utf-8',

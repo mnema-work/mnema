@@ -168,7 +168,7 @@ export function runSessionTally(
     return silent(['The hook input was not JSON, so nothing was counted.']);
   }
   const asked = input.host ?? 'claude';
-  if (payload['hook_event_name'] === SESSION_START) return rememberAtStart(ctx, asked, payload);
+  if (payload.hook_event_name === SESSION_START) return rememberAtStart(ctx, asked, payload);
   const end = endOfTurnOf(asked, payload);
   if (!end.end) return silent();
   if (end.transcript === undefined) {

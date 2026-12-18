@@ -62,7 +62,7 @@ describe('where a rule arrives in Claude Code', () => {
             calls: [1, 2, 3].map((n) => runInTheShell(() => `echo ${n}`)(project)),
             fillsTheWindowAfter: 3,
             isTheSummaryRequest: (body) =>
-              JSON.stringify(body['messages'] ?? []).includes(ASKS_FOR_THE_SUMMARY),
+              JSON.stringify(body.messages ?? []).includes(ASKS_FOR_THE_SUMMARY),
             // Claude Code from 2.1.311 asks again when the reply carries no summary block.
             summary: `<analysis>none</analysis><summary>${THE_SUMMARY}</summary>`,
           }),

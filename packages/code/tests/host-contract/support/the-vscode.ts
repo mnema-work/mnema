@@ -68,8 +68,8 @@ export interface TheEditorUnderTest {
 
 /** Reads the editor and the version off the environment, and refuses to go on without both. */
 export function theEditorUnderTest(): TheEditorUnderTest {
-  const executable = process.env['MNEMA_HOST_CONTRACT_VSCODE'];
-  const version = process.env['MNEMA_HOST_CONTRACT_VSCODE_VERSION'];
+  const executable = process.env.MNEMA_HOST_CONTRACT_VSCODE;
+  const version = process.env.MNEMA_HOST_CONTRACT_VSCODE_VERSION;
   if (executable === undefined || executable === '' || version === undefined || version === '') {
     throw new Error(
       'the editor contract needs MNEMA_HOST_CONTRACT_VSCODE (the editor) and ' +
@@ -132,7 +132,7 @@ export async function anEditorSession(spec: TheEditorSpec): Promise<TheEditorSes
   refuseUnlessLoopbackOnly();
   // A shell that is itself started from an Electron program carries this, and the editor then
   // runs as plain node and reads its first argument as a script. It is never what a case wants.
-  delete process.env['ELECTRON_RUN_AS_NODE'];
+  delete process.env.ELECTRON_RUN_AS_NODE;
   const box = aSandbox('mnema-editor-', spec.project, spec.files);
   try {
     const out = join(box.root, 'out');

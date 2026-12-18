@@ -138,7 +138,7 @@ function vscode(relative: string): Record<string, unknown> {
       }),
     },
   );
-  const specific = (done.reply as Record<string, unknown>)['hookSpecificOutput'] as
+  const specific = (done.reply as Record<string, unknown>).hookSpecificOutput as
     | Record<string, string>
     | undefined;
   return specific ?? {};
@@ -153,7 +153,7 @@ function tool(path: string): Record<string, string> {
   const result = runRulesBeforeAnEditTool(session(), { path });
   if (!result.ok) throw new Error(JSON.stringify(result));
   const reply = JSON.parse(JSON.stringify(result.value)) as Record<string, unknown>;
-  return (reply['hookSpecificOutput'] as Record<string, string> | undefined) ?? {};
+  return (reply.hookSpecificOutput as Record<string, string> | undefined) ?? {};
 }
 
 /** How a line names the origin of an inherited rule. */
@@ -308,35 +308,35 @@ describe('mnema why and governing_rules', () => {
 describe('the gate before a write', () => {
   it('the command hook refuses where an inherited rule refuses, naming its origin, and records it', () => {
     const said = vscode('CHANGELOG.md');
-    expect(said['permissionDecision']).toBe('deny');
-    expect(said['permissionDecisionReason']).toContain(orgRefuses);
-    expect(said['permissionDecisionReason']).toContain(fromTheOrg());
-    expect(said['permissionDecisionReason']).toContain(
+    expect(said.permissionDecision).toBe('deny');
+    expect(said.permissionDecisionReason).toContain(orgRefuses);
+    expect(said.permissionDecisionReason).toContain(fromTheOrg());
+    expect(said.permissionDecisionReason).toContain(
       'A rule addressed here by the record this project inherits refuses a write at CHANGELOG.md',
     );
     expect(charges()).toEqual([`channel.refused ${orgRefuses} @ CHANGELOG.md`]);
   });
 
   it('refuses a write that creates a file under an inherited address the project does not hold yet', () => {
-    expect(vscode('generated/out.js')['permissionDecision']).toBe('deny');
+    expect(vscode('generated/out.js').permissionDecision).toBe('deny');
     expect(charges()).toEqual([`channel.refused ${orgRefuses} @ generated/out.js`]);
   });
 
   it('the command hook asks where an inherited rule asks for a person', () => {
     const said = vscode('package.json');
-    expect(said['permissionDecision']).toBe('ask');
-    expect(said['permissionDecisionReason']).toContain(orgAsks);
-    expect(said['permissionDecisionReason']).toContain(
+    expect(said.permissionDecision).toBe('ask');
+    expect(said.permissionDecisionReason).toContain(orgAsks);
+    expect(said.permissionDecisionReason).toContain(
       'A rule addressed here by the record this project inherits asks that a person look at package.json',
     );
-    expect(said['permissionDecisionReason']).toContain(fromTheOrg());
+    expect(said.permissionDecisionReason).toContain(fromTheOrg());
   });
 
   it('the MCP tool refuses by the inherited rule, and pushes it beside the project rule', () => {
     const refused = tool('CHANGELOG.md');
-    expect(refused['permissionDecision']).toBe('deny');
-    expect(refused['permissionDecisionReason']).toContain(orgRefuses);
-    const pushed = tool('src/a.ts')['additionalContext'] ?? '';
+    expect(refused.permissionDecision).toBe('deny');
+    expect(refused.permissionDecisionReason).toContain(orgRefuses);
+    const pushed = tool('src/a.ts').additionalContext ?? '';
     expect(pushed).toContain(ownRule);
     expect(pushed).toContain(orgGoverns);
     const line = pushed.split('\n').find((one) => one.includes(orgGoverns)) ?? '';
@@ -348,10 +348,10 @@ describe('the gate before a write', () => {
     git(org, 'add', '.mnema');
     git(org, 'commit', '-q', '-m', 'the origin switches its refusals off');
     await did(repo, 'inherit', 'update', '--to', 'main', '--write');
-    expect(vscode('CHANGELOG.md')['permissionDecision']).toBe('deny');
-    expect(tool('CHANGELOG.md')['permissionDecision']).toBe('deny');
+    expect(vscode('CHANGELOG.md').permissionDecision).toBe('deny');
+    expect(tool('CHANGELOG.md').permissionDecision).toBe('deny');
     await did(repo, 'switch', 'off', 'edit-refuses-a-write');
-    expect(vscode('CHANGELOG.md')['permissionDecision']).toBeUndefined();
+    expect(vscode('CHANGELOG.md').permissionDecision).toBeUndefined();
   }, 30_000);
 
   it('says nothing more where no inherited rule addresses the path', () => {
@@ -377,8 +377,8 @@ describe('an address the origin writes for a rule of the project', () => {
 
   it('the refusal names the origin as where the address comes from', () => {
     const said = vscode('README.md');
-    expect(said['permissionDecision']).toBe('deny');
-    const reason = String(said['permissionDecisionReason']);
+    expect(said.permissionDecision).toBe('deny');
+    const reason = String(said.permissionDecisionReason);
     expect(reason).toContain(
       'A rule addressed here by the record this project inherits refuses a write at README.md',
     );
@@ -395,8 +395,8 @@ describe('an address the origin writes for a rule of the project', () => {
 
   it('the asking names the origin as where the address comes from', () => {
     const said = vscode('docs/guide.md');
-    expect(said['permissionDecision']).toBe('ask');
-    const reason = String(said['permissionDecisionReason']);
+    expect(said.permissionDecision).toBe('ask');
+    const reason = String(said.permissionDecisionReason);
     expect(reason).toContain(
       'A rule addressed here by the record this project inherits asks that a person look at docs/guide.md',
     );
@@ -412,7 +412,7 @@ describe('an address the origin writes for a rule of the project', () => {
 
 describe('where a refused write is told the rule opens', () => {
   it('names the origin for a rule only the inherited record holds, never a show that finds nothing', () => {
-    const reason = String(vscode('CHANGELOG.md')['permissionDecisionReason']);
+    const reason = String(vscode('CHANGELOG.md').permissionDecisionReason);
     expect(reason).not.toContain(`The rule opens with \`mnema show ${orgRefuses}\``);
     expect(reason).toContain(
       `The rule is held by the record this project inherits, not by its own: \`mnema show ${orgRefuses}\` opens it in a clone of ${org} at ${pinned.slice(0, 12)}`,
@@ -463,6 +463,6 @@ describe('an inherited record that does not verify', () => {
       inheritedNotReadLine(done.inherited),
     ]);
     expect(vscode('CHANGELOG.md')).toEqual({});
-    expect(tool('CHANGELOG.md')['permissionDecision']).toBeUndefined();
+    expect(tool('CHANGELOG.md').permissionDecision).toBeUndefined();
   }, 30_000);
 });

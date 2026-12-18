@@ -19,12 +19,12 @@ describe("what OpenCode sends of the plugin's tools", () => {
 
   it('sends the whole definition of all 27 in the request, and they weigh this much', async () => {
     const session = await start({});
-    const entries = theEntriesOf(theFirstThatOffersTools(session.requests)?.body['tools']);
+    const entries = theEntriesOf(theFirstThatOffersTools(session.requests)?.body.tools);
     const mine = theServersTools(entries, 'mnema_');
 
-    for (const entry of entries.filter((one) => String(one['name']).startsWith('mnema_'))) {
-      expect(String(entry['description']).length, String(entry['name'])).toBeGreaterThan(40);
-      expect(entry['input_schema'], String(entry['name'])).toBeTypeOf('object');
+    for (const entry of entries.filter((one) => String(one.name).startsWith('mnema_'))) {
+      expect(String(entry.description).length, String(entry.name)).toBeGreaterThan(40);
+      expect(entry.input_schema, String(entry.name)).toBeTypeOf('object');
     }
     expect(mine.names).toHaveLength(27);
     await expect(theWeightsFile(mine.all)).toMatchFileSnapshot('./weights/opencode.json');

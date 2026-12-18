@@ -326,13 +326,7 @@ function linksInTail(layout: ChainLayout, tail: string, links: string[]): void {
  * a symbolic link (classified here and not treated), and `stray` is the rest.
  */
 export type TailEntryKind =
-  | 'segment'
-  | 'checkpoints'
-  | 'tailproof'
-  | 'witness'
-  | 'os'
-  | 'link'
-  | 'stray';
+  'segment' | 'checkpoints' | 'tailproof' | 'witness' | 'os' | 'link' | 'stray';
 
 /**
  * The entries of one tail directory by what they are, in name order. Reads no entry: the

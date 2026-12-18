@@ -43,9 +43,9 @@ describe("what Claude Code sends of the plugin's tools when it defers them", () 
     const on = { ENABLE_TOOL_SEARCH: 'true' };
     const opening = await start({ env: on });
     const first = theFirstThatOffersTools(opening.messages);
-    const entries = theEntriesOf(first?.body['tools']);
+    const entries = theEntriesOf(first?.body.tools);
     const names = theNamesListedAsDeferred(first?.body ?? {}, PREFIX);
-    const searchTool = entries.find((entry) => entry['name'] === 'ToolSearch');
+    const searchTool = entries.find((entry) => entry.name === 'ToolSearch');
 
     // Names, not definitions: none of the 27 is in `tools`, all 27 are listed, and a way to ask.
     expect(theServersTools(entries, PREFIX).names).toEqual([]);
@@ -58,7 +58,7 @@ describe("what Claude Code sends of the plugin's tools when it defers them", () 
         call: () => ({ tool: 'ToolSearch', input: { query, max_results: max } }),
       });
       const after = session.theRequestAfterTheCall;
-      const loaded = theServersTools(theEntriesOf(after?.body['tools']), PREFIX);
+      const loaded = theServersTools(theEntriesOf(after?.body.tools), PREFIX);
       const results = theToolResultsOf(after?.body ?? {});
       expect(results).toHaveLength(1);
       // What comes back is a reference per tool; the definition is in `tools` from then on.
@@ -88,7 +88,7 @@ describe("what Claude Code sends of the plugin's tools when it defers them", () 
   it('defers by itself from 2.1.304 and sends the 27 whole before', async () => {
     const { version } = theHostUnderTest();
     const session = await start({});
-    const entries = theEntriesOf(theFirstThatOffersTools(session.messages)?.body['tools']);
+    const entries = theEntriesOf(theFirstThatOffersTools(session.messages)?.body.tools);
     const inTools = theServersTools(entries, PREFIX).names.length;
     const listed = theNamesListedAsDeferred(
       theFirstThatOffersTools(session.messages)?.body ?? {},

@@ -161,7 +161,7 @@ export function runBeforeAWrite(
   const paths = pathsOfAWrite(input.host, payload);
   if (paths === undefined) return silent();
   if (paths.length === 0) {
-    const tool = String((payload as Record<string, unknown>)['tool_name']);
+    const tool = String((payload as Record<string, unknown>).tool_name);
     return silent([`The ${tool} input named no path this command can read, so nothing was asked.`]);
   }
   return runBeforeAPath(ctx, {
@@ -173,7 +173,7 @@ export function runBeforeAWrite(
     // THE HOSTS THAT TAKE THE PUSH (their `pushes` cell says yes) are handed the rules beside a
     // write that goes through, under the id of the session the host gave the hook.
     ...(pushesWithTheGate(input.host)
-      ? { push: { session: sessionIdOf((payload as Record<string, unknown>)['session_id']) } }
+      ? { push: { session: sessionIdOf((payload as Record<string, unknown>).session_id) } }
       : {}),
   });
 }

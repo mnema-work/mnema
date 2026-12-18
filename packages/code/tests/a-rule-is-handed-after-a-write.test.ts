@@ -148,8 +148,8 @@ function answer(host: BesideHost, payload: string) {
 
 /** The text a reply hands the model, wherever the host reads it. */
 function contextOf(host: BesideHost, reply: Record<string, unknown>): string | undefined {
-  const nested = reply['hookSpecificOutput'] as { additionalContext?: string } | undefined;
-  const value = host === 'copilot' ? reply['additionalContext'] : nested?.additionalContext;
+  const nested = reply.hookSpecificOutput as { additionalContext?: string } | undefined;
+  const value = host === 'copilot' ? reply.additionalContext : nested?.additionalContext;
   return typeof value === 'string' ? value : undefined;
 }
 
@@ -229,7 +229,7 @@ describe.each(BESIDE_HOSTS)('mnema beside-a-write --host %s', (host) => {
     expect(notes).toEqual([]);
     if (host === 'copilot') expect(Object.keys(reply)).toEqual(['additionalContext']);
     else {
-      expect(reply['hookSpecificOutput']).toMatchObject({ hookEventName: 'AfterTool' });
+      expect(reply.hookSpecificOutput).toMatchObject({ hookEventName: 'AfterTool' });
       expect(Object.keys(reply)).toEqual(['hookSpecificOutput']);
     }
   });
