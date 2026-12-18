@@ -102,6 +102,14 @@ export interface ReferenceQuery {
    * the origin's own edges too: they end at `id` as asked, and say what the tree holds in `recorded`.
    */
   readonly recordedAs?: readonly RecordedAs[];
+  /**
+   * Walk the graph as it acts now, not as it was written. A retracted edge is not crossed, so
+   * the depths, `truncated` and the nodes reached all describe the live graph (the origin is
+   * always listed), and an edge asserted more than once, again after its retraction or by a
+   * second identity, is said once: its earliest assertion. Without it, every assertion is its
+   * own edge and a retracted one is kept, marked.
+   */
+  readonly live?: boolean;
 }
 
 /** An entity the walk reached, and what the record knows about it. */
@@ -255,7 +263,9 @@ export function references(sources: readonly ScopedCache[], query: ReferenceQuer
         if (edge.from === query.id) continue;
         const key = `${source.chainRoot}\0${edge.ord}\0${edge.role}`;
         endedAtTheOrigin.add(key);
-        links.set(key, { ...toLink(edge, source), to: query.id, recorded: reduction.target });
+        const link = toLink(edge, source);
+        if (query.live === true && link.retracted === true) continue;
+        links.set(key, { ...link, to: query.id, recorded: reduction.target });
       }
     }
   }
@@ -289,6 +299,9 @@ export function references(sources: readonly ScopedCache[], query: ReferenceQuer
         // NUL separates because no path, scope or role can hold one: written
         // as an escape and not as a raw byte, so that an editor shows it.
         const key = `${source.chainRoot}\0${edge.ord}\0${edge.role}`;
+        // A live walk does not cross what its author took back: the edge is never stored, so
+        // no depth is measured over it and nothing it alone reaches is listed.
+        if (query.live === true && link.retracted === true) continue;
         // An edge found under the origin's other spelling keeps ending at the origin as asked.
         if (!endedAtTheOrigin.has(key)) links.set(key, link);
       }
@@ -308,7 +321,30 @@ export function references(sources: readonly ScopedCache[], query: ReferenceQuer
     .filter((link) => within.has(link.from) && within.has(link.to))
     .sort(byInstantThenEnds);
 
-  return { id: query.id, direction, depth, nodes, links: reported, truncated };
+  return {
+    id: query.id,
+    direction,
+    depth,
+    nodes,
+    links: query.live === true ? oncePerPair(reported) : reported,
+    truncated,
+  };
+}
+
+/**
+ * One edge per `from`, `to` and relation (the role, and a link's label beside it), the earliest
+ * assertion kept. `links` is already in order of instant, so the first seen is the earliest.
+ */
+function oncePerPair(links: readonly ReferenceLink[]): ReferenceLink[] {
+  const seen = new Set<string>();
+  const kept: ReferenceLink[] = [];
+  for (const link of links) {
+    const pair = JSON.stringify([link.from, link.to, link.role, link.rel ?? null]);
+    if (seen.has(pair)) continue;
+    seen.add(pair);
+    kept.push(link);
+  }
+  return kept;
 }
 
 /**

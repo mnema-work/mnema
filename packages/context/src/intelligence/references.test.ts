@@ -10,6 +10,7 @@ import {
   makeBench,
   observe,
   supersedeDecision,
+  unlink,
 } from '../../tests/support/chain.js';
 import type { ScopedCache } from '../sources.js';
 import { effectiveDepth, REFERENCE_MAX_DEPTH, references } from './references.js';
@@ -333,5 +334,100 @@ describe('references: every tree is walked', () => {
       ['b', 1],
     ]);
     expect(graph.truncated).toBe(false);
+  });
+});
+
+describe('references: the live walk', () => {
+  it('does not cross a retracted edge, nor list what only it reached', () => {
+    const b = bench();
+    birthTask(b, 'parent', 'the parent');
+    birthTask(b, 'child-a', 'moved off');
+    birthTask(b, 'child-b', 'still under it');
+    capture(b, 'mem-a', 'behind child-a only');
+    link(b, 'child-a', 'parent', 'part-of');
+    link(b, 'child-b', 'parent', 'part-of');
+    link(b, 'mem-a', 'child-a', 'relates-to');
+    unlink(b, 'child-a', 'parent', 'part-of');
+
+    const graph = references([tree(b)], { id: 'parent', depth: 2, live: true });
+    expect(edges(graph)).toEqual(['child-b target parent']);
+    expect(graph.nodes.map((n) => n.id)).toEqual(['parent', 'child-b']);
+    expect(graph.truncated).toBe(false);
+    expect(graph.links.some((l) => l.retracted === true)).toBe(false);
+  });
+
+  it('says an edge asserted twice once, the earliest assertion', () => {
+    const b = bench();
+    capture(b, 'mem-1', 'a note');
+    capture(b, 'mem-2', 'another');
+    link(b, 'mem-1', 'mem-2', 'relates-to');
+    link(b, 'mem-1', 'mem-2', 'relates-to');
+    const sources = [tree(b)];
+
+    const live = references(sources, { id: 'mem-1', live: true });
+    expect(edges(live)).toEqual(['mem-1 target mem-2']);
+    const both = references(sources, { id: 'mem-1' }).links.map((l) => l.at);
+    expect(live.links[0]?.at).toBe(both.sort()[0]);
+  });
+
+  it('keeps two relations between the same pair apart', () => {
+    const b = bench();
+    capture(b, 'mem-1', 'a note');
+    capture(b, 'mem-2', 'another');
+    link(b, 'mem-1', 'mem-2', 'relates-to');
+    link(b, 'mem-1', 'mem-2', 'derived-from');
+
+    const live = references([tree(b)], { id: 'mem-1', live: true });
+    expect(live.links.map((l) => l.rel).sort()).toEqual(['derived-from', 'relates-to']);
+  });
+
+  it('says an edge asserted again after its retraction as one live edge', () => {
+    const b = bench();
+    birthTask(b, 'parent', 'the parent');
+    birthTask(b, 'child', 'back under it');
+    link(b, 'child', 'parent', 'part-of');
+    unlink(b, 'child', 'parent', 'part-of');
+    link(b, 'child', 'parent', 'part-of');
+
+    const graph = references([tree(b)], { id: 'parent', live: true });
+    expect(edges(graph)).toEqual(['child target parent']);
+    expect(graph.links[0]?.retracted).toBeUndefined();
+  });
+
+  it('lists the origin when every edge of it is retracted', () => {
+    const b = bench();
+    birthTask(b, 'parent', 'the parent');
+    birthTask(b, 'child', 'moved off');
+    link(b, 'child', 'parent', 'part-of');
+    unlink(b, 'child', 'parent', 'part-of');
+
+    const graph = references([tree(b)], { id: 'parent', live: true });
+    expect(graph.links).toEqual([]);
+    expect(graph.nodes).toEqual([
+      { id: 'parent', depth: 0, resolved: true, kind: 'task', scope: 'public' },
+    ]);
+  });
+
+  it('without live, keeps the retracted edge, marked, and every assertion', () => {
+    const b = bench();
+    birthTask(b, 'parent', 'the parent');
+    birthTask(b, 'child-a', 'moved off');
+    birthTask(b, 'child-b', 'asserted twice');
+    capture(b, 'mem-a', 'behind child-a only');
+    link(b, 'child-a', 'parent', 'part-of');
+    link(b, 'child-b', 'parent', 'part-of');
+    link(b, 'child-b', 'parent', 'part-of');
+    link(b, 'mem-a', 'child-a', 'relates-to');
+    unlink(b, 'child-a', 'parent', 'part-of');
+
+    const graph = references([tree(b)], { id: 'parent', depth: 2 });
+    expect(edges(graph)).toEqual([
+      'child-a target parent',
+      'child-b target parent',
+      'child-b target parent',
+      'mem-a target child-a',
+    ]);
+    expect(graph.links.find((l) => l.from === 'child-a')?.retracted).toBe(true);
+    expect(graph.nodes.map((n) => n.id)).toEqual(['parent', 'child-a', 'child-b', 'mem-a']);
   });
 });
