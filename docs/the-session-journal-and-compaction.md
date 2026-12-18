@@ -5,8 +5,13 @@ What a session keeps between its Stop hooks, what it is handed again after a com
 ## The session journal
 
 At each `Stop` `mnema tally` keeps a small file for the session, at
-`<data directory>/sessions/<digest of the project>/<the host's session id>.json` (`~/.mnema`, or `$MNEMA_HOME`), when the hook
-names the session (Claude Code does, as `session_id`; the end of a turn in VS Code's agent, Codex, Copilot CLI, Gemini CLI, Cursor's command-line agent and Qwen Code runs the same verb, which keeps no journal there, because only Claude Code's transcript is read so far). It lets the next `Stop` read the transcript from the byte where the last
+`<data directory>/sessions/<project digest>/<the host's session id>.json` (`~/.mnema`, or `$MNEMA_HOME`), when the hook
+names the session (Claude Code does, as `session_id`; the end of a turn in VS Code's agent, Codex, Copilot CLI, Gemini CLI, Cursor's command-line agent and Qwen Code runs the same verb, which keeps no journal there, because only Claude Code's transcript is read so far). The project digest is the first 16 hexadecimal characters of the SHA-256 of the path of the
+project's private tree: in a git repository that path is
+`<common git directory>/mnema/<the project's path from the top of the repository, encoded>/private`, where the top itself is
+`%2E` and the common git directory is the one every worktree of the repository shares (`.git` in an ordinary clone), and outside
+git it is `<project>/.mnema/private`. The same digest names the local count of tool calls, `tool-calls/<project digest>.jsonl`.
+The journal lets the next `Stop` read the transcript from the byte where the last
 reading stopped instead of the whole conversation again, and it holds, in ids and counts, what the session did with the
 record: the decisions recorded since it opened (their ids and state), the notes of the host's memory copied into the private
 tree (their ids), how many questions the person answered with no decision recorded after, how many files that hold decisions
