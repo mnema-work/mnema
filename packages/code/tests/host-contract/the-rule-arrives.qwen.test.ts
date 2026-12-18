@@ -39,6 +39,16 @@ const THE_SUMMARY = 'Summary chosen by the case: the person asked for three shel
 /** The host asks for its summary with this instruction at the end of the conversation. */
 const ASKS_FOR_THE_SUMMARY = 'You are the component that summarizes a conversation';
 
+/**
+ * The calls whose results a request carries back, by the id the stand-in gave each (`call_<n>`). Read
+ * by id and not by the text of the result: that text is the host's to word, and 0.30 dropped the
+ * `Command: echo <n>` line that 0.26 opened it with.
+ */
+const theResultsIn = (body: Record<string, unknown> | undefined): string[] =>
+  ((body?.messages ?? []) as { role?: string; tool_call_id?: string }[])
+    .filter((message) => message.role === 'tool')
+    .map((message) => message.tool_call_id ?? '');
+
 describe('where a rule arrives in Qwen Code', () => {
   const start = aQwenForEachCase();
 
@@ -67,9 +77,9 @@ describe('where a rule arrives in Qwen Code', () => {
     const after = long.requests[asked + 1];
     expect(before, 'a request before the summary').toBeDefined();
     expect(after, 'a request after the summary').toBeDefined();
-    expect(JSON.stringify(before?.body.messages)).toContain('Command: echo 2');
+    expect(theResultsIn(before?.body)).toContain('call_2');
     expect(JSON.stringify(after?.body.messages)).toContain(THE_SUMMARY);
-    expect(JSON.stringify(after?.body.messages)).not.toContain('Command: echo 1');
+    expect(theResultsIn(after?.body)).not.toContain('call_1');
 
     const arrived: Partial<Record<'start' | 'late' | 'compaction' | 'edit', boolean>> = {
       start: theSentinelIsIn(long.requests[0]?.body),
