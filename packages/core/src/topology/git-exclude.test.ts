@@ -308,5 +308,6 @@ describe('two writers of the same file', () => {
     writeFileSync(`${file}.mnema-lock`, `${process.pid} ${Date.now()}\n`);
     expect(() => withExcludeLines(file, ['/.mnema/'])).toThrow(/another mnema process/i);
     expect(readFileSync(file, 'utf8')).toBe('*.log\n');
-  });
+    // Its own ceiling: the add waits the 3 s a live holder of the lock is given before it refuses.
+  }, 20_000);
 });
