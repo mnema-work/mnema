@@ -66,6 +66,60 @@ export function resolveLabel(
   };
 }
 
+/** A whole id: a UUID, as every id this product writes is. */
+const A_WHOLE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The start of an id: hexadecimal digits and dashes, at least eight of them, and not a whole id.
+ * Ids are UUID version 7, whose first 13 characters are the millisecond they were written, so the
+ * start of one quoted short names one record unless two were written in the same millisecond.
+ */
+const THE_START_OF_AN_ID = /^[0-9a-f-]{8,}$/i;
+
+/** Whether `named` is read as the start of an id rather than as typed. */
+export function isTheStartOfAnId(named: string): boolean {
+  const typed = named.trim();
+  return THE_START_OF_AN_ID.test(typed) && !A_WHOLE_ID.test(typed);
+}
+
+/**
+ * The rule for the start of an id, over the ids found that begin with it: one is the record meant,
+ * none leaves the word as typed (so the reader says it has no such record), and several are refused
+ * with each of them, because serving whichever came first would serve a record nobody chose.
+ */
+export function resolvePrefix(named: string, found: readonly string[]): LabelResolution {
+  if (!isTheStartOfAnId(named)) return { kind: 'as-typed' };
+  const ids = [...new Set(found)].sort();
+  const [only] = ids;
+  if (only === undefined) return { kind: 'as-typed' };
+  if (ids.length === 1) return { kind: 'one', id: only };
+  const list = ids.map((id) => oneLine(id)).join(', ');
+  return {
+    kind: 'many',
+    ids,
+    message: `${oneLine(named.trim())} is the start of ${ids.length} ids here: ${list}. Type more of the id.`,
+  };
+}
+
+/**
+ * Resolves the start of an id against every tree visible from `ctx`, for a READ: `show` takes it,
+ * the verbs that write do not, since a write against the record a prefix happened to pick cannot be
+ * taken back. Opens no caches unless the word is the start of an id.
+ */
+export function resolveIdStart(ctx: Here, named: string): Addressed {
+  if (!isTheStartOfAnId(named)) return { ok: true, id: named };
+  const start = named.trim().toLowerCase();
+  return addressed(
+    named,
+    withScopedCaches(resolveTrees(ctx.cwd, ctx.env), (sources) =>
+      resolvePrefix(
+        named,
+        caches(sources).flatMap((cache) => cache.idsStartingWith(start)),
+      ),
+    ),
+  );
+}
+
 /** The resolution as a verb needs it: the id to carry on with, or the refusal. */
 export function addressed(named: string, resolution: LabelResolution): Addressed {
   if (resolution.kind === 'many') return { ok: false, message: resolution.message };

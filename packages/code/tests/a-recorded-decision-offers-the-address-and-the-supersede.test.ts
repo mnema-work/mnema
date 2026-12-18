@@ -217,7 +217,7 @@ describe('record_decision, over a real client', () => {
         name: 'record_decision',
         arguments: {
           title: 'Use SQLite with WAL',
-          rationale: 'refines ADR-1',
+          rationale: 'replaces ADR-1',
           alternatives: `${first}`,
         },
       }),
@@ -276,7 +276,10 @@ describe('record_decision, over a real client', () => {
     const reply = said(
       await client.callTool({
         name: 'record_decision',
-        arguments: { title: 'Use Postgres', rationale: `not ${rejected}, and not ${secret}` },
+        arguments: {
+          title: 'Use Postgres',
+          rationale: `replaces ${rejected}, and replaces ${secret}`,
+        },
       }),
     );
     expect(reply).toContain('Recorded decision');
@@ -298,7 +301,7 @@ describe('record_decision, over a real client', () => {
     const privately = said(
       await client.callTool({
         name: 'record_decision',
-        arguments: { title: 'My note on it', rationale: `refines ${kept}`, scope: 'private' },
+        arguments: { title: 'My note on it', rationale: `replaces ${kept}`, scope: 'private' },
       }),
     );
     expect(privately).toContain('Recorded decision');
@@ -319,7 +322,11 @@ describe('record_decision, over a real client', () => {
     const reply = said(
       await client.callTool({
         name: 'record_decision',
-        arguments: { title: 'Private refinement', rationale: `refines ${first}`, scope: 'private' },
+        arguments: {
+          title: 'Private refinement',
+          rationale: `replaces ${first}`,
+          scope: 'private',
+        },
       }),
     );
     const second = idOf(reply);
@@ -375,7 +382,7 @@ describe('record_decision, over a real client', () => {
     const reply = said(
       await client.callTool({
         name: 'record_decision',
-        arguments: { title: 'Replaces them all', rationale: ids.join(' ') },
+        arguments: { title: 'Replaces them all', rationale: `Replaces ${ids.join(' ')}` },
       }),
     );
     expect(reply).toContain('cites 30 decisions that a supersede could replace');

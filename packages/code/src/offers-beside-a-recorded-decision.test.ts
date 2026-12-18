@@ -26,13 +26,17 @@ function held(id: string, adr: string, state: string, title = `Title of ${adr}`)
   } as DecisionProjection;
 }
 
-const TEXT = { title: 'Refine the store', rationale: 'refines ADR-1' };
+const TEXT = { title: 'Refine the store', rationale: 'replaces ADR-1' };
 
 describe('decisionsCited', () => {
   it('finds a label and a full id, in the order they are first cited, once each', () => {
     const decisions = [held(OLD, 'ADR-1', 'accepted'), held('x-2', 'ADR-2', 'proposed')];
     const cited = decisionsCited(
-      { title: 'ADR-2 again', rationale: `replaces ${OLD} and ADR-1`, alternatives: 'ADR-2' },
+      {
+        title: 'Replaces ADR-2 again',
+        rationale: `replaces ${OLD} and ADR-1`,
+        alternatives: 'replaces ADR-2',
+      },
       decisions,
       NEW,
     );
@@ -47,7 +51,7 @@ describe('decisionsCited', () => {
       held(NEW, 'ADR-4', 'proposed'),
     ];
     const cited = decisionsCited(
-      { title: 't', rationale: 'ADR-1 ADR-2 ADR-3 ADR-4' },
+      { title: 't', rationale: 'replaces ADR-1 ADR-2 ADR-3 ADR-4' },
       decisions,
       NEW,
     );
@@ -70,6 +74,55 @@ describe('decisionsCited', () => {
   it('never carries a rationale', () => {
     const [offer] = decisionsCited(TEXT, [held(OLD, 'ADR-1', 'accepted')], NEW);
     expect(JSON.stringify(offer)).not.toContain('secret');
+  });
+});
+
+describe('decisionsCited: a citation counts only where its sentence says it replaces', () => {
+  const ONE = [held(OLD, 'ADR-1', 'accepted'), held('x-2', 'ADR-2', 'accepted')];
+  const offered = (text: { title: string; rationale: string; alternatives?: string }) =>
+    decisionsCited(text, ONE, NEW).map((c) => c.adr);
+
+  it.each([
+    ['Replaces ADR-1.', ['ADR-1']],
+    [`supersedes ${OLD}`, ['ADR-1']],
+    ['use X instead of ADR-1', ['ADR-1']],
+    ['ADR-1 no longer holds', ['ADR-1']],
+    ['REPLACES ADR-1', ['ADR-1']],
+  ])('offers what a sentence says it replaces: %s', (rationale, adrs) => {
+    expect(offered({ title: 'Use X', rationale })).toEqual(adrs);
+  });
+
+  it.each([
+    'Builds on ADR-1, which stays in force.',
+    'see ADR-1',
+    'unlike ADR-1, this one is private',
+    'ADR-1',
+    'the replacement of the store follows ADR-1',
+  ])('offers nothing for a decision only mentioned: %s', (rationale) => {
+    expect(offered({ title: 'Use X', rationale })).toEqual([]);
+  });
+
+  it('reads the verb in the sentence of the citation, not the next one', () => {
+    expect(
+      offered({ title: 'Use X', rationale: 'Replaces ADR-1. Keeps the format of ADR-2.' }),
+    ).toEqual(['ADR-1']);
+  });
+
+  it.each(['!', '?', ';', '\n'])('ends a sentence at %j', (end) => {
+    expect(offered({ title: 'Use X', rationale: `Replaces ADR-1${end} Keeps ADR-2` })).toEqual([
+      'ADR-1',
+    ]);
+  });
+
+  it('never reads the title, the rationale and the alternatives as one sentence', () => {
+    expect(offered({ title: 'Replaces the old way', rationale: 'ADR-1' })).toEqual([]);
+    expect(
+      offered({ title: 'Use X', rationale: 'ADR-1', alternatives: 'replace nothing' }),
+    ).toEqual([]);
+  });
+
+  it('still counts a negated verb: the known limit', () => {
+    expect(offered({ title: 'Use X', rationale: 'does not replace ADR-1' })).toEqual(['ADR-1']);
   });
 });
 

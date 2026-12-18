@@ -10,7 +10,7 @@ In the help under **Read**.
 
 | Argument | What it does |
 | --- | --- |
-| `id` | the record id (from `mnema search`) |
+| `id` | the record id (from `mnema search`), or its first characters (8 or more) when they start one id here |
 
 ## Options
 
@@ -30,7 +30,8 @@ Usage: mnema show [options] <id>
 show one whole record by id (the body a search only pointed at)
 
 Arguments:
-  id          the record id (from `mnema search`)
+  id          the record id (from `mnema search`), or its first characters (8 or
+              more) when they start one id here
 
 Options:
   --full      for a task, print every note about it whole, not one line each (a

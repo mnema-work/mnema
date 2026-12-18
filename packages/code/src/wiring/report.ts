@@ -279,3 +279,18 @@ export async function idOrRefuse(to: Reporter, named: string): Promise<string | 
   reportRefusal(to, { reason: 'REFUSED', code: 'AMBIGUOUS_LABEL', message: resolved.message });
   return undefined;
 }
+
+/**
+ * {@link idOrRefuse}, and then the start of an id: the door of `show` alone. A word that begins one
+ * id here comes back as that id; one that begins several is refused here with each of them, and the
+ * verb never runs. The other verbs keep taking whole ids, since a write cannot be taken back.
+ */
+export async function recordIdOrRefuse(to: Reporter, named: string): Promise<string | undefined> {
+  const id = await idOrRefuse(to, named);
+  if (id === undefined || id !== named) return id;
+  const { resolveIdStart } = await import('../label-as-address.js');
+  const resolved = resolveIdStart(here(), named);
+  if (resolved.ok) return resolved.id;
+  reportRefusal(to, { reason: 'REFUSED', code: 'AMBIGUOUS_ID', message: resolved.message });
+  return undefined;
+}
