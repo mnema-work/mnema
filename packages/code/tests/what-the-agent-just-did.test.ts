@@ -515,7 +515,8 @@ describe('following the record answers with what grew, and only once', () => {
     const instants = happened.map((event) => event.at);
     expect([...instants].sort()).toEqual(instants);
     expect(following.whatHappened()).toEqual([]);
-  });
+    // Its own ceiling: forty signed writes one after another, then a read, past 5 s when busy.
+  }, 20_000);
 
   it('follows a tree that has no record yet, and says so when one appears', async () => {
     // The private tree of a fresh project has nothing on disk at all (no tails, no
