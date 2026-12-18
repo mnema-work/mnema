@@ -11,6 +11,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { failedGuards } from '../what-a-guard-checks/header.mjs';
+import { toolsThatDiffer } from './the-tools-match-the-lock.mjs';
 
 /** @param {...string} args */
 const git = (...args) => spawnSync('git', args, { encoding: 'utf-8' });
@@ -197,6 +198,10 @@ function runStep(name, command, args) {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
+
+// A tool in node_modules that is not the lockfile's says what CI does not: a warning on stderr, once,
+// never a step and never a failure (`--plan` above has already printed and left).
+for (const line of toolsThatDiffer(process.cwd())) console.error(line);
 
 const ran = [];
 for (const [name, command, args] of steps) {

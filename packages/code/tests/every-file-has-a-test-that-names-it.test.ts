@@ -274,6 +274,8 @@ const LED_NOWHERE: Readonly<Record<string, string>> = {
     'The verdict on a measurement, pure, fed medians the case makes up so each sentence of the budget can be broken alone. It lives under .github/ beside the measurer that calls it, where no walk of packages/ reaches.',
   'packages/code/tests/the-page-moves-with-the-behaviour.test.ts -> ../../../.github/the-page-moves-with-the-behaviour/check.mjs':
     'The pure check of the files a pull request changes, handed lists here so each way of owing a page or an entry can be shown alone. A script a workflow step and pnpm check:contribution run, plain ESM under .github/, so the specifier is right and the scanner cannot follow it.',
+  'packages/code/tests/the-check-says-a-tool-that-is-not-the-locked-one.test.ts -> ../../../.github/check-contribution/the-tools-match-the-lock.mjs':
+    'The comparison of each tool installed in node_modules with the version the lockfile pins, pure, handed versions, a lockfile text and a clone the case makes. A module pnpm check:contribution runs, plain ESM under .github/, so the specifier is right and the scanner cannot follow it.',
   'packages/code/tests/the-pull-request-is-told-what-failed.test.ts -> ../../../.github/what-failed/collect.mjs':
     "The collector CI's last job runs on a pull request to write the report of what failed, handed the jobs, the test reports and the lint diff here. A script a workflow step runs, plain ESM under .github/, so the specifier is right and the scanner cannot follow it.",
   'packages/code/tests/the-pull-request-is-told-what-failed.test.ts -> ../../../.github/what-failed/comment.mjs':
@@ -1451,6 +1453,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-channel-says-what-it-carries.test.ts': 8,
   'packages/code/tests/the-channels-have-a-budget.test.ts': 13,
   'packages/code/tests/the-check-question-is-only-where-a-host-is-shown-answering.test.ts': 5,
+  'packages/code/tests/the-check-says-a-tool-that-is-not-the-locked-one.test.ts': 5,
   'packages/code/tests/the-checkout-a-key-left.test.ts': 16,
   'packages/code/tests/the-ci-recipe-catches-what-verify-cannot.test.ts': 9,
   'packages/code/tests/the-citation-that-arrives-opens.test.ts': 13,
@@ -2619,8 +2622,8 @@ describe('every file has a test that names it', () => {
     });
     // Non-vacuity in both parts: the walk really did follow specifiers, and the list
     // really does hold rows; a scanner returning nothing would satisfy the line above.
-    expect(unresolved.length).toBe(36);
-    expect(Object.keys(LED_NOWHERE)).toHaveLength(36);
+    expect(unresolved.length).toBe(37);
+    expect(Object.keys(LED_NOWHERE)).toHaveLength(37);
     // And each row says what THAT module is, by the ledger's rule, at the ledger's floor.
     const why = Object.values(LED_NOWHERE);
     expect(new Set(why).size).toBe(why.length);
