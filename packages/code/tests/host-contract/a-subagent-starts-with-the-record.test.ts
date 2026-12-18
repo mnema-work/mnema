@@ -33,7 +33,7 @@ const HEADER = '<system-reminder>\nSubagentStart hook additional context:';
 /** The hook reports of the subagent's start, in the order the host made them. */
 function theStarts(session: TheSession): TheStreamEvent[] {
   return session.stream.filter(
-    (event) => event['subtype'] === 'hook_response' && event['hook_event'] === 'SubagentStart',
+    (event) => event.subtype === 'hook_response' && event.hook_event === 'SubagentStart',
   );
 }
 

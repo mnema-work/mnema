@@ -760,16 +760,46 @@ interface Census {
   readonly miscounted: readonly string[];
 }
 
+/**
+ * The list a census is kept in, as a person edits it: its name, and whether its lines carry a
+ * count (`'path': 4,`) or the path alone (`'path',`).
+ */
+interface CensusList {
+  readonly name: string;
+  readonly counted: boolean;
+}
+
+/**
+ * What to write for a file the list has no line for, and where: the line in the shape the list
+ * uses, and the line it goes after, by the comparison {@link outOfOrder} keeps the list in. Nothing
+ * writes it for the person (a file with no line stays a line someone writes, as
+ * `the-counts-a-guard-keeps.ts` says); the red only stops them working out the shape and the place.
+ */
+function lineToAdd(
+  file: string,
+  count: number,
+  list: CensusList,
+  listed: readonly string[],
+): string {
+  const line = list.counted ? `'${file}': ${count},` : `'${file}',`;
+  const before = listed.filter((one) => one < file).sort();
+  const place =
+    before.length === 0 ? 'first in the list' : `after '${before[before.length - 1] as string}'`;
+  return `${file}: add the line  ${line}  to ${list.name}, ${place}`;
+}
+
 /** One census against what was read, each accusation naming the file and what was read. */
 export function reconcileCensus(
   read: ReadonlyMap<string, number>,
   declared: Readonly<Record<string, number>>,
+  list: CensusList,
 ): Census {
   const lines = new Map(Object.entries(declared));
+  const listed = [...lines.keys()];
   return {
     unlisted: [...read]
       .filter(([file]) => !lines.has(file))
-      .map(([file, count]) => `${file} (read ${count})`)
+      .map(([file, count]) => lineToAdd(file, count, list, listed))
       .sort(),
     gone: [...lines.keys()].filter((file) => !read.has(file)).sort(),
     miscounted: [...read]
@@ -1307,7 +1337,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/host-contract/the-tool-definitions-the-host-sends.opencode.test.ts': 3,
   'packages/code/tests/host-contract/the-tool-definitions-the-host-sends.test.ts': 3,
   'packages/code/tests/host-contract/what-the-host-hands-the-hook.codex.test.ts': 5,
-  'packages/code/tests/host-contract/what-the-host-hands-the-hook.copilot.test.ts': 4,
+  'packages/code/tests/host-contract/what-the-host-hands-the-hook.copilot.test.ts': 5,
   'packages/code/tests/host-contract/what-the-host-hands-the-hook.gemini.test.ts': 4,
   'packages/code/tests/host-contract/what-the-host-hands-the-hook.test.ts': 5,
   'packages/code/tests/host-contract/what-the-host-hands-the-hook.vscode.test.ts': 4,
@@ -1397,6 +1427,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-agent-is-told-what-it-has.test.ts': 17,
   'packages/code/tests/the-antigravity-cli-rises-only-with-a-capture.test.ts': 4,
   'packages/code/tests/the-architecture-page-is-what-the-code-draws.test.ts': 5,
+  'packages/code/tests/the-architecture-page-names-every-entry-of-the-data-directory.test.ts': 3,
   'packages/code/tests/the-arrival-page-is-the-table.test.ts': 5,
   'packages/code/tests/the-audit-verbs-fold-the-record-once.test.ts': 13,
   'packages/code/tests/the-bare-name-asks.test.ts': 17,
@@ -1507,13 +1538,16 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-instructions-left-out-are-said.test.ts': 7,
   'packages/code/tests/the-instructions-verb-says-each-file.test.ts': 7,
   'packages/code/tests/the-issues-a-workflow-opens-carry-labels.test.ts': 4,
+  'packages/code/tests/the-journal-page-says-what-the-project-digest-is.test.ts': 8,
   'packages/code/tests/the-key-lives-in-one-place.test.ts': 8,
   'packages/code/tests/the-last-session-is-told-to-the-next.test.ts': 13,
+  'packages/code/tests/the-layout-block-names-every-entry-of-the-data-directory.test.ts': 3,
   'packages/code/tests/the-ledger-from-a-hook-is-the-ledger.test.ts': 7,
   'packages/code/tests/the-line-a-reading-words-is-one-line.test.ts': 10,
   'packages/code/tests/the-logs-of-the-data-dir-do-not-write-through-a-link.test.ts': 7,
   'packages/code/tests/the-margins-are-the-same-width.test.ts': 9,
   'packages/code/tests/the-merge-driver-of-a-single-executable.test.ts': 3,
+  'packages/code/tests/the-messages-the-troubleshooting-page-quotes-exist.test.ts': 5,
   'packages/code/tests/the-moves-say-what-they-said.test.ts': 18,
   'packages/code/tests/the-name-and-the-hints.test.ts': 17,
   'packages/code/tests/the-name-in-full-blocks.test.ts': 10,
@@ -1774,7 +1808,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/core/src/projections/tree-index.test.ts': 10,
   'packages/core/src/projections/upsert.test.ts': 2,
   'packages/core/src/topology/backup/aside.test.ts': 6,
-  'packages/core/src/topology/backup/config.test.ts': 7,
+  'packages/core/src/topology/backup/config.test.ts': 8,
   'packages/core/src/topology/backup/copy.test.ts': 5,
   'packages/core/src/topology/backup/git-destination.test.ts': 6,
   'packages/core/src/topology/backup/restore.test.ts': 11,
@@ -2485,7 +2519,12 @@ describe('every file has a test that names it', () => {
     expect(PRODUCTION).toContain('packages/code/src/wiring/index.ts');
     expect(PRODUCTION).toContain('packages/core/src/topology/index.ts');
     expect(PRODUCTION).not.toContain('packages/core/src/index.ts');
-    expect(reconcileCensus(eachOnce(PRODUCTION), census(PRODUCTION_FILES))).toEqual({
+    expect(
+      reconcileCensus(eachOnce(PRODUCTION), census(PRODUCTION_FILES), {
+        name: 'PRODUCTION_FILES',
+        counted: false,
+      }),
+    ).toEqual({
       unlisted: [],
       gone: [],
       miscounted: [],
@@ -3069,21 +3108,37 @@ describe('the scanner’s parts, each on input of its own', () => {
       ['b.test.ts', 5],
       ['new.test.ts', 2],
     ]);
-    expect(reconcileCensus(read, { 'a.test.ts': 3, 'b.test.ts': 4, 'removed.test.ts': 1 })).toEqual(
-      {
-        unlisted: ['new.test.ts (read 2)'],
-        gone: ['removed.test.ts'],
-        miscounted: ['b.test.ts (read 5, the line says 4)'],
-      },
-    );
-    // A file read with no clause is still a file, and its line says so.
-    expect(reconcileCensus(new Map([['empty.ts', 0]]), {})).toEqual({
-      unlisted: ['empty.ts (read 0)'],
+    const counted = { name: 'CLAUSES', counted: true };
+    // A file in the middle says the line to write, in the list's shape, and the line it goes after.
+    expect(
+      reconcileCensus(read, { 'a.test.ts': 3, 'b.test.ts': 4, 'removed.test.ts': 1 }, counted),
+    ).toEqual({
+      unlisted: ["new.test.ts: add the line  'new.test.ts': 2,  to CLAUSES, after 'b.test.ts'"],
+      gone: ['removed.test.ts'],
+      miscounted: ['b.test.ts (read 5, the line says 4)'],
+    });
+    // A file read with no clause is still a file, and its line says so; with no line before
+    // it, it goes first.
+    expect(reconcileCensus(new Map([['empty.ts', 0]]), { 'z.ts': 1 }, counted)).toEqual({
+      unlisted: ["empty.ts: add the line  'empty.ts': 0,  to CLAUSES, first in the list"],
+      gone: ['z.ts'],
+      miscounted: [],
+    });
+    // A list whose lines carry no count is told the bare path.
+    expect(
+      reconcileCensus(eachOnce(['a.ts', 'c.ts', 'b.ts']), census(['a.ts', 'c.ts']), {
+        name: 'FILES',
+        counted: false,
+      }),
+    ).toEqual({
+      unlisted: ["b.ts: add the line  'b.ts',  to FILES, after 'a.ts'"],
       gone: [],
       miscounted: [],
     });
     // Non-vacuity in the other direction: agreement is silence.
-    expect(reconcileCensus(read, { 'a.test.ts': 3, 'b.test.ts': 5, 'new.test.ts': 2 })).toEqual({
+    expect(
+      reconcileCensus(read, { 'a.test.ts': 3, 'b.test.ts': 5, 'new.test.ts': 2 }, counted),
+    ).toEqual({
       unlisted: [],
       gone: [],
       miscounted: [],
@@ -3196,7 +3251,9 @@ describe('the scanner’s parts, each on input of its own', () => {
       read,
       declared: CLAUSES_PER_FILE,
     });
-    expect(reconcileCensus(read, clausesPerFile)).toEqual({
+    expect(
+      reconcileCensus(read, clausesPerFile, { name: 'CLAUSES_PER_FILE', counted: true }),
+    ).toEqual({
       unlisted: [],
       gone: [],
       miscounted: [],

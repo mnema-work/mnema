@@ -140,7 +140,7 @@ function replyFor(session: Session, path: string): Record<string, unknown> {
 /** The text the reply would inject, or `undefined` when it injects nothing. */
 function injected(session: Session, path: string): string | undefined {
   const reply = replyFor(session, path);
-  const specific = reply['hookSpecificOutput'] as
+  const specific = reply.hookSpecificOutput as
     | { hookEventName?: string; additionalContext?: string }
     | undefined;
   if (specific === undefined) return undefined;
@@ -448,7 +448,7 @@ describe('the record gains ONE kind of fact, and the reply can still not refuse'
     // the event name, exactly as it was. What a rule that asks for a person adds, and what
     // the type refuses to let it add, is the charge's own case
     // (`the-record-asks-for-a-person.test.ts`).
-    expect(Object.keys(reply['hookSpecificOutput'] as object).sort()).toEqual([
+    expect(Object.keys(reply.hookSpecificOutput as object).sort()).toEqual([
       'additionalContext',
       'hookEventName',
     ]);

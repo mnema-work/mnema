@@ -164,8 +164,7 @@ export type ProveRefusal =
 
 /** A proof built: the file's text (canonical, one line feed at the end) and its manifest. */
 export type ProveResult =
-  | { readonly ok: true; readonly text: string; readonly manifest: ProofManifest }
-  | ProveRefusal;
+  { readonly ok: true; readonly text: string; readonly manifest: ProofManifest } | ProveRefusal;
 
 /** Reads a record's tails and keys off the disk, for {@link proveDecision}. */
 export function recordToProve(

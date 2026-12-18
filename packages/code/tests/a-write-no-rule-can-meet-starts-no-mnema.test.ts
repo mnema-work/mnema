@@ -101,7 +101,7 @@ function declared(handler: string, host?: string): string {
   const config = JSON.parse(readFileSync(HOOKS, 'utf-8')) as {
     hooks: Record<string, { hooks: { type: string; command?: string }[] }[]>;
   };
-  const found = (config.hooks['PreToolUse'] ?? [])
+  const found = (config.hooks.PreToolUse ?? [])
     .flatMap((group) => group.hooks)
     .filter(
       (hook) =>
@@ -176,8 +176,8 @@ function aWrite(
   const said = (JSON.parse(ran.stdout) as { hookSpecificOutput?: Record<string, string> })
     .hookSpecificOutput;
   return {
-    decision: said?.['permissionDecision'],
-    reason: said?.['permissionDecisionReason'] ?? '',
+    decision: said?.permissionDecision,
+    reason: said?.permissionDecisionReason ?? '',
     started,
   };
 }

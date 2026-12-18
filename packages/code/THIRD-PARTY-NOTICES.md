@@ -274,7 +274,7 @@ LICENSE:
    limitations under the License.
 ```
 
-## @sigstore/core@4.0.1
+## @sigstore/core@4.0.2
 
 License: Apache-2.0
 
@@ -696,7 +696,7 @@ LICENSE:
    limitations under the License.
 ```
 
-## @sigstore/verify@4.1.3
+## @sigstore/verify@4.1.5
 
 License: Apache-2.0
 

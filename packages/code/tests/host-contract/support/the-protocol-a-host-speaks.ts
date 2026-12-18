@@ -33,7 +33,7 @@ export function theProtocolOf(host: string, handed: WhatTheServerWasHanded): str
     ? `(no initialize, after ${handed.firstMethods.join(', ')})`
     : (handed.protocol ?? '?');
   const tried = handed.firstMethods.filter((method) => method !== 'initialize');
-  const summary = process.env['GITHUB_STEP_SUMMARY'];
+  const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary !== undefined && summary !== '') {
     appendFileSync(
       summary,

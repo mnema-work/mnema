@@ -114,7 +114,7 @@ describe('the block as a formatter would write it', () => {
 });
 
 describe('a block of the version before', () => {
-  const v2 = KNOWN_BODIES['v2'] as string;
+  const v2 = KNOWN_BODIES.v2 as string;
   const older = `${beginMarker('v2')}\n${v2}${INSTRUCTIONS_END}\n`;
 
   it('is still the product’s: a person’s file and a file of its own are both replaced by this one', () => {

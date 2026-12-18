@@ -732,7 +732,7 @@ describe('the extension reads the record through the command line', () => {
 
   it('shows a lens text that carries a command link as plain text, never as a link', async () => {
     const channel = '[judge](command:mnema.accept)';
-    const hostile = channel + ' <b>y</b>';
+    const hostile = `${channel} <b>y</b>`;
     const answers: Record<string, CliResult> = {
       ...base(),
       switch: ok(`2 channel(s):\n  ${channel}  off  y\n  brief-document  on  x\n`),

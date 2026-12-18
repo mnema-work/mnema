@@ -127,7 +127,7 @@ function decided(reply: Record<string, unknown>): {
   reason?: string;
   event?: string;
 } {
-  const specific = reply['hookSpecificOutput'] as
+  const specific = reply.hookSpecificOutput as
     | { hookEventName?: string; permissionDecision?: string; permissionDecisionReason?: string }
     | undefined;
   return {
@@ -326,7 +326,7 @@ describe('the plugin command VS Code runs', () => {
     const config = JSON.parse(readFileSync(HOOKS, 'utf-8')) as {
       hooks: Record<string, { matcher?: string; hooks: { type: string; command?: string }[] }[]>;
     };
-    const found = (config.hooks['PreToolUse'] ?? []).flatMap((group) =>
+    const found = (config.hooks.PreToolUse ?? []).flatMap((group) =>
       group.hooks
         .filter(
           (hook) =>
@@ -461,7 +461,7 @@ describe('the plugin command VS Code runs', () => {
     const config = JSON.parse(readFileSync(HOOKS, 'utf-8')) as {
       hooks: Record<string, { hooks: { type: string; command?: string }[] }[]>;
     };
-    const gates = (config.hooks['PreToolUse'] ?? []).flatMap((group) =>
+    const gates = (config.hooks.PreToolUse ?? []).flatMap((group) =>
       group.hooks.flatMap((hook) => (hook.type === 'command' ? [hook.command ?? ''] : [])),
     );
     expect(gates.length).toBe(3);

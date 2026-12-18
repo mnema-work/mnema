@@ -58,7 +58,7 @@ describe('where a rule arrives in OpenCode', () => {
           fillsTheWindowAfter: 3,
           isTheSummaryRequest: (body) =>
             theToolsOf({ url: '', body, userAgent: '' }).length === 0 &&
-            JSON.stringify(body['messages'] ?? []).includes('Here is the conversation so far'),
+            JSON.stringify(body.messages ?? []).includes('Here is the conversation so far'),
           summary: THE_SUMMARY,
         }),
       window: A_SMALL_WINDOW,
@@ -66,7 +66,7 @@ describe('where a rule arrives in OpenCode', () => {
     const asked = long.requests.findIndex(
       (request) =>
         theToolsOf(request).length === 0 &&
-        JSON.stringify(request.body['messages'] ?? []).includes('Here is the conversation so far'),
+        JSON.stringify(request.body.messages ?? []).includes('Here is the conversation so far'),
     );
     // The instrument: the host did compact, and the request after the summary is the compacted one.
     expect(asked, 'the host never asked for a summary').toBeGreaterThan(1);
@@ -77,9 +77,9 @@ describe('where a rule arrives in OpenCode', () => {
     expect(first, 'a request that offers a tool').toBeDefined();
     expect(before, 'a request before the summary').toBeDefined();
     expect(after, 'a request after the summary').toBeDefined();
-    expect(JSON.stringify(before?.body['messages'])).toContain('toolu_stand_in_0002');
-    expect(JSON.stringify(after?.body['messages'])).not.toContain('toolu_stand_in_0001');
-    expect(JSON.stringify(after?.body['messages'])).toContain(THE_SUMMARY);
+    expect(JSON.stringify(before?.body.messages)).toContain('toolu_stand_in_0002');
+    expect(JSON.stringify(after?.body.messages)).not.toContain('toolu_stand_in_0001');
+    expect(JSON.stringify(after?.body.messages)).toContain(THE_SUMMARY);
 
     const arrived: Partial<Record<'start' | 'late' | 'compaction' | 'edit', boolean>> = {
       start: theSentinelIsIn(first?.body),

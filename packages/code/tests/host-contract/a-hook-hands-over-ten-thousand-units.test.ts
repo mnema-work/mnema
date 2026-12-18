@@ -100,10 +100,8 @@ describe('a hook hands over ten thousand units', () => {
       },
     });
     const printed = session.stream
-      .filter(
-        (event) => event['subtype'] === 'hook_response' && event['hook_event'] === 'SessionStart',
-      )
-      .map((event) => String(event['output'] ?? ''))
+      .filter((event) => event.subtype === 'hook_response' && event.hook_event === 'SessionStart')
+      .map((event) => String(event.output ?? ''))
       .filter((output) => output.trim().startsWith('{'))
       .map((output) => JSON.parse(output) as { hookSpecificOutput: { additionalContext: string } })
       .map((reply) => reply.hookSpecificOutput.additionalContext);
