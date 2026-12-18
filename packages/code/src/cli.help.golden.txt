@@ -1947,6 +1947,8 @@ $ mnema decision record --help
 |                          names the executor. See --scope for where the fact
 |                          lands. A value that names no agent (an unset variable)
 |                          is refused, never credited to you.
+|   --json                 print the decision as one JSON object (id, adr, scope,
+|                          alreadyRecorded), the rest on stderr
 |   --stdin                read the rationale from standard input instead of the
 |                          line
 |   --body-file <path>     read the rationale from this file instead of the line
@@ -2445,6 +2447,8 @@ $ mnema task create --help
 |                         names the executor. See --scope for where the fact
 |                         lands. A value that names no agent (an unset variable)
 |                         is refused, never credited to you.
+|   --json                print the new task as one JSON object (id, alias, scope,
+|                         descriptionId), the rest on stderr
 |   -h, --help            display help for command
 |
 | What recording means here:

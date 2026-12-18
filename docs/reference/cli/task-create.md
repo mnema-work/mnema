@@ -19,6 +19,7 @@ In the help under **Record** · a command of [`mnema task`](task.md).
 | `--description <text>` | what the task is, in prose (up to 64 KiB); recorded as an observation about it |
 | `--scope <scope>` | where the task is born: public (team-visible), private (this machine, this project), or global (personal, cross-project). Omitted, a task lands in the public tree (the team’s work board). |
 | `--which <agent>` | the agent that executed this, when an agent (a script, a CI step) is driving mnema: omit it when you are acting directly. Declared (by this flag, or by MNEMA_AGENT_KEY), never assumed; where that agent’s key signs, the fact names the agent as the record does. It names the executor. See --scope for where the fact lands. A value that names no agent (an unset variable) is refused, never credited to you. |
+| `--json` | print the new task as one JSON object (id, alias, scope, descriptionId), the rest on stderr |
 
 <!-- Written by hand: the generator keeps what is between this line and the next marker. -->
 <!-- End of the part written by hand. -->
@@ -48,6 +49,8 @@ Options:
                         names the executor. See --scope for where the fact
                         lands. A value that names no agent (an unset variable)
                         is refused, never credited to you.
+  --json                print the new task as one JSON object (id, alias, scope,
+                        descriptionId), the rest on stderr
   -h, --help            display help for command
 
 What recording means here:

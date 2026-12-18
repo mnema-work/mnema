@@ -37,7 +37,7 @@ import {
   scopeOption,
 } from './enumerated.js';
 import { fromTheGroup, REFUSED, takesFromItsGroup } from './from-the-group.js';
-import { writeLines } from './io.js';
+import { proseOnTheErrorStream, writeLines } from './io.js';
 import { createsBy } from './misuse.js';
 import { noSuchRecord } from './no-such-record.js';
 import { onOneLine } from './on-one-line.js';
@@ -135,10 +135,14 @@ export function registerDecision(program: Command, wiring: Wiring): Declared {
       ),
     )
     .option('--which <agent>', WHICH_HELP, declaredAgent)
+    .option(
+      '--json',
+      'print the decision as one JSON object (id, adr, scope, alreadyRecorded), the rest on stderr',
+    )
     .addHelpText('after', RECORD_CONTRACT_HELP);
   addBodySourceOptions(record, 'rationale');
   createsBy(record);
-  record.action(async (title: string, typed: string | undefined) => {
+  record.action(async (title: string, typed: string | undefined, opts: { json?: boolean }) => {
     const given = await fromTheGroup<{
       alternatives?: string;
       governs?: string[];
@@ -175,11 +179,28 @@ export function registerDecision(program: Command, wiring: Wiring): Declared {
       ...(given.which !== undefined ? { which: given.which } : {}),
       ...(run !== undefined ? { run } : {}),
     });
-    if (result.ok && result.alreadyRecorded) {
-      io.out(alreadyRecordedLine(result, result.scope, given.governs?.length));
-      return;
-    }
     if (result.ok) {
+      if (opts.json === true) {
+        wiring.io.out(
+          JSON.stringify(
+            {
+              id: result.id,
+              adr: result.adr,
+              scope: result.scope,
+              ...(result.alreadyRecorded ? { alreadyRecorded: true } : {}),
+            },
+            null,
+            2,
+          ),
+        );
+      }
+      // Asked for JSON, the object is all standard output holds: the same sentences, and every
+      // one of them, go to the error stream beside it.
+      const io = opts.json === true ? proseOnTheErrorStream(wiring.io) : wiring.io;
+      if (result.alreadyRecorded) {
+        io.out(alreadyRecordedLine(result, result.scope, given.governs?.length));
+        return;
+      }
       io.out(`Recorded decision ${result.adr} (${result.id})`);
       if (result.governs.length > 0) io.out(onOneLine`Governs: ${result.governs.join(', ')}`);
       for (const line of reachNotices(result.reaches)) io.out(line);

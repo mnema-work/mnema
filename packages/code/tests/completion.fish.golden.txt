@@ -179,6 +179,7 @@ complete -c mnema -f -n '__mnema_at "decision record"' -l alternatives -r
 complete -c mnema -f -n '__mnema_at "decision record"' -l governs -r
 complete -c mnema -f -n '__mnema_at "decision record"' -l scope -x -a 'public private global'
 complete -c mnema -f -n '__mnema_at "decision record"' -l which -r
+complete -c mnema -f -n '__mnema_at "decision record"' -l json
 complete -c mnema -f -n '__mnema_at "decision record"' -l stdin
 complete -c mnema -f -n '__mnema_at "decision record"' -l body-file -r
 complete -c mnema -f -n '__mnema_at "decision record"' -s h -l help
@@ -412,6 +413,7 @@ complete -c mnema -f -n '__mnema_at "task"' -l color -x -a 'auto always never'
 complete -c mnema -f -n '__mnema_at "task create"' -l description -r
 complete -c mnema -f -n '__mnema_at "task create"' -l scope -x -a 'public private global'
 complete -c mnema -f -n '__mnema_at "task create"' -l which -r
+complete -c mnema -f -n '__mnema_at "task create"' -l json
 complete -c mnema -f -n '__mnema_at "task create"' -s h -l help
 complete -c mnema -f -n '__mnema_at "task create"' -s V -l version
 complete -c mnema -f -n '__mnema_at "task create"' -l color -x -a 'auto always never'
