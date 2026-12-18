@@ -1220,6 +1220,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/a-tool-description-moves-the-four-weights.test.ts': 8,
   'packages/code/tests/a-verb-that-went-under-a-noun-is-not-a-verb-any-more.test.ts': 3,
   'packages/code/tests/a-window-is-parsed-before-it-is-read.test.ts': 8,
+  'packages/code/tests/a-write-asked-for-json-prints-one-object.test.ts': 5,
   'packages/code/tests/a-write-is-refused-while-an-entry-is-altered.test.ts': 17,
   'packages/code/tests/a-write-killed-at-any-point-is-signed-by-the-next.test.ts': 7,
   'packages/code/tests/a-write-no-rule-can-meet-starts-no-mnema.test.ts': 12,

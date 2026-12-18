@@ -145,6 +145,15 @@ export const processIo: CliIo = {
 };
 
 /**
+ * The same streams with the prose moved to the error stream: what a write that was asked for
+ * `--json` says beside its object, so that standard output holds the object and nothing else and
+ * no line is lost.
+ */
+export function proseOnTheErrorStream(io: CliIo): CliIo {
+  return { ...io, out: io.err };
+}
+
+/**
  * Writes a report: every line a presentation function returned, in order.
  *
  * Every read that prints for a person goes through this, which is what makes "one

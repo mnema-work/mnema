@@ -35,6 +35,7 @@ import {
 import { fromTheGroup, REFUSED, takesFromItsGroup } from './from-the-group.js';
 import { registerGuard } from './guard.js';
 import { registerHandoff } from './handoff.js';
+import { proseOnTheErrorStream } from './io.js';
 import { createsBy } from './misuse.js';
 import { registerNextActions } from './next.js';
 import { noSuchRecord } from './no-such-record.js';
@@ -79,9 +80,13 @@ export function registerTask(program: Command, wiring: Wiring): Declared {
       scopeOption('task', 'Omitted, a task lands in the public tree (the team’s work board).'),
     )
     .option('--which <agent>', WHICH_HELP, declaredAgent)
+    .option(
+      '--json',
+      'print the new task as one JSON object (id, alias, scope, descriptionId), the rest on stderr',
+    )
     .addHelpText('after', RECORD_CONTRACT_HELP);
   createsBy(create);
-  create.action(async (title: string, opts: { description?: string }) => {
+  create.action(async (title: string, opts: { description?: string; json?: boolean }) => {
     const given = await fromTheGroup<{ scope?: string; which?: string }>(create, wiring);
     if (given === REFUSED) return;
     const { runTask } = await import('../commands/task.js');
@@ -100,6 +105,25 @@ export function registerTask(program: Command, wiring: Wiring): Declared {
       ...(run !== undefined ? { run } : {}),
     });
     if (result.ok) {
+      if (opts.json === true) {
+        wiring.io.out(
+          JSON.stringify(
+            {
+              id: result.id,
+              alias: result.alias,
+              scope: result.scope,
+              ...(result.descriptionId !== undefined
+                ? { descriptionId: result.descriptionId }
+                : {}),
+            },
+            null,
+            2,
+          ),
+        );
+      }
+      // Asked for JSON, the object is all standard output holds: the same sentences, and every
+      // one of them, go to the error stream beside it.
+      const io = opts.json === true ? proseOnTheErrorStream(wiring.io) : wiring.io;
       io.out(`Created task ${result.alias} (${result.id})`);
       if (result.descriptionId !== undefined) {
         io.out(`  The description is observation ${result.descriptionId} about it.`);

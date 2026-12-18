@@ -386,6 +386,12 @@ mnema verify --workspace ~/work/api ~/work/web
 #> 2 path(s) named → 2 distinct: 2 project(s) covered. …
 ```
 
+**A script can take the id of what it just wrote.** `task create` and `decision record` take `--json`: standard
+output then holds one object and nothing else, with the whole `id`, the task's `alias` or the decision's `adr`, the
+`scope` it landed in, the task's `descriptionId` when a description was given, and `"alreadyRecorded": true` with the
+first one's id when the decision was already on the record. The sentences they print without the flag go to standard
+error, every one of them, and a refusal is what it was.
+
 **A task can carry what it is, and a handoff what the next agent must read.** `mnema task create "<title>"
 --description "<text>"` and `mnema task handoff <task> <from> <to> --brief "<text>"` (the `create_task` and
 `record_handoff` tools take `description` and `brief`) record up to 64 KiB of text in the same call as an
