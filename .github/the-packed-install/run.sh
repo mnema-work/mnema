@@ -12,9 +12,9 @@
 # package installed from what `pnpm pack` made, with nothing of the workspace beside it, finds them.
 #
 # Usage: run.sh [tarballs-dir]   (from the root of the workspace)
-#   Without an argument it packs the packages itself. With a directory it installs the tarballs
-#   found there instead and packs nothing: this is how the release installs the very files it
-#   will publish.
+#   Without an argument it packs the packages itself. With a directory it checks the five tarballs
+#   found there instead, installs the `@mnema/code` one and packs nothing: this is how the release
+#   checks the very files it will publish.
 set -euo pipefail
 
 root="$(pwd)"

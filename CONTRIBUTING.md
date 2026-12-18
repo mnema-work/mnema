@@ -268,8 +268,8 @@ workflow for it.
 
 1. `pnpm release:prepare` (with the number, or without it to be told one and why), then a pull request.
 2. Merge it. The `Release` workflow starts on the push to `main`. A job that holds no `id-token` installs,
-   builds and packs the five and keeps the tarballs with their SHA-256; the packed install installs those very
-   tarballs on Node 24.15.0, 24 and 26. Only when those pass does the publish wait for your approval in the
+   builds and packs the five and keeps the tarballs with their SHA-256; the packed install checks those very
+   five tarballs and installs the `@mnema/code` one on Node 24.15.0, 24 and 26. Only when those pass does the publish wait for your approval in the
    `npm` environment.
 3. On approval the publish downloads the tarballs, checks the SHA-256 and publishes them in the order chain,
    core, context, stacks, code (with `--provenance`, skipping one that is already at the version). It installs
