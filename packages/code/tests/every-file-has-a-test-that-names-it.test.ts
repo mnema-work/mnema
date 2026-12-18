@@ -1442,6 +1442,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-built-binary-runs-from-a-symlink.test.ts': 8,
   'packages/code/tests/the-built-in-index-is-the-repositorys.test.ts': 8,
   'packages/code/tests/the-bundle-links-nothing-before-the-floor.test.ts': 5,
+  'packages/code/tests/the-bundle-says-it-removes-the-stack-index.test.ts': 5,
   'packages/code/tests/the-bundle-says-what-the-compiled-cli-says.test.ts': 8,
   'packages/code/tests/the-busy-tail-is-a-refusal.test.ts': 12,
   'packages/code/tests/the-cache-dir-reaches-every-door.test.ts': 9,

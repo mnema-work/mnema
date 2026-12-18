@@ -25,7 +25,8 @@
  * no source maps are written, so none is published.
  */
 
-import { rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
@@ -73,6 +74,15 @@ export async function constantsOfTheBuild() {
 /** Writes the bundle into `outdir` (the build's own folder unless a test names another). */
 export async function bundleTheCli(outdir = BUNDLE_DIR) {
   const define = await constantsOfTheBuild();
+  // Emptying `outdir` takes the built-in stack index with it, which `the-stack-index.mjs` put
+  // there after the last bundle: say so, and name the step that puts it back. A second `pnpm build`
+  // prints it too, and runs that step next. A fresh build and a test's own folder hold no index,
+  // and print nothing.
+  if (existsSync(join(outdir, 'stack-index'))) {
+    process.stderr.write(
+      'the-cli-bundle.mjs empties dist/bundle/, which removes the built-in stack index: pnpm build puts it back in its next step; run alone, run node packages/code/build/the-stack-index.mjs after this one\n',
+    );
+  }
   rmSync(outdir, { recursive: true, force: true });
   return build({
     entryPoints: { cli: fileURLToPath(new URL('../dist/cli.js', here)) },
