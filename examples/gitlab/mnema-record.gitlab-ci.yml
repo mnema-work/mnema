@@ -1,0 +1,30 @@
+# A merge request is held to the record of its base: `mnema verify --since` on GitLab.
+#
+# What it proves: since the commit the merge request is measured against, the record only
+# grew (no event of the base was removed or rewritten), and every tail it holds is signed
+# (`--require=signed`). It reads git and never the network, so it needs no secret and runs for a
+# merge request from a fork too.
+#
+# What it does not do: it does not judge who approved what, and it does not comment on the merge
+# request. It has been checked by a test that reads its lines, not by GitLab's own lint or on a
+# real merge request, so it was not run on every GitLab setup.
+#
+# When it runs: in merge request pipelines (`merge_request_event`). Rules in an included file do
+# not by themselves start merge request pipelines, so a project that includes this file holds in
+# its own `.gitlab-ci.yml` a `workflow:` whose rules let `$CI_PIPELINE_SOURCE == "merge_request_event"`
+# run (examples/gitlab/README.md shows one).
+#
+# The base is `CI_MERGE_REQUEST_DIFF_BASE_SHA`, the base SHA of the merge request diff. The clone
+# is the whole history (`GIT_DEPTH` 0), and the base commit is fetched when the clone lacks it, so a
+# failure names what is missing rather than only that `--since` refused.
+
+mnema-record:
+  image: node:24
+  variables:
+    GIT_DEPTH: "0"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - npm i -g @mnema/code
+    - git cat-file -e "$CI_MERGE_REQUEST_DIFF_BASE_SHA^{commit}" || { echo "The base commit in CI_MERGE_REQUEST_DIFF_BASE_SHA ($CI_MERGE_REQUEST_DIFF_BASE_SHA) is not in the clone, fetching it."; git fetch --no-tags origin "$CI_MERGE_REQUEST_DIFF_BASE_SHA"; }
+    - mnema verify --require=signed --since "$CI_MERGE_REQUEST_DIFF_BASE_SHA"
