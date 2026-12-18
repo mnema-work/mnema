@@ -1629,6 +1629,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-rulers-are-read-by-the-rules.test.ts': 6,
   'packages/code/tests/the-rules-land-beside-the-write.test.ts': 15,
   'packages/code/tests/the-rules-you-did-not-accept-are-shown-and-marked.test.ts': 8,
+  'packages/code/tests/the-run-passed-flag-is-for-a-green-job.test.ts': 5,
   'packages/code/tests/the-runtime-floor-is-declared-once.test.ts': 6,
   'packages/code/tests/the-sampler-counts-or-refuses.test.ts': 6,
   'packages/code/tests/the-scanner-text-says-which-check-is-required.test.ts': 3,
