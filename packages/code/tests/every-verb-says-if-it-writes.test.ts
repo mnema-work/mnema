@@ -645,8 +645,12 @@ function offersJson(argv: readonly string[]): boolean {
  * file runs `witness upgrade`, whose `--json` was the group's and was dropped, so what was
  * counted as its second form was its first one again ({@link offersJson}). The reading's
  * JSON is `mnema witness --json`, and the row does not run the reading.
+ *
+ * IT WENT 13 -> 15 when `task create` and `decision record` gained `--json`: two writes
+ * whose JSON form prints the object and sends the sentences to standard error, a second
+ * path a write could hide behind, now run here too.
  */
-const EXERCISED_IN_BOTH_FORMS = 13;
+const EXERCISED_IN_BOTH_FORMS = 15;
 
 /** Exercises every verb the table names, each in its own project, and measures the record. */
 async function exerciseEverything(): Promise<Exercised[]> {
