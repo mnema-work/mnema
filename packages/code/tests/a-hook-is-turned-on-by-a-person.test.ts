@@ -119,7 +119,8 @@ describe('mnema stack enable, on the built binary', () => {
     expect(show.out).toContain('Hooks (1), off unless you turned one on:');
     expect(show.out).toContain('format  on after-edit  off');
     expect(scripts()).toEqual([]);
-  });
+    // Its own ceiling: it starts the built binary, about a second at rest, past 5 s when busy.
+  }, 20_000);
 
   it('refuses without a terminal, before it reads the source, and turns nothing on', () => {
     const refused = mnema('stack', 'enable', 'hello-stack', 'format', '--from', hooked);
@@ -129,7 +130,8 @@ describe('mnema stack enable, on the built binary', () => {
     expect(pointless.err).toContain('STACK_HOOK_NEEDS_A_PERSON');
     expect(scripts()).toEqual([]);
     expect(mnema('stack', 'show', 'hello-stack').out).toContain('format  on after-edit  off');
-  });
+    // Its own ceiling: it starts the built binary, about a second at rest, past 5 s when busy.
+  }, 20_000);
 
   it('refuses when the answer is piped in, though the answer is the right one', () => {
     const ran = spawnSync(
@@ -140,7 +142,8 @@ describe('mnema stack enable, on the built binary', () => {
     expect(ran.status).toBe(1);
     expect(ran.stderr).toContain('STACK_HOOK_NEEDS_A_PERSON');
     expect(scripts()).toEqual([]);
-  });
+    // Its own ceiling: it starts the built binary, about a second at rest, past 5 s when busy.
+  }, 20_000);
 
   it('turns one hook on at a terminal, once its name is typed, and writes the script apart', () => {
     const on = mnemaAtATerminal(
@@ -162,7 +165,8 @@ describe('mnema stack enable, on the built binary', () => {
     expect(stored).toContain(join(project, '.mnema/private/stack-hooks/'));
     expect(mnema('stack', 'show', 'hello-stack').out).toContain('format  on after-edit  on');
     expect(mnema('stack', 'check').status).toBe(0);
-  });
+    // Its own ceiling: it starts a pseudo-terminal and the built binary in it, past 5 s when busy.
+  }, 20_000);
 
   it("does not turn it on when the typed name is not the hook's", () => {
     const no = mnemaAtATerminal(
@@ -177,7 +181,8 @@ describe('mnema stack enable, on the built binary', () => {
     expect(no.status).toBe(1);
     expect(no.out).toContain('STACK_HOOK_NOT_APPROVED');
     expect(scripts()).toEqual([]);
-  });
+    // Its own ceiling: it starts a pseudo-terminal and the built binary in it, past 5 s when busy.
+  }, 20_000);
 
   it('treats a forged hook name as data: it is not declared, so nothing is read or written', () => {
     for (const forged of ['../../../etc/passwd', 'format\nHooks: none.', 'hooks/format.sh']) {
@@ -211,7 +216,8 @@ describe('mnema stack enable, on the built binary', () => {
     expect(ran.status).toBe(1);
     expect(ran.out).toContain('STACK_HOOK_SOURCE_DIFFERS');
     expect(scripts()).toEqual([]);
-  });
+    // Its own ceiling: it starts a pseudo-terminal and the built binary in it, past 5 s when busy.
+  }, 20_000);
 
   it('a script changed after the approval makes check fail and the hook altered, and off takes it back', () => {
     mnemaAtATerminal('format\n', 'stack', 'enable', 'hello-stack', 'format', '--from', hooked);
@@ -225,7 +231,8 @@ describe('mnema stack enable, on the built binary', () => {
     expect(off.status).toBe(0);
     expect(scripts()).toEqual([]);
     expect(mnema('stack', 'check').status).toBe(0);
-  });
+    // Its own ceiling: it starts a pseudo-terminal and the built binary in it, past 5 s when busy.
+  }, 20_000);
 
   it('a receipt with its hook list edited cannot be approved against another script', () => {
     const receipt = join(project, '.mnema/stacks/hello-stack.json');
@@ -244,7 +251,8 @@ describe('mnema stack enable, on the built binary', () => {
     expect(ran.status).toBe(1);
     expect(ran.out).toContain('STACK_RECEIPT_REFUSED');
     expect(existsSync(join(sandbox, 'escape.sh'))).toBe(false);
-  });
+    // Its own ceiling: it starts a pseudo-terminal and the built binary in it, past 5 s when busy.
+  }, 20_000);
 
   it('a receipt whose hook name holds an escape is refused, and no escape reaches the terminal', () => {
     const receipt = join(project, '.mnema/stacks/hello-stack.json');
@@ -264,5 +272,6 @@ describe('mnema stack enable, on the built binary', () => {
     expect(ran.out).toContain('STACK_RECEIPT_REFUSED');
     expect(ran.out).not.toContain('\u001b[31mEVIL');
     expect(scripts()).toEqual([]);
-  });
+    // Its own ceiling: it starts a pseudo-terminal and the built binary in it, past 5 s when busy.
+  }, 20_000);
 });
