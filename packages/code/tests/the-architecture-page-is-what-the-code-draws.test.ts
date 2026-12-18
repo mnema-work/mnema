@@ -17,6 +17,10 @@
  *
  * AND THE GRAPH IS HELD AGAINST THE MANIFESTS: every import between two packages is one the
  * importer's `package.json` declares, and the layers have no ring.
+ *
+ * AND AGAINST THE BUILD ORDER: the `references` of each package's `tsconfig.json` name exactly the
+ * packages its source imports, so `tsc --build` builds a package after each one it reads, and
+ * keeps no reference the source has stopped using ({@link referencesThatDisagree}).
  */
 
 import { readFileSync } from 'node:fs';
@@ -71,6 +75,41 @@ export function holdsQuoted(text: string, name: string): boolean {
   return [`'${name}'`, `"${name}"`, `\`${name}\``].some((quoted) => text.includes(quoted));
 }
 
+/** The packages a `tsconfig.json` names in `references`, as the packages call themselves. */
+export function referencesOf(text: string): string[] {
+  const json = text.replace(/^\s*\/\/.*$/gm, '');
+  const { references = [] } = JSON.parse(json) as { references?: { path: string }[] };
+  return references.map(({ path }) => `@mnema/${path.replace(/^\.\.\//, '')}`).sort();
+}
+
+/**
+ * Where the references of each package and the packages its source imports disagree: one line per
+ * package and side, naming the package and which side has the one the other lacks.
+ */
+export function referencesThatDisagree(
+  referenced: ReadonlyMap<string, readonly string[]>,
+  imported: ReadonlyMap<string, readonly string[]>,
+): string[] {
+  const found: string[] = [];
+  for (const name of [...new Set([...referenced.keys(), ...imported.keys()])].sort()) {
+    const refs = referenced.get(name) ?? [];
+    const imports = imported.get(name) ?? [];
+    const extra = refs.filter((to) => !imports.includes(to));
+    const missing = imports.filter((to) => !refs.includes(to));
+    if (extra.length > 0) {
+      found.push(
+        `${name}: tsconfig references ${extra.join(', ')}, which its source does not import`,
+      );
+    }
+    if (missing.length > 0) {
+      found.push(
+        `${name}: its source imports ${missing.join(', ')}, which tsconfig does not reference`,
+      );
+    }
+  }
+  return found;
+}
+
 describe('the architecture page', () => {
   const graph = importGraph(ROOT) as Graph;
 
@@ -109,6 +148,49 @@ describe('the architecture page', () => {
         layer.get(to) as number,
       );
     }
+  });
+
+  it('references in each tsconfig exactly the packages its source imports', () => {
+    const referenced = new Map(
+      graph.packages.map((name) => [
+        name,
+        referencesOf(
+          readFileSync(
+            join(ROOT, 'packages', name.replace('@mnema/', ''), 'tsconfig.json'),
+            'utf-8',
+          ),
+        ),
+      ]),
+    );
+    const imported = new Map(graph.packages.map((name) => [name, [] as string[]]));
+    for (const [from, to] of graph.edges) imported.get(from)?.push(to);
+    expect(graph.packages.length).toBeGreaterThan(5);
+    expect(referencesThatDisagree(referenced, imported)).toEqual([]);
+  });
+
+  it('accuses an extra reference and a missing one, by package and by side', () => {
+    expect(
+      referencesThatDisagree(
+        new Map([
+          ['@mnema/a', ['@mnema/b', '@mnema/c']],
+          ['@mnema/d', ['@mnema/b']],
+          ['@mnema/e', ['@mnema/b']],
+        ]),
+        new Map([
+          ['@mnema/a', ['@mnema/b']],
+          ['@mnema/d', ['@mnema/b', '@mnema/c']],
+          ['@mnema/e', ['@mnema/b']],
+        ]),
+      ),
+    ).toEqual([
+      '@mnema/a: tsconfig references @mnema/c, which its source does not import',
+      '@mnema/d: its source imports @mnema/c, which tsconfig does not reference',
+    ]);
+    expect(
+      referencesOf(
+        '{\n  // a reason\n  "references": [{ "path": "../core" }, { "path": "../chain" }]\n}',
+      ),
+    ).toEqual(['@mnema/chain', '@mnema/core']);
   });
 
   it('has every code link name something its file declares, or registers by name', () => {
