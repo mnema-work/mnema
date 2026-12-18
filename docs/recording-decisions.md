@@ -228,12 +228,16 @@ say what the decision could be tied to. They only say it: nothing is linked and 
 line names the call that would do it.
 
 - **Which decision it could replace.** When the title, the rationale or the alternatives cite another decision, by
-  its full id or by an `ADR-<n>` label, and that decision is `proposed` or `accepted` (the states a supersede is legal from),
+  its full id or by an `ADR-<n>` label, in a sentence that says the new one replaces it (`replace`, `supersede`, in any
+  of their forms, `instead of` or `no longer`), and that decision is `proposed` or `accepted` (the states a supersede is legal from),
   the lines give its label, title, state and id, and the call that would replace it: `decision_transition` with
   `action: "supersede"` through the tool, `mnema decision supersede <old> <new> --reason "..."` on the command line. A label that
   several decisions carry (two trees number their own) lists each. At most five are named, and the rest are counted. A decision
   recorded in the public tree is offered only decisions of the public tree: a title out of the private tree is never put in
-  reach of a reply that may be quoted into a record that travels. One recorded in the private tree is offered both.
+  reach of a reply that may be quoted into a record that travels. One recorded in the private tree is offered both. A decision
+  that only mentions another (`Builds on ADR-1, which stays in force.`) is offered nothing. A sentence ends at `.`, `!`,
+  `?`, `;` or a line break, so `Replaces ADR-1. Keeps the format of ADR-2.` offers ADR-1 alone. The words are not read
+  for negation: `does not replace ADR-1` is still offered.
 - **Which path it could be addressed at** (the tool only). The MCP connection remembers, in memory and nowhere else,
   the paths of the project it was asked about: the ones given to `governing_rules`, and the ones the host hands
   `rules_before_an_edit` before an edit, which only Claude Code does. The reply lists up to ten of them, the latest first,

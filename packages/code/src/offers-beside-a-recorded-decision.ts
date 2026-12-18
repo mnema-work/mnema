@@ -17,7 +17,11 @@
  * ({@link supersedeOfferLines}).
  *
  * WHAT COUNTS AS CITED: a full decision id (the 8-4-4-4-12 shape every id has), or an
- * `ADR-<n>` label, in the title, the rationale or the alternatives. A label names every
+ * `ADR-<n>` label, in the title, the rationale or the alternatives, in a sentence that also says
+ * the new decision replaces it ({@link SAYS_IT_REPLACES}). A decision that only mentions another,
+ * to build on it, to contrast with it or to quote its number, offers nothing: the offer would
+ * name a replacement nobody meant. A sentence ends at `.`, `!`, `?`, `;` or a line break, and the
+ * three texts are never one sentence. A label names every
  * decision that carries it in the trees in view: two trees number their own, so one label can
  * be several decisions, and each is listed with its id.
  *
@@ -67,6 +71,25 @@ export interface DecisionText {
 const A_CITATION = /\b(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|ADR-\d+)\b/gi;
 
 /**
+ * The words that say, in the sentence of a citation, that the new decision replaces the one
+ * cited: whole words or phrases, whatever their case. A known limit: a negated verb (`does not
+ * replace ADR-1`) still counts, because the offer only names a call and reading negation is a
+ * parser this rule does not need.
+ */
+const SAYS_IT_REPLACES =
+  /\b(?:replace|replaces|replaced|replacing|supersede|supersedes|superseded|superseding|instead\s+of|no\s+longer)\b/i;
+
+/** Where a sentence of a decision's text ends. */
+const THE_END_OF_A_SENTENCE = /[.!?;\n]/;
+
+/** The sentences of `text` that say they replace what they cite, in the order they are written. */
+function sentencesThatReplace(text: DecisionText): string[] {
+  return [text.title, text.rationale, text.alternatives ?? '']
+    .flatMap((written) => written.split(THE_END_OF_A_SENTENCE))
+    .filter((sentence) => SAYS_IT_REPLACES.test(sentence));
+}
+
+/**
  * The trees a decision landing in `landing` may be offered to replace a decision out of: its own,
  * since the gate finds the successor in the tree of the decision replaced.
  */
@@ -87,15 +110,15 @@ export function decisionsInView<T extends { readonly scope: Scope }>(
 }
 
 /**
- * The decisions `text` cites among `held`, in the order they are first cited, that a decision
- * with id `self` could replace. Pure: the doors choose `held` ({@link decisionsInView}).
+ * The decisions `text` cites among `held`, in a sentence that says it replaces them, in the order
+ * they are first cited, that a decision with id `self` could replace. Pure: the doors choose `held` ({@link decisionsInView}).
  */
 export function decisionsCited(
   text: DecisionText,
   held: readonly DecisionProjection[],
   self: string,
 ): SupersedeOffer[] {
-  const written = [text.title, text.rationale, text.alternatives ?? ''].join('\n');
+  const written = sentencesThatReplace(text).join('\n');
   const offers = new Map<string, SupersedeOffer>();
   for (const [cited] of written.matchAll(A_CITATION)) {
     const label = cited.toUpperCase();
