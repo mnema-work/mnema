@@ -250,6 +250,7 @@ export const PAGES: Readonly<Record<string, number>> = {
   'docs/rules-and-the-commits-that-cite-them.md': 11,
   'docs/site.md': 2,
   'docs/switching-off-what-is-handed-to-a-model.md': 2,
+  'examples/otlp/README.md': 1,
   // The recipe for an agent in CI: the job whose steps call `mnema`.
   'packages/action/README.md': 1,
   'packages/code/README.md': 3,
