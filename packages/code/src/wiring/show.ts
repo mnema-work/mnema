@@ -1,7 +1,8 @@
 /**
  * The `mnema show` wiring: what it declares, and what it prints.
  *
- * `mnema show <id> [--json]`: the whole record behind an id from `search`.
+ * `mnema show <id> [--json]`: the whole record behind an id from `search`, or behind the start of
+ * one (eight characters or more) when it begins one id here.
  * Serves a skill's body too, in EVERY state: on this surface the reader is CURATING
  * patterns, and refusing them the text of the thing they are reviewing would make the
  * curation impossible (the agent's surface serves a body through the `skills` tool,
@@ -13,7 +14,7 @@ import { notHereInAWorktree } from '../linked-worktree.js';
 import { here } from './context.js';
 import { writeLines } from './io.js';
 import { noSuchRecord } from './no-such-record.js';
-import { idOrRefuse, reportRefusal } from './report.js';
+import { recordIdOrRefuse, reportRefusal } from './report.js';
 import { type Declared, readsTheRecord, type Wiring } from './verb.js';
 
 /** Registers `mnema show` on the program. */
@@ -22,7 +23,10 @@ export function registerShow(program: Command, wiring: Wiring): Declared {
   const show = program
     .command('show')
     .description('show one whole record by id (the body a search only pointed at)')
-    .argument('<id>', 'the record id (from `mnema search`)')
+    .argument(
+      '<id>',
+      'the record id (from `mnema search`), or its first characters (8 or more) when they start one id here',
+    )
     .option(
       '--full',
       'for a task, print every note about it whole, not one line each (a note’s own id always prints whole)',
@@ -34,7 +38,7 @@ export function registerShow(program: Command, wiring: Wiring): Declared {
       );
       const { runShow } = await import('../commands/show.js');
       const { recordReport } = await import('../presentation/record.js');
-      const named = await idOrRefuse(wiring, id);
+      const named = await recordIdOrRefuse(wiring, id);
       if (named === undefined) return;
       const result = runShow(here(), { id: named, ...(opts.full === true ? { full: true } : {}) });
       if (!result.ok) {
