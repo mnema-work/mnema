@@ -422,6 +422,7 @@ complete -c mnema -f -n '__mnema_at "task create"' -l color -x -a 'auto always n
 complete -c mnema -f -n '__mnema_at "task move"' -l reason -r
 complete -c mnema -f -n '__mnema_at "task move"' -l note -r
 complete -c mnema -f -n '__mnema_at "task move"' -l feedback -r
+complete -c mnema -f -n '__mnema_at "task move"' -l through
 complete -c mnema -f -n '__mnema_at "task move"' -s h -l help
 complete -c mnema -f -n '__mnema_at "task move"' -l which -r
 complete -c mnema -f -n '__mnema_at "task move"' -s V -l version

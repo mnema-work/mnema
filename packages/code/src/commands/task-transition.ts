@@ -31,10 +31,10 @@
  */
 
 import { catalogUpcasters, type TransitionFields } from '@mnema/chain';
-import { chainRootForScope, type DiscoveryEnv, deriveAlias } from '@mnema/core';
+import { chainRootForScope, type DiscoveryEnv, deriveAlias, gate } from '@mnema/core';
 import { openTreeForWriting, transitionTask } from '@mnema/core/write';
 import { forwardReplacement, type Replacement } from '../recorded-content.js';
-import { locateEntityScopeKept } from '../tree-sources.js';
+import { locateEntityScopeKept, withCache } from '../tree-sources.js';
 import { type AgentWrites, treesToWrite, whichOfTheWrite } from './write-as-the-agent.js';
 
 /** What the transition command needs: injected so it is testable. */
@@ -143,6 +143,149 @@ export function runTaskTransition(
     alias: deriveAlias('task', input.id),
     to: moved.to,
     ...forwardReplacement(moved),
+  };
+}
+
+/** The moves `--through` writes to close a task, by the state it starts in: the table's own rows. */
+const THE_WAY_TO_DONE: Readonly<Record<string, readonly string[]>> = {
+  DRAFT: ['submit', 'start', 'complete'],
+  READY: ['start', 'complete'],
+  IN_PROGRESS: ['complete'],
+};
+
+/** One move `--through` wrote, and the state it left the task in. */
+export interface ThroughMove {
+  readonly action: string;
+  readonly to: string;
+}
+
+/** A task closed through the moves the table already has. */
+export interface TaskCompletedThrough extends Replacement {
+  readonly ok: true;
+  readonly id: string;
+  readonly alias: string;
+  /** The moves written, in order: the last one is `complete`. */
+  readonly moves: readonly ThroughMove[];
+}
+
+/** A `--through` that stopped: refused before any write, or at a step, with the moves already written. */
+export type TaskThroughRefused =
+  | { readonly ok: false; readonly reason: 'NO_PROJECT' }
+  | { readonly ok: false; readonly reason: 'UNKNOWN_TASK' }
+  | {
+      readonly ok: false;
+      readonly reason: 'REFUSED';
+      readonly code: string;
+      readonly message: string;
+      /** The moves written before the refusal, in order; empty when nothing was written. */
+      readonly written: readonly ThroughMove[];
+    };
+
+/**
+ * `mnema task move complete <id> --through`: closes a task from `DRAFT` or `READY` by writing the
+ * moves the table already has to reach `IN_PROGRESS` (`submit`, `start`), then `complete`. From
+ * `IN_PROGRESS` it is a plain `complete`.
+ *
+ * NO NEW ROW. A `complete` from `DRAFT` would change the format every reader applies (the table,
+ * `FORMAT.md`, `event-schema.json`), and an older mnema would judge the move not in the table. Three
+ * legal entries keep every state the task passed through, by the same writer and the same `which`.
+ * The note goes on `complete` alone, the one move that requires it.
+ *
+ * NOTHING HALF WRITTEN THAT CAN BE TOLD FIRST. What the table already says is checked before the
+ * first write: the state is one `--through` starts from, and the note `complete` requires is
+ * there and says something (the gate is asked about the last move before any move is written).
+ * The moves are written under the one lock a single move takes, so no one else's move lands
+ * between them, and the tree is checkpointed once at the end. A step the gate refuses anyway is
+ * reported with the moves that were written before it.
+ */
+export function runTaskCompleteThrough(
+  ctx: TaskTransitionContext,
+  input: { id: string; proof?: TaskTransitionProof; which?: string; run?: string },
+): TaskCompletedThrough | TaskThroughRefused {
+  const upcasters = catalogUpcasters();
+  const writing = treesToWrite(ctx);
+  const { trees } = writing;
+
+  const scope = locateEntityScopeKept(trees, input.id, upcasters);
+  if (scope === undefined) {
+    return trees.projectPublic === undefined
+      ? { ok: false, reason: 'NO_PROJECT' }
+      : { ok: false, reason: 'UNKNOWN_TASK' };
+  }
+  const root = chainRootForScope(trees, scope) as string;
+
+  const from = withCache(root, upcasters, (cache) => cache.getTask(input.id)?.state);
+  if (from === undefined) return { ok: false, reason: 'UNKNOWN_TASK' };
+  const moves = THE_WAY_TO_DONE[from];
+  if (moves === undefined) {
+    return {
+      ok: false,
+      reason: 'REFUSED',
+      code: 'ILLEGAL_TRANSITION',
+      message:
+        `--through closes a task from DRAFT, READY or IN_PROGRESS, and this one is in ${from}: ` +
+        `\`mnema task next ${input.id}\` shows the moves it has`,
+      written: [],
+    };
+  }
+
+  // The last move is the one that asks for proof: the gate is asked about it now, before any
+  // write, so a missing or empty note refuses with nothing written. Who authorizes is the
+  // writer's own and is judged at each real move; here it only has to be someone.
+  const fields = proofToFields(input.proof);
+  const ahead = gate({
+    from: 'IN_PROGRESS',
+    action: 'complete',
+    ...(fields !== undefined ? { fields } : {}),
+    who: 'the check before the first write',
+  });
+  if (!ahead.ok) {
+    return { ok: false, reason: 'REFUSED', code: ahead.code, message: ahead.message, written: [] };
+  }
+
+  const which = whichOfTheWrite(writing, scope, input.which);
+  const writer = openTreeForWriting(trees, scope);
+  const done = writer.exclusively(() => {
+    const written: ThroughMove[] = [];
+    for (const action of moves) {
+      const last = action === 'complete';
+      const moved = transitionTask(
+        { writer, layout: { root }, upcasters },
+        {
+          id: input.id,
+          action,
+          ...(last && fields !== undefined ? { fields } : {}),
+          ...(which !== undefined ? { which } : {}),
+          ...(input.run !== undefined ? { run: input.run } : {}),
+        },
+      );
+      if (!moved.ok) {
+        if (written.length > 0) writer.checkpoint();
+        return { ok: false as const, code: moved.code, message: moved.message, written };
+      }
+      written.push({ action, to: moved.to });
+      if (last) {
+        writer.checkpoint();
+        return { ok: true as const, written, replaced: forwardReplacement(moved) };
+      }
+    }
+    return { ok: true as const, written, replaced: {} };
+  });
+  if (!done.ok) {
+    return {
+      ok: false,
+      reason: 'REFUSED',
+      code: done.code,
+      message: done.message,
+      written: done.written,
+    };
+  }
+  return {
+    ok: true,
+    id: input.id,
+    alias: deriveAlias('task', input.id),
+    moves: done.written,
+    ...done.replaced,
   };
 }
 

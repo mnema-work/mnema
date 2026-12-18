@@ -394,6 +394,13 @@ output then holds one object and nothing else, with the whole `id`, the task's `
 first one's id when the decision was already on the record. The sentences they print without the flag go to standard
 error, every one of them, and a refusal is what it was.
 
+**A task whose work is done before anyone moved it closes in one line.** `mnema task move complete <id> --note
+"<text>" --through` writes, from `DRAFT`, the three moves the table has (`submit`, `start`, `complete`), and from
+`READY` the last two, under one lock and with one checkpoint, printing a line for each. The record keeps every state
+the task went through, and no reader changes: the moves are the ones a person would have typed. It is refused, with
+nothing written, when the note is missing or blank, or when the task is in a state other than `DRAFT`, `READY` or
+`IN_PROGRESS`, where `task next` says its way on. Without the flag, a `complete` from `DRAFT` is refused as before.
+
 **A task can carry what it is, and a handoff what the next agent must read.** `mnema task create "<title>"
 --description "<text>"` and `mnema task handoff <task> <from> <to> --brief "<text>"` (the `create_task` and
 `record_handoff` tools take `description` and `brief`) record up to 64 KiB of text in the same call as an

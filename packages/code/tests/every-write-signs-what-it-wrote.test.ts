@@ -137,7 +137,7 @@ import { runSwitch } from '../src/commands/switch.js';
 import { runTailPrune } from '../src/commands/tail-prune.js';
 import { runTailRelink } from '../src/commands/tail-relink.js';
 import { runTask } from '../src/commands/task.js';
-import { runTaskTransition } from '../src/commands/task-transition.js';
+import { runTaskCompleteThrough, runTaskTransition } from '../src/commands/task-transition.js';
 import { runUnlink } from '../src/commands/unlink.js';
 import { closeSession, openSession, openWrite, type Session } from '../src/mcp/session.js';
 import {
@@ -197,9 +197,10 @@ const HELLO_STACK = fileURLToPath(new URL('../../stacks/fixtures/hello-stack', i
  * stack is installed and removed (`applyStackInstall`, `removeInstalledStack`); 48 since a person
  * can enrol and retire an agent key (`runAgentEnroll`, `runAgentRetire`); 51 since a tail is
  * relinked, by the verb (`runTailRelink`) and by the doctor before it moves a private tree
- * (`relinkLeftBehind`).
+ * (`relinkLeftBehind`); 53 since a task closes through the moves the table has
+ * (`runTaskCompleteThrough`).
  */
-const SURFACE_WRITE_PATHS = 52;
+const SURFACE_WRITE_PATHS = 53;
 
 /** What `runInit` answered when it did not refuse; a refusal ends the setup. */
 function founded(result: InitResult | InitRefused): InitResult {
@@ -633,6 +634,16 @@ describe('every write path leaves the record fully signed', () => {
       {
         at: 'commands/task-transition.ts:runTaskTransition',
         drive: () => void ok('submit', runTaskTransition(ctx, { id: task, action: 'submit' })),
+      },
+      {
+        at: 'commands/task-transition.ts:runTaskCompleteThrough',
+        drive: () => {
+          const closing = ok('task', runTask(ctx, { title: 'a task done before it moved' })).id;
+          ok(
+            'through',
+            runTaskCompleteThrough(ctx, { id: closing, proof: { note: 'the work was done' } }),
+          );
+        },
       },
       {
         at: 'commands/decision.ts:runDecision',
