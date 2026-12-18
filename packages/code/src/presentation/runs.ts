@@ -101,6 +101,25 @@ export function openRunsPhrase(resume: Resume): string {
 }
 
 /**
+ * WHERE THOSE RUNS ARE, AND HOW ONE CLOSES: the line `status` prints under the count when it is
+ * more than zero, and nothing when it is zero.
+ *
+ * {@link openRunsPhrase} stays a count for the reason it gives: the list is `resume`'s, and a
+ * second copy here would drift. What a count leaves a reader without is where that list is and
+ * what to do with an entry, so this names the command that lists them, for the actor as the header
+ * of `status` spells it (an anchor the reading resolved, in the short form `resume --actor` takes), and the one that closes a run. The
+ * close needs `--which`, because a close with no agent is credited to the person, so the line
+ * says it and does not close anything from `status`. `resume` prints the count above its own list
+ * and gets no such line.
+ */
+export function whereTheOpenRunsAre(resume: Resume, actor: string): readonly string[] {
+  if (resume.focus.openRuns.length === 0) return [];
+  return [
+    `\`mnema resume --actor ${actor}\` lists them; \`mnema run end <id> --which <agent>\` closes one.`,
+  ];
+}
+
+/**
  * How long an open run has been open, and how long since it recorded anything:
  * appended to the run's OWN line.
  *

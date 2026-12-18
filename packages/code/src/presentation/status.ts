@@ -74,7 +74,7 @@ import { fact } from './detail.js';
 import { asId, column, itemLine } from './items.js';
 import { readLabel } from './label.js';
 import type { Render } from './render.js';
-import { lastRunPhrase, openRunsPhrase } from './runs.js';
+import { lastRunPhrase, openRunsPhrase, whereTheOpenRunsAre } from './runs.js';
 import { asState } from './state.js';
 import { widthOfText } from './width.js';
 
@@ -120,7 +120,7 @@ export function statusReport(
       ? [render(fact('The identity this machine writes as in this project.'))]
       : []),
     ...newerLinesLine(render, status),
-    ...sessionLines(render, status, runsByTree),
+    ...sessionLines(render, status, actor, runsByTree),
     '',
     ...workLines(render, status),
     '',
@@ -283,10 +283,15 @@ function unreadLines(status: Bootstrap): string[] {
 function sessionLines(
   render: Render,
   status: Bootstrap,
+  actor: string,
   runsByTree: readonly { readonly tree: string; readonly run: ReportedRun }[],
 ): string[] {
   const { lastRun } = status.resume;
   if (lastRun === null) return [render(fact('No runs.'))];
+  const open = [
+    render(fact(openRunsPhrase(status.resume))),
+    ...whereTheOpenRunsAre(status.resume, actor).map((line) => render(fact(line))),
+  ];
   // Runs in more than one tree: a session that wrote to both leaves one in each, with an outcome
   // that counts that tree's records only, so the newest alone would speak for the other as well.
   if (runsByTree.length > 1) {
@@ -294,10 +299,10 @@ function sessionLines(
       ...runsByTree.map(({ tree, run }) =>
         render(fact(`In the ${tree} tree, ${lastRunPhrase(run)}`)),
       ),
-      render(fact(openRunsPhrase(status.resume))),
+      ...open,
     ];
   }
-  return [render(fact(lastRunPhrase(lastRun))), render(fact(openRunsPhrase(status.resume)))];
+  return [render(fact(lastRunPhrase(lastRun))), ...open];
 }
 
 /**

@@ -1616,6 +1616,7 @@ $ mnema status --actor <anchor>
 | <anchor-short>, where things stand.
 |   last run <run-second> (open): read the record back · open <duration> · nothing recorded in it · wrote nothing
 |   1 run(s) still open
+|   `mnema resume --actor <anchor-short>` lists them; `mnema run end <id> --which <agent>` closes one.
 |
 | 3 live task(s):
 |   <task-runbook>  Write the deploy runbook (IN_PROGRESS)  with agent-beta  last: reopen → IN_PROGRESS: reason: the rollback step is wrong
