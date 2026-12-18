@@ -403,8 +403,17 @@ describe('references: the live walk', () => {
 
     const graph = references([tree(b)], { id: 'parent', live: true });
     expect(graph.links).toEqual([]);
+    // A live walk names what it reached: the state and the title ride on the node.
     expect(graph.nodes).toEqual([
-      { id: 'parent', depth: 0, resolved: true, kind: 'task', scope: 'public' },
+      {
+        id: 'parent',
+        depth: 0,
+        resolved: true,
+        kind: 'task',
+        state: 'DRAFT',
+        title: 'the parent',
+        scope: 'public',
+      },
     ]);
   });
 

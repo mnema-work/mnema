@@ -83,7 +83,9 @@ Each tool of the MCP server has its page, in [the tools](reference/mcp-tools.md)
   and the runs the actor has open), what the workflow allows next (`task next`), and
   whether a move would be allowed at all (`task guard`, a dry run that records nothing).
 - **Audit reads**: an entity's history across trees (`timeline`), what it is
-  connected to (`refs`), who authorized what (`audit accountability`), recurring
+  connected to (`refs`; with `--live` it leaves out the links their authors took back, says
+  each link once, and gives each record's state and title, so the open tasks under a parent
+  are `mnema refs <parent> --direction in --live`), who authorized what (`audit accountability`), recurring
   shapes like reopens and supersessions (`audit antipatterns`), what looks like a
   credential (`audit exposure`), and where each adopted pattern came from (`skill provenance`). `diagram` prints the three state machines, or an
   entity's history or connections, as mermaid text for a page or an editor to draw. They
