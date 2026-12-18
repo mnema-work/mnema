@@ -26,6 +26,8 @@ import { type CliIo, run } from '../src/program.js';
 const WHO_MAY_REMOVE =
   'The record does not check who removes a stack: a removal signed by any key that writes to this tree stands, whoever adopted it.';
 const HELLO = fileURLToPath(new URL('../../stacks/fixtures/hello-stack', import.meta.url));
+/** The digest of the hello-stack fixture: a literal, computed with `digest.sh`, as `the-digest-needs-no-mnema` keeps it. */
+const HELLO_DIGEST = 'df9d8d71cdc13bd89b45af349e677ecfcbe98949805278bd42f16e6c0498f9ed';
 
 let sandbox: string;
 let project: string;
@@ -190,6 +192,34 @@ describe('reading what is installed, and the index, for a program', () => {
     const json = JSON.parse((await mnema(['stack', 'index', 'stack-index', '--json'])).out);
     expect(json.stacks[0].name).toBe('elsewhere');
     expect(json.stacks[0].source).toBeUndefined();
+  });
+
+  it('says how to add a stack the index keeps no folder for, and the plan of its address shows the digest listed', async () => {
+    mkdirSync(join(project, 'stack-index'));
+    writeFileSync(
+      join(project, 'stack-index/index.json'),
+      JSON.stringify({
+        stacks: [
+          {
+            name: 'hello-stack',
+            version: '1.0.0',
+            description: 'Kept at its own address.',
+            link: 'https://example.com/hello-stack',
+            digest: HELLO_DIGEST,
+          },
+        ],
+      }),
+    );
+    const shown = await mnema(['stack', 'index', 'stack-index']);
+    expect(shown.failed, shown.err).toBe(false);
+    expect(shown.out).toContain(
+      '  folder  none in this checkout: add it from its own address, and compare the digest the plan shows',
+    );
+    const json = JSON.parse((await mnema(['stack', 'index', 'stack-index', '--json'])).out);
+    expect(json.stacks[0]).not.toHaveProperty('source');
+    const plan = await mnema(['stack', 'add', HELLO, '--scope', 'global', '--dry-run']);
+    expect(plan.failed, plan.err).toBe(false);
+    expect(/digest {3}([0-9a-f]{64})/.exec(plan.out)?.[1]).toBe(json.stacks[0].digest);
   });
 
   it('refuses a folder with no index', async () => {

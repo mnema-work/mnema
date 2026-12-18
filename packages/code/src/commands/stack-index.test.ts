@@ -118,6 +118,26 @@ describe('reading the index of stacks', () => {
     expect(indexLines(read)).toEqual(['The index lists no stack.']);
   });
 
+  it('says, for an entry with no folder, how to add it, and gives a program no folder for it', () => {
+    write([entry(), entry({ name: 'elsewhere', path: undefined })]);
+    const read = readStackIndex(checkout, 'stack-index');
+    if (!read.ok) throw new Error(read.message);
+    const lines = indexLines(read);
+    expect(lines.slice(0, 8)).toEqual([
+      'evidence-first 1.0.0  An investigator agent.',
+      `  digest  ${DIGEST}`,
+      `  link    ${entry().link}`,
+      `  folder  ${join(checkout, 'packages/stacks/examples/evidence-first')}`,
+      'elsewhere 1.0.0  An investigator agent.',
+      `  digest  ${DIGEST}`,
+      `  link    ${entry().link}`,
+      '  folder  none in this checkout: add it from its own address, and compare the digest the plan shows',
+    ]);
+    const json = JSON.parse(indexJson(read));
+    expect(json.stacks[0].source).toBe(join(checkout, 'packages/stacks/examples/evidence-first'));
+    expect(json.stacks[1]).not.toHaveProperty('source');
+  });
+
   it('gives the machine-readable reading with the digest and the folder', () => {
     write([entry()]);
     const read = readStackIndex(checkout, 'stack-index');
