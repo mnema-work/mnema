@@ -13,7 +13,10 @@
  *   directories grows with the record (one per fifty decisions) so that a directory is governed by
  *   ten rules at every size: what grows between sizes is the record, not the rules a path meets;
  * - one in ten, the same ones that govern, replaces the decision recorded just before it, so
- *   describing a rule has a replaced decision to name.
+ *   describing a rule has a replaced decision to name;
+ * - one in twenty is followed by a memory and one in twenty-five by an observation about it, so
+ *   `mnema recall` has notes to choose, rank and print; every other one of each is written in the
+ *   private scope, because `recall` reads every tree this machine holds for the project.
  *
  * THE SMALL RECORD IS THE FIRST PART OF THE LARGE ONE, because the shape is a function of the index
  * alone: one record is written to the largest size and a copy is kept as it passes each smaller
@@ -45,6 +48,25 @@ export function governedBy(index) {
   return index % 5 === 0 ? `src/area-${Math.floor(index / DECISIONS_PER_DIRECTORY)}` : undefined;
 }
 
+/** How many decisions one memory follows. */
+export const DECISIONS_PER_MEMORY = 20;
+
+/** How many decisions one observation follows. */
+export const DECISIONS_PER_OBSERVATION = 25;
+
+/**
+ * The scope of the note that decision `index` is followed by, or `undefined` for none: the notes
+ * alternate between the public tree and the private one, so both are read.
+ *
+ * @param {number} index
+ * @param {number} every
+ * @returns {'public' | 'private' | undefined}
+ */
+export function notedIn(index, every) {
+  if (index % every !== 0) return undefined;
+  return (index / every) % 2 === 0 ? 'public' : 'private';
+}
+
 /**
  * The file an edit of the measurement names: in a directory that ten rules govern at every size
  * (every record has at least one).
@@ -72,6 +94,8 @@ export async function generate(sizes, into) {
   const { runDecision } = await import(new URL('decision.js', COMMANDS).href);
   const { runDecisionTransition } = await import(new URL('decision-transition.js', COMMANDS).href);
   const { runLink } = await import(new URL('link.js', COMMANDS).href);
+  const { runMemory } = await import(new URL('memory.js', COMMANDS).href);
+  const { runObserve } = await import(new URL('observe.js', COMMANDS).href);
 
   const wanted = [...sizes].sort((a, b) => a - b);
   const largest = wanted[wanted.length - 1] ?? 0;
@@ -95,6 +119,18 @@ export async function generate(sizes, into) {
     if (!result.ok) throw new Error(`${what} refused: ${JSON.stringify(result)}`);
     writes += 1;
     return result;
+  };
+  /**
+   * A note that landed in another tree than the one asked for would leave a scope unmeasured.
+   *
+   * @param {any} result
+   * @param {string} scope
+   * @param {string} what
+   */
+  const landedIn = (result, scope, what) => {
+    if (result.scope !== scope) {
+      throw new Error(`${what} landed in ${String(result.scope)}, not ${scope}`);
+    }
   };
   /** @type {Record<number, { repo: string, home: string }>} */
   const kept = {};
@@ -130,6 +166,36 @@ export async function generate(sizes, into) {
           `supersede ${i}`,
         );
       }
+    }
+    const remembered = notedIn(i, DECISIONS_PER_MEMORY);
+    if (remembered !== undefined) {
+      landedIn(
+        must(
+          runMemory(ctx, {
+            content: `Memory ${i}: the ${['cache', 'queue', 'parser', 'ledger', 'index'][(i / DECISIONS_PER_MEMORY) % 5]} of area ${i % 97} is read before it is written, so a change there starts from the read.`,
+            scope: remembered,
+          }),
+          `memory ${i}`,
+        ),
+        remembered,
+        `memory ${i}`,
+      );
+    }
+    const observed = notedIn(i, DECISIONS_PER_OBSERVATION);
+    if (observed !== undefined) {
+      landedIn(
+        must(
+          runObserve(ctx, {
+            about: recorded.id,
+            topic: ['performance', 'naming', 'tests'][(i / DECISIONS_PER_OBSERVATION) % 3],
+            text: `Observation ${i}: decision ${i} held when the module in area ${i % 97} was read again.`,
+            scope: observed,
+          }),
+          `observation ${i}`,
+        ),
+        observed,
+        `observation ${i}`,
+      );
     }
     previous = recorded.id;
     if (wanted.includes(i + 1)) {

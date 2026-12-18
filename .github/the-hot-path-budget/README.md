@@ -41,11 +41,16 @@ clock:
   replaced-rule lookup was measured on (600 rules over 3,003 decisions), and there is one directory
   per fifty decisions, so a path meets ten rules at every size: what grows is the record;
 - one in ten replaces the decision recorded just before it, so describing a rule has a replaced
-  decision to name.
+  decision to name;
+- one in twenty is followed by a memory, and one in twenty-five by an observation about it, half of
+  each in the public tree and half in the private one, so the notes the session is handed as it
+  opens are read, ranked and printed from both trees and not found absent.
 
 The record of 1,000 decisions is the first part of the one of 3,000. Writing them is the slow part
-of a run: 6,899 writes took 167 s on the runner the first measurement was taken on, and the whole
-job 4 minutes.
+of a run: the record of 3,000 is 7,169 writes (3,000 decisions, 3,000 acceptances, 600 links, 299
+replacements, 150 memories and 120 observations). Before the notes it was 6,899 writes, which took
+167 s on the runner the first measurement was taken on, and the whole job 4 minutes; each of the
+270 notes is one more write of the same kind.
 
 ## The budget
 
