@@ -75,14 +75,14 @@ describe('the line for the job summary', () => {
   const dirs: string[] = [];
   afterEach(() => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
-    delete process.env['GITHUB_STEP_SUMMARY'];
+    delete process.env.GITHUB_STEP_SUMMARY;
   });
 
   it('is appended to the summary file the job names, after what is already there', () => {
     const dir = mkdtempSync(join(tmpdir(), 'mnema-summary-'));
     dirs.push(dir);
     const file = join(dir, 'summary.md');
-    process.env['GITHUB_STEP_SUMMARY'] = file;
+    process.env.GITHUB_STEP_SUMMARY = file;
     sayInTheJobSummary('first');
     sayInTheJobSummary('second');
     expect(readFileSync(file, 'utf-8')).toBe('first\nsecond\n');

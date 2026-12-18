@@ -128,10 +128,10 @@ describe('a run and the journal of its session', () => {
     end();
     const started = eventsOf(project, 'run.started');
     const ended = eventsOf(project, 'run.ended');
-    expect(started.map((e) => (e.payload as Record<string, unknown>)['goal'])).toEqual([
+    expect(started.map((e) => (e.payload as Record<string, unknown>).goal)).toEqual([
       'Move the ledger to UTC',
     ]);
-    expect(ended.map((e) => (e.payload as Record<string, unknown>)['outcome'])).toEqual([
+    expect(ended.map((e) => (e.payload as Record<string, unknown>).outcome)).toEqual([
       "2 decisions recorded; 3 files edited, as of the session's last Stop.",
     ]);
     await client.close();
@@ -173,8 +173,8 @@ describe('a run and the journal of its session', () => {
     );
     expect(payloads).toHaveLength(4);
     for (const payload of payloads) {
-      expect(payload['goal']).toBeUndefined();
-      expect(payload['outcome']).toBeUndefined();
+      expect(payload.goal).toBeUndefined();
+      expect(payload.outcome).toBeUndefined();
     }
   });
 

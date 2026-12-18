@@ -196,3 +196,6 @@ Code install stands, run `mnema doctor`: it reads the files of the installed plu
 the ones released with the binary that runs, or that they have the same version label and other content. A
 Claude Code plugin whose files differ at the same version is put right by `claude plugin uninstall mnema@mnema`
 and then `claude plugin install mnema@mnema`.
+
+If a command answers with a message you do not recognise, [Troubleshooting](troubleshooting.md) quotes the first ones a new
+person meets and says what to run.

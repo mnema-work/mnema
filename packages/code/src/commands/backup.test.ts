@@ -170,6 +170,19 @@ describe('the backup of two projects on one machine', () => {
     }
   });
 
+  it('refuses a setup while another holds backup.json, in words about that file, and writes nothing', () => {
+    const a = project('alpha', false);
+    const config = join(env.home, '.mnema', 'backup.json');
+    const folder = join(sandbox, 'folder-a');
+    const refused = withTailLock(`${config}.lock`, () => runBackupSetup(a, folder));
+    expect(refused).toMatchObject({ ok: false, reason: 'REFUSED', code: 'BACKUP_CONFIG' });
+    expect(refused.ok === false && 'message' in refused && refused.message).toContain(
+      'backup.json is being changed by another `mnema backup setup`',
+    );
+    expect(existsSync(config)).toBe(false);
+    expect(existsSync(folder)).toBe(false);
+  }, 20_000);
+
   it('writes nothing of either tree when one of them is refused', () => {
     const a = project('alpha', false);
     const folder = join(sandbox, 'folder-a');

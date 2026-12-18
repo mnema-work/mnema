@@ -100,12 +100,12 @@ const snakeFilePath: PathsOf = pathUnder('file_path');
 /** The files a multi-replace touches: one `filePath` per replacement, each once. */
 const replacements: PathsOf = (raw) => {
   const input = fieldsOf(raw);
-  const list = Array.isArray(input['replacements']) ? input['replacements'] : [];
+  const list = Array.isArray(input.replacements) ? input.replacements : [];
   const paths = list.flatMap((one) =>
     typeof one === 'object' &&
     one !== null &&
-    typeof (one as Record<string, unknown>)['filePath'] === 'string'
-      ? [(one as Record<string, string>)['filePath'] as string]
+    typeof (one as Record<string, unknown>).filePath === 'string'
+      ? [(one as Record<string, string>).filePath as string]
       : [],
   );
   return [...new Set(paths.filter((path) => path !== ''))];
@@ -344,7 +344,7 @@ export function endHostOf(asked: EndHost, payload: Record<string, unknown>): End
 export function endOfTurnOf(asked: EndHost, payload: Record<string, unknown>): EndOfTurn {
   const host = endHostOf(asked, payload);
   const row = ENDS[host];
-  if (payload['hook_event_name'] !== row.event) return { end: false };
+  if (payload.hook_event_name !== row.event) return { end: false };
   const named = payload[row.transcript];
   return {
     end: true,

@@ -495,11 +495,11 @@ describe('every handler that pushes declares the channel it carries', () => {
     // declaration lives.
     const ruled: string[] = [];
     for (const { event, hook } of declaredHooks()) {
-      const type = hook['type'];
+      const type = hook.type;
       if (type === 'command') {
         // The channel is in the handler's SOURCE, which the case above already reads;
         // what is checked here is that the file it names is one of the files walked.
-        const named = /hooks\/([\w-]+\.mjs)/.exec(String(hook['command']))?.[1] ?? '';
+        const named = /hooks\/([\w-]+\.mjs)/.exec(String(hook.command))?.[1] ?? '';
         expect(handlers(), `${event} runs a file this guard never sees`).toContain(named);
         ruled.push(`${event}:command:${named}`);
         continue;
@@ -510,7 +510,7 @@ describe('every handler that pushes declares the channel it carries', () => {
         // call at the same event can hand over text and stop the write, and the table went
         // plural the day the second one existed. Every one of them must be classified, so a
         // channel added behind an existing tool cannot hide by sharing a key.
-        const tool = String(hook['tool']);
+        const tool = String(hook.tool);
         const channels = PUSHED_BY_TOOL[tool];
         expect(channels, `${event} calls \`${tool}\`, which names no channel`).not.toBeUndefined();
         expect((channels ?? []).length, `${tool} names no channel at all`).toBeGreaterThan(0);
@@ -558,8 +558,8 @@ describe('every handler that pushes declares the channel it carries', () => {
     // catches for exports.
     const pushed = new Set(
       declaredHooks()
-        .filter(({ hook }) => hook['type'] === 'mcp_tool')
-        .map(({ hook }) => String(hook['tool'])),
+        .filter(({ hook }) => hook.type === 'mcp_tool')
+        .map(({ hook }) => String(hook.tool)),
     );
     expect(Object.keys(PUSHED_BY_TOOL).sort()).toEqual([...pushed].sort());
   });

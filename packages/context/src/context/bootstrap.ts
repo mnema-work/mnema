@@ -297,9 +297,7 @@ const SERVED_LIMIT: number = SEARCH_DEFAULT_LIMIT;
  * arm rather than dropping it into whichever branch was last.
  */
 export type AwaitingJudgement =
-  | DecisionAwaitingJudgement
-  | SkillAwaitingJudgement
-  | TaskAwaitingJudgement;
+  DecisionAwaitingJudgement | SkillAwaitingJudgement | TaskAwaitingJudgement;
 
 /**
  * The opening context: where the actor is, the live work, the patterns to

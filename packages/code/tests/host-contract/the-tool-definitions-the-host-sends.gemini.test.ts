@@ -16,8 +16,8 @@ import {
 
 /** The declarations of the first tool group, where Gemini CLI puts every function. */
 function declarationsOf(body: Readonly<Record<string, unknown>>): unknown {
-  const groups = theEntriesOf(body['tools']);
-  return groups.flatMap((group) => theEntriesOf(group['functionDeclarations']));
+  const groups = theEntriesOf(body.tools);
+  return groups.flatMap((group) => theEntriesOf(group.functionDeclarations));
 }
 
 describe("what Gemini CLI sends of the plugin's tools", () => {
@@ -29,9 +29,9 @@ describe("what Gemini CLI sends of the plugin's tools", () => {
     const entries = theEntriesOf(declarationsOf(request?.body ?? {}));
     const mine = theServersTools(entries, 'mcp_mnema_');
 
-    for (const entry of entries.filter((one) => String(one['name']).startsWith('mcp_mnema_'))) {
-      expect(String(entry['description']).length, String(entry['name'])).toBeGreaterThan(40);
-      expect(entry['parametersJsonSchema'], String(entry['name'])).toBeTypeOf('object');
+    for (const entry of entries.filter((one) => String(one.name).startsWith('mcp_mnema_'))) {
+      expect(String(entry.description).length, String(entry.name)).toBeGreaterThan(40);
+      expect(entry.parametersJsonSchema, String(entry.name)).toBeTypeOf('object');
     }
     expect(mine.names).toHaveLength(27);
     await expect(theWeightsFile(mine.all)).toMatchFileSnapshot('./weights/gemini.json');

@@ -225,7 +225,8 @@ claim about the agent hosts is held, and which are not held yet, is in [`docs/ev
 
 ## Docs
 
-- **Get started.** [Install](docs/install.md) · [Your first record](docs/first-record.md) · [Hosts](docs/hosts.md)
+- **Get started.** [Install](docs/install.md) · [Your first record](docs/first-record.md) · [Hosts](docs/hosts.md) ·
+  [Troubleshooting](docs/troubleshooting.md)
 - **Learn.** [How it works](docs/how-it-works.md) · [What a session is handed](docs/agent-hosts.md) ·
   [Where a rule arrives](docs/rule-arrival.md) · [What it proves](docs/what-it-proves.md) ·
   [Recording decisions](docs/recording-decisions.md) · [Rules and the commits that cite them](docs/rules-and-the-commits-that-cite-them.md) ·

@@ -85,8 +85,7 @@ interface Question<State, Answer> {
 
 /** What a question came to. */
 export type Asked<Answer> =
-  | { readonly kind: 'answered'; readonly answer: Answer }
-  | { readonly kind: 'left' };
+  { readonly kind: 'answered'; readonly answer: Answer } | { readonly kind: 'left' };
 
 /**
  * The output with a note kept of the last character written to it, for the one thing the screen leaves to
@@ -305,8 +304,7 @@ async function askToGoAhead(asking: Asking): Promise<Asked<string>> {
 
 /** What the person decided, or that they left. */
 export type Outcome =
-  | { readonly kind: 'go'; readonly answers: Answers }
-  | { readonly kind: 'left' };
+  { readonly kind: 'go'; readonly answers: Answers } | { readonly kind: 'left' };
 
 /** What a run knows before it asks, and what a flag has already answered. */
 export interface InitAsk {

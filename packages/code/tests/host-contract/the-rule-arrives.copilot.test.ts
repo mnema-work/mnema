@@ -48,7 +48,7 @@ describe('where a rule arrives in the Copilot CLI', () => {
     });
     const last = long.requests.at(-1);
     // The instrument: the last request carries the output of the third call.
-    expect(JSON.stringify(last?.body['messages'])).toContain('toolu_stand_in_0003');
+    expect(JSON.stringify(last?.body.messages)).toContain('toolu_stand_in_0003');
     const arrived: Partial<Record<'start' | 'late' | 'compaction' | 'edit', boolean>> = {
       start: theSentinelIsIn(long.requests[0]?.body),
       late: theSentinelIsIn(last?.body),
@@ -61,10 +61,10 @@ describe('where a rule arrives in the Copilot CLI', () => {
       });
       expect(existsSync(join(edit.project, THE_GOVERNED_FILE))).toBe(true);
       const result = edit.requests.find((request) =>
-        JSON.stringify(request.body['messages'] ?? []).includes('"tool_result"'),
+        JSON.stringify(request.body.messages ?? []).includes('"tool_result"'),
       );
       expect(result, 'the request that carries the result of the create').toBeDefined();
-      arrived.edit = theSentinelIsIn(resultOf(result?.body['messages']));
+      arrived.edit = theSentinelIsIn(resultOf(result?.body.messages));
       // THE INSTRUMENT: the same read of the same record with the push switched off finds nothing, so
       // a sentinel found above is the push and not the opening.
       const off = await start({
@@ -77,11 +77,11 @@ describe('where a rule arrives in the Copilot CLI', () => {
       });
       expect(existsSync(join(off.project, THE_GOVERNED_FILE))).toBe(true);
       const offResult = off.requests.find((request) =>
-        JSON.stringify(request.body['messages'] ?? []).includes('"tool_result"'),
+        JSON.stringify(request.body.messages ?? []).includes('"tool_result"'),
       );
       expect(offResult, 'the request that carries the result of the create').toBeDefined();
       expect(
-        theSentinelIsIn(resultOf(offResult?.body['messages'])),
+        theSentinelIsIn(resultOf(offResult?.body.messages)),
         'the instrument sees a push that was switched off',
       ).toBe(false);
     }

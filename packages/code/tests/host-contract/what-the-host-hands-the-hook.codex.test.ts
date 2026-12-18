@@ -21,8 +21,8 @@ describe('what Codex hands the hook it runs before a patch', () => {
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'before-a-write');
 
-    expect(payload['hook_event_name']).toBe('PreToolUse');
-    expect(payload['tool_name']).toBe('apply_patch');
+    expect(payload.hook_event_name).toBe('PreToolUse');
+    expect(payload.tool_name).toBe('apply_patch');
     expect(theShapeOf(payload)).toEqual({
       fields: [
         'cwd',
@@ -38,7 +38,7 @@ describe('what Codex hands the hook it runs before a patch', () => {
       ],
       input: ['command'],
     });
-    expect((payload['tool_input'] as { command: string }).command).toContain(
+    expect((payload.tool_input as { command: string }).command).toContain(
       '*** Add File: src/free/a.ts',
     );
   }, 180_000);

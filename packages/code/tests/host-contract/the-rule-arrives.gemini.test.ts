@@ -52,7 +52,7 @@ const ASKS_FOR_THE_SUMMARY = 'state_snapshot>';
 
 /** The text of the last turn of a request's conversation. */
 function theLastTextOf(body: Readonly<Record<string, unknown>>): string {
-  const contents = (Array.isArray(body['contents']) ? body['contents'] : []) as {
+  const contents = (Array.isArray(body.contents) ? body.contents : []) as {
     parts?: { text?: string }[];
   }[];
   return (contents.at(-1)?.parts ?? []).map((part) => part.text ?? '').join('');
@@ -60,7 +60,7 @@ function theLastTextOf(body: Readonly<Record<string, unknown>>): string {
 
 /** How many results of calls a request's conversation carries. */
 function theResultsIn(body: Readonly<Record<string, unknown>> | undefined): number {
-  return JSON.stringify(body?.['contents'] ?? []).split('"functionResponse"').length - 1;
+  return JSON.stringify(body?.contents ?? []).split('"functionResponse"').length - 1;
 }
 
 describe('where a rule arrives in Gemini CLI', () => {
@@ -96,11 +96,11 @@ describe('where a rule arrives in Gemini CLI', () => {
     const last = withTools.at(-1);
     // The instrument: the last request carries the result of the third call, and the host asked
     // for no summary although the window was reported full.
-    expect(JSON.stringify(last?.body['contents'])).toContain('"functionResponse"');
-    expect(last?.body['contents']).toHaveLength(7);
+    expect(JSON.stringify(last?.body.contents)).toContain('"functionResponse"');
+    expect(last?.body.contents).toHaveLength(7);
     expect(
       long.everyRequest.filter((request) =>
-        JSON.stringify(request.body['contents'] ?? []).includes('<state_snapshot>'),
+        JSON.stringify(request.body.contents ?? []).includes('<state_snapshot>'),
       ),
       'the host asked for a summary: take up the cell',
     ).toEqual([]);
@@ -121,7 +121,7 @@ describe('where a rule arrives in Gemini CLI', () => {
       .find((request) => request.url.includes(':streamGenerateContent'));
     expect(before, 'a request before the summary').toBeDefined();
     expect(after, 'a request after the summary').toBeDefined();
-    expect(JSON.stringify(after?.body['contents'])).toContain(THE_SUMMARY);
+    expect(JSON.stringify(after?.body.contents)).toContain(THE_SUMMARY);
     expect(theResultsIn(after?.body)).toBeLessThan(theResultsIn(before?.body));
     expect(
       theSentinelIsIn(THE_SUMMARY),

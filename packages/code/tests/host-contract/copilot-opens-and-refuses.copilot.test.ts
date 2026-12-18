@@ -93,9 +93,13 @@ describe('copilot cli opens with the record, refuses the write and asks a person
   for (const plugin of ['mnema', 'mnema-server-only'] as const) {
     it(`${plugin}: Copilot lists the server as \`mnema mcp\`, with nothing left unexpanded`, async () => {
       const session = await start({ plugin });
-      expect(session.server).toContain('"mnema"');
-      expect(session.server).toContain('mcp');
-      expect(session.server).not.toContain('${');
+      // Only the plugin's own entry is read: Copilot lists its built-in servers beside it, and from
+      // 1.0.126 one of them keeps `${PLUGIN_ROOT}` as its `cwd`, which is the host's and not ours.
+      const servers = (JSON.parse(session.server) as { mcpServers?: Record<string, unknown> })
+        .mcpServers;
+      const ours = JSON.stringify(servers?.['mnema']);
+      expect(ours).toContain('mcp');
+      expect(ours).not.toContain('${');
     }, 180_000);
   }
 

@@ -19,7 +19,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const opened = vi.hoisted(() => ({ dirs: [] as string[] }));
+const opened = vi.hoisted(() => ({ dirs: [] as string[], rootWithBigFirst: '' }));
 
 vi.mock('node:fs', async (importOriginal) => {
   const real = await importOriginal<typeof import('node:fs')>();
@@ -27,6 +27,14 @@ vi.mock('node:fs', async (importOriginal) => {
     ...real,
     readdirSync: ((path: string, options: unknown) => {
       opened.dirs.push(String(path));
+      if (String(path) === opened.rootWithBigFirst) {
+        const entries = real.readdirSync(path, { withFileTypes: true });
+        const first = ['big', 'zz.md', 'README.md'];
+        return [
+          ...first.flatMap((name) => entries.filter((entry) => entry.name === name)),
+          ...entries.filter((entry) => !first.includes(entry.name)),
+        ];
+      }
       return (real.readdirSync as (p: string, o: unknown) => unknown)(path, options);
     }) as typeof real.readdirSync,
   };
@@ -45,6 +53,7 @@ beforeEach(() => {
     writeFileSync(join(root, `d${String(i).padStart(2, '0')}`, 'f.ts'), 'x');
   }
   opened.dirs = [];
+  opened.rootWithBigFirst = '';
 });
 
 afterEach(() => {
@@ -52,6 +61,27 @@ afterEach(() => {
 });
 
 describe('the ceiling bounds the work and not only the number', () => {
+  it('counts a root file before a large directory consumes the ceiling', () => {
+    // A directory met first used to consume the ceiling before the root file was
+    // counted, so an address at that file said it covered nothing even though it existed.
+    mkdirSync(join(root, 'big'));
+    for (let i = 0; i < 30; i += 1) {
+      writeFileSync(join(root, 'big', `f${i}.ts`), 'x');
+    }
+    writeFileSync(join(root, 'README.md'), 'x');
+    // The listing gives `big`, then `zz.md`, then `README.md`. `zz.md` sorts after `big`,
+    // so only files first reaches it; at a ceiling of one, only sorting counts `README.md`.
+    writeFileSync(join(root, 'zz.md'), 'x');
+    opened.rootWithBigFirst = root;
+
+    const reach = reachOfAddress('governs', 'README.md', root, 10);
+    expect(reach?.under).toBe(1);
+    expect(reach?.truncated).toBe(true);
+    expect(reach?.counted).toBe(10);
+    expect(reachOfAddress('governs', 'zz.md', root, 10)?.under).toBe(1);
+    expect(reachOfAddress('governs', 'README.md', root, 1)?.under).toBe(1);
+  });
+
   it('opens far fewer directories once it has stopped', () => {
     const whole = reachOfAddress('governs', '.', root);
     const openedWhole = opened.dirs.length;

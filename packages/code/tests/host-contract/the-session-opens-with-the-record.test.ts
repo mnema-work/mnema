@@ -46,7 +46,7 @@ describe('the session opens with the record', () => {
 
     // The hook ran at SessionStart, and said something.
     const ran = session.stream.filter(
-      (event) => event['subtype'] === 'hook_response' && event['hook_event'] === 'SessionStart',
+      (event) => event.subtype === 'hook_response' && event.hook_event === 'SessionStart',
     );
     expect(ran.length).toBeGreaterThan(0);
 

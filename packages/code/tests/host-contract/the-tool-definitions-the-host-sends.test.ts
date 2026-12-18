@@ -34,13 +34,13 @@ describe("what Claude Code sends of the plugin's tools", () => {
   it('sends the whole definition of all 27 in the request, and they weigh this much', async () => {
     const session = await start({ env: { ENABLE_TOOL_SEARCH: 'false' } });
     const request = theFirstThatOffersTools(session.messages);
-    const entries = theEntriesOf(request?.body['tools']);
+    const entries = theEntriesOf(request?.body.tools);
     const mine = theServersTools(entries, 'mcp__plugin_mnema_mnema__');
 
     // Whole: a description and an input schema on every one, not a name to be searched for.
-    for (const entry of entries.filter((one) => String(one['name']).startsWith('mcp__'))) {
-      expect(String(entry['description']).length, String(entry['name'])).toBeGreaterThan(40);
-      expect(entry['input_schema'], String(entry['name'])).toBeTypeOf('object');
+    for (const entry of entries.filter((one) => String(one.name).startsWith('mcp__'))) {
+      expect(String(entry.description).length, String(entry.name)).toBeGreaterThan(40);
+      expect(entry.input_schema, String(entry.name)).toBeTypeOf('object');
     }
     expect(mine.names).toHaveLength(27);
     await expect(theWeightsFile(mine.all)).toMatchFileSnapshot('./weights/claude-code.json');

@@ -51,13 +51,13 @@ describe('without mnema on the path the hooks fail open', () => {
     // Every hook that runs a command ended in success: none of them stopped anybody.
     const commands = session.stream.filter(
       (event) =>
-        event['subtype'] === 'hook_response' &&
-        ['SessionStart', 'Stop'].includes(String(event['hook_event'])),
+        event.subtype === 'hook_response' &&
+        ['SessionStart', 'Stop'].includes(String(event.hook_event)),
     );
     expect(commands.length).toBeGreaterThan(0);
     for (const event of commands) {
-      expect(event['outcome'], JSON.stringify(event)).toBe('success');
-      expect(event['exit_code']).toBe(0);
+      expect(event.outcome, JSON.stringify(event)).toBe('success');
+      expect(event.exit_code).toBe(0);
     }
   }, 120_000);
 });
