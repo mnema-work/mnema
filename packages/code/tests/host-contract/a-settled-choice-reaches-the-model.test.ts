@@ -110,9 +110,9 @@ describe('a settled choice reaches the model', () => {
       mkdirSync(into, { recursive: true });
       copyFileSync(file, join(into, 'claude-code.post-tool-use.ask-user-question.json'));
     }
-    expect(payload['hook_event_name']).toBe('PostToolUse');
-    expect(payload['tool_name']).toBe('AskUserQuestion');
-    expect(JSON.stringify(payload['tool_response'])).toContain('SQLite');
+    expect(payload.hook_event_name).toBe('PostToolUse');
+    expect(payload.tool_name).toBe('AskUserQuestion');
+    expect(JSON.stringify(payload.tool_response)).toContain('SQLite');
     const sent = theAnswerAsSent(session);
     expect(sent).toContain('"Which store do we use?"="SQLite"');
     expect(sent).toContain(

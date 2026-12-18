@@ -237,18 +237,18 @@ export function typedOf(host: HostName, payload: Record<string, unknown>): strin
   const row = WORDS_HOOKS[host].prompt;
   if (!row.has) return undefined;
   if (row.field === 'prompt') {
-    const text = payload['prompt'];
+    const text = payload.prompt;
     return typeof text === 'string' && text.trim() !== '' ? text : undefined;
   }
-  const parts = payload['parts'];
+  const parts = payload.parts;
   if (!Array.isArray(parts)) return undefined;
   const texts = parts.flatMap((part) => {
     const one = asObject(part);
-    return one?.['type'] === 'text' &&
-      typeof one['text'] === 'string' &&
-      one['synthetic'] !== true &&
-      one['ignored'] !== true
-      ? [one['text']]
+    return one?.type === 'text' &&
+      typeof one.text === 'string' &&
+      one.synthetic !== true &&
+      one.ignored !== true
+      ? [one.text]
       : [];
   });
   const joined = texts.join('\n');
@@ -270,21 +270,19 @@ function labelsIn(value: unknown): string[] {
   if (typeof value === 'string') return value.trim() === '' ? [] : [value.trim()];
   if (Array.isArray(value)) return value.flatMap(labelsIn);
   const one = asObject(value);
-  return one === undefined ? [] : labelsIn(one['answers']);
+  return one === undefined ? [] : labelsIn(one.answers);
 }
 
 /** The ids of the questions the host marks secret, whose answers are never kept. */
 function secretQuestions(payload: Record<string, unknown>): ReadonlySet<string> {
-  const input = asObject(
-    readJson(payload['tool_input'] ?? payload['toolInput'] ?? payload['toolArgs']),
-  );
-  const questions = input?.['questions'];
+  const input = asObject(readJson(payload.tool_input ?? payload.toolInput ?? payload.toolArgs));
+  const questions = input?.questions;
   const ids = new Set<string>();
   if (!Array.isArray(questions)) return ids;
   for (const question of questions) {
     const one = asObject(question);
-    if (one !== undefined && (one['is_secret'] === true || one['isSecret'] === true)) {
-      if (typeof one['id'] === 'string') ids.add(one['id']);
+    if (one !== undefined && (one.is_secret === true || one.isSecret === true)) {
+      if (typeof one.id === 'string') ids.add(one.id);
     }
   }
   return ids;
@@ -300,17 +298,17 @@ function secretQuestions(payload: Record<string, unknown>): ReadonlySet<string> 
 export function chosenOf(payload: Record<string, unknown>): readonly string[] {
   const secret = secretQuestions(payload);
   const roots = [
-    payload['tool_response'],
-    payload['toolResponse'],
-    payload['toolResult'],
-    payload['tool_result'],
-    payload['metadata'],
+    payload.tool_response,
+    payload.toolResponse,
+    payload.toolResult,
+    payload.tool_result,
+    payload.metadata,
   ];
   for (const root of roots) {
     let value = readJson(root);
-    const inner = asObject(value)?.['llmContent'];
+    const inner = asObject(value)?.llmContent;
     if (inner !== undefined) value = readJson(inner);
-    const answers = asObject(value)?.['answers'];
+    const answers = asObject(value)?.answers;
     if (Array.isArray(answers)) {
       const found = labelsIn(answers);
       if (found.length > 0) return found;
@@ -429,7 +427,7 @@ export function keepPersonsWords(
     if (!keepsAnything(host)) return { kept: 'nothing', why: noWords(host) };
     const parsed = asObject(readJson(input.payload));
     if (parsed === undefined) return { kept: 'nothing' };
-    const tool = parsed['tool_name'] ?? parsed['toolName'];
+    const tool = parsed.tool_name ?? parsed.toolName;
     let kind: WordKind;
     let texts: readonly string[];
     if (typeof tool === 'string') {
@@ -498,12 +496,12 @@ export function personsWordsFor(
         const one = asObject(JSON.parse(line));
         if (
           one !== undefined &&
-          (one['kind'] === 'typed' || one['kind'] === 'chosen') &&
-          typeof one['text'] === 'string' &&
-          one['host'] === host &&
-          typeof one['at'] === 'string'
+          (one.kind === 'typed' || one.kind === 'chosen') &&
+          typeof one.text === 'string' &&
+          one.host === host &&
+          typeof one.at === 'string'
         ) {
-          found.push({ kind: one['kind'], text: one['text'], host, at: one['at'] });
+          found.push({ kind: one.kind, text: one.text, host, at: one.at });
         }
       } catch {
         // A line that is not one is not a word.

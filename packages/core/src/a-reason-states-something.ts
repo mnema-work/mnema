@@ -158,8 +158,7 @@ type TextField<K extends EventKind> = {
 
 /** What of an event of kind `K` can carry a why: its own text fields, or its proof. */
 type ReasonSite<K extends EventKind> =
-  | TextField<K>
-  | (PayloadOf<K> extends { readonly fields?: TransitionFields } ? 'fields' : never);
+  TextField<K> | (PayloadOf<K> extends { readonly fields?: TransitionFields } ? 'fields' : never);
 
 /**
  * Which part of each kind carries the WHY of the fact: the fields {@link reasonRefusal} is asked

@@ -173,8 +173,8 @@ function areAccounts(value: unknown): boolean {
     return (
       typeof one === 'object' &&
       one !== null &&
-      (one['goal'] === null || typeof one['goal'] === 'string') &&
-      (one['outcome'] === null || typeof one['outcome'] === 'string')
+      (one.goal === null || typeof one.goal === 'string') &&
+      (one.outcome === null || typeof one.outcome === 'string')
     );
   });
 }
@@ -183,23 +183,23 @@ function areAccounts(value: unknown): boolean {
 function isJournal(value: unknown): value is Journal {
   if (typeof value !== 'object' || value === null) return false;
   const one = value as Record<string, unknown>;
-  const reading = one['reading'] as Record<string, unknown> | undefined;
+  const reading = one.reading as Record<string, unknown> | undefined;
   return (
-    one['version'] === VERSION &&
-    typeof one['session'] === 'string' &&
-    Array.isArray(one['decisions']) &&
-    Array.isArray(one['notes']) &&
-    typeof one['filesEdited'] === 'number' &&
-    areAccounts(one['trees']) &&
+    one.version === VERSION &&
+    typeof one.session === 'string' &&
+    Array.isArray(one.decisions) &&
+    Array.isArray(one.notes) &&
+    typeof one.filesEdited === 'number' &&
+    areAccounts(one.trees) &&
     typeof reading === 'object' &&
     reading !== null &&
-    typeof reading['bytes'] === 'number' &&
-    (reading['anchors'] === null || typeof reading['anchors'] === 'object') &&
-    (one['endedAt'] === undefined || typeof one['endedAt'] === 'string') &&
-    typeof reading['files'] === 'object' &&
-    typeof reading['pending'] === 'object' &&
-    Array.isArray(reading['questionTimes']) &&
-    Array.isArray(reading['decisionFiles'])
+    typeof reading.bytes === 'number' &&
+    (reading.anchors === null || typeof reading.anchors === 'object') &&
+    (one.endedAt === undefined || typeof one.endedAt === 'string') &&
+    typeof reading.files === 'object' &&
+    typeof reading.pending === 'object' &&
+    Array.isArray(reading.questionTimes) &&
+    Array.isArray(reading.decisionFiles)
   );
 }
 

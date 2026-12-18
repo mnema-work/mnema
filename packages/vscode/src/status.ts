@@ -118,8 +118,7 @@ export const MIN_CLI_VERSION = '0.1.2';
 
 /** Whether the command line can be run at all, and if not, in what words. */
 export type CliState =
-  | { readonly kind: 'ready' }
-  | { readonly kind: 'missing'; readonly reason: string };
+  { readonly kind: 'ready' } | { readonly kind: 'missing'; readonly reason: string };
 
 const VERSION_LINE = /^(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.+-]*)?$/;
 

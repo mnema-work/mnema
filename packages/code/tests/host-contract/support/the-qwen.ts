@@ -126,18 +126,16 @@ function theQwenUnderTest(): { readonly binary: string; readonly version: string
 function messagesOf(
   request: TheRequest,
 ): { readonly role: string; readonly message: Record<string, unknown> }[] {
-  const messages = Array.isArray(request.body['messages'])
-    ? (request.body['messages'] as unknown[])
-    : [];
+  const messages = Array.isArray(request.body.messages) ? (request.body.messages as unknown[]) : [];
   return messages.map((one) => {
     const message = (one ?? {}) as Record<string, unknown>;
-    return { role: String(message['role']), message };
+    return { role: String(message.role), message };
   });
 }
 
 /** The text of a message's content, whether the host sent a string or a list of parts. */
 function textOf(message: Record<string, unknown>): string {
-  const content = message['content'];
+  const content = message.content;
   if (typeof content === 'string') return content;
   if (!Array.isArray(content)) return '';
   return content
@@ -167,7 +165,7 @@ export function theSystemTextsOf(request: TheRequest): string[] {
 
 /** The names of the tools a request offers. */
 export function theToolsOf(request: TheRequest): string[] {
-  const tools = Array.isArray(request.body['tools']) ? (request.body['tools'] as unknown[]) : [];
+  const tools = Array.isArray(request.body.tools) ? (request.body.tools as unknown[]) : [];
   return tools.flatMap((tool) => {
     const name = (tool as { function?: { name?: unknown } } | null)?.function?.name;
     return typeof name === 'string' ? [name] : [];
@@ -268,7 +266,7 @@ async function startTheStandIn(
             }
           : { role: 'assistant', content: reply.text };
       const finish = 'call' in reply ? 'tool_calls' : 'stop';
-      if (body['stream'] === true) {
+      if (body.stream === true) {
         res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
         res.write(chunk(delta, null));
         res.write(chunk({}, finish, true, reply.promptTokens));

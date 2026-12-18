@@ -130,7 +130,7 @@ function theCodexUnderTest(): { readonly binary: string; readonly version: strin
 
 /** One server-sent event of the Responses API. */
 function event(data: Readonly<Record<string, unknown>>): string {
-  return `event: ${String(data['type'])}\ndata: ${JSON.stringify(data)}\n\n`;
+  return `event: ${String(data.type)}\ndata: ${JSON.stringify(data)}\n\n`;
 }
 
 /** A whole response: created, one output item, completed. */
@@ -151,7 +151,7 @@ function aResponse(id: string, item: Readonly<Record<string, unknown>>, totalTok
 
 /** The names of the tools a request offers. */
 function toolsOffered(body: Readonly<Record<string, unknown>>): string[] {
-  const tools = Array.isArray(body['tools']) ? (body['tools'] as unknown[]) : [];
+  const tools = Array.isArray(body.tools) ? (body.tools as unknown[]) : [];
   return tools.flatMap((tool) => {
     const name = (tool as { name?: unknown } | null)?.name;
     return typeof name === 'string' ? [name] : [];
@@ -160,7 +160,7 @@ function toolsOffered(body: Readonly<Record<string, unknown>>): string[] {
 
 /** Whether a request offers the tool search. */
 function offersTheSearch(body: Readonly<Record<string, unknown>>): boolean {
-  const tools = Array.isArray(body['tools']) ? (body['tools'] as unknown[]) : [];
+  const tools = Array.isArray(body.tools) ? (body.tools as unknown[]) : [];
   return tools.some((tool) => (tool as { type?: unknown } | null)?.type === 'tool_search');
 }
 
@@ -220,9 +220,9 @@ async function startTheStandIn(
         );
         return;
       }
-      const answered = JSON.stringify(body['input'] ?? []).includes('custom_tool_call_output');
+      const answered = JSON.stringify(body.input ?? []).includes('custom_tool_call_output');
       const call = patch !== undefined && toolsOffered(body).includes('apply_patch') && !answered;
-      const searched = JSON.stringify(body['input'] ?? []).includes('tool_search_output');
+      const searched = JSON.stringify(body.input ?? []).includes('tool_search_output');
       const asksTheSearch = search !== undefined && !searched && offersTheSearch(body);
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
       res.end(
@@ -418,7 +418,7 @@ export function aCodexForEachCase(): (spec?: TheCodexSpec) => Promise<TheCodexSe
 
 /** The text of every message of a request's input, one string per message. */
 export function theMessagesOf(request: TheCodexRequest): string[] {
-  const input = Array.isArray(request.body['input']) ? (request.body['input'] as unknown[]) : [];
+  const input = Array.isArray(request.body.input) ? (request.body.input as unknown[]) : [];
   return input.flatMap((item) => {
     const content = (item as { content?: unknown } | null)?.content;
     if (!Array.isArray(content)) return [];
@@ -429,7 +429,7 @@ export function theMessagesOf(request: TheCodexRequest): string[] {
 /** What the call's result handed the model, in the request after the call. */
 export function theResultOfTheCall(session: TheCodexSession): string | undefined {
   for (const request of session.requests) {
-    const input = Array.isArray(request.body['input']) ? (request.body['input'] as unknown[]) : [];
+    const input = Array.isArray(request.body.input) ? (request.body.input as unknown[]) : [];
     for (const item of input) {
       const one = item as { type?: unknown; output?: unknown } | null;
       if (one?.type === 'custom_tool_call_output') return String(one.output ?? '');
@@ -447,7 +447,7 @@ export function theResultOfTheCall(session: TheCodexSession): string | undefined
  */
 export function whatCameAfterTheCall(session: TheCodexSession): string | undefined {
   for (const request of session.requests) {
-    const input = Array.isArray(request.body['input']) ? (request.body['input'] as unknown[]) : [];
+    const input = Array.isArray(request.body.input) ? (request.body.input as unknown[]) : [];
     const call = input.findIndex(
       (item) => (item as { type?: unknown } | null)?.type === 'custom_tool_call',
     );
@@ -465,7 +465,7 @@ export function whatCameAfterTheCall(session: TheCodexSession): string | undefin
  * search for a model of the catalog.
  */
 export function theToolSearchSays(session: TheCodexSession): string {
-  const tools = session.requests[0]?.body['tools'];
+  const tools = session.requests[0]?.body.tools;
   const search = (Array.isArray(tools) ? (tools as unknown[]) : []).find(
     (tool) => (tool as { type?: unknown } | null)?.type === 'tool_search',
   );
@@ -497,7 +497,7 @@ export function theResultOfTheSearch(
   session: TheCodexSession,
 ): Readonly<Record<string, unknown>> | undefined {
   for (const request of session.requests) {
-    const input = Array.isArray(request.body['input']) ? (request.body['input'] as unknown[]) : [];
+    const input = Array.isArray(request.body.input) ? (request.body.input as unknown[]) : [];
     for (const item of input) {
       if ((item as { type?: unknown } | null)?.type === 'tool_search_output') {
         return item as Record<string, unknown>;
@@ -533,7 +533,7 @@ export function aScriptOfPatches(turns: TheCodexTurns): TheCodexScript {
   let made = 0;
   let lastId = '';
   return (body) => {
-    const sent = JSON.stringify(body['input'] ?? []);
+    const sent = JSON.stringify(body.input ?? []);
     if (turns.isTheSummaryRequest?.(body) === true) {
       return { text: turns.summary ?? 'Nothing is known about the work.' };
     }

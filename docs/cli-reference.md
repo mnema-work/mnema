@@ -836,9 +836,32 @@ Moved to [Switching off what mnema hands to a model](switching-off-what-is-hande
                             this machine, this project only: beside the repository's
                             objects, shared by its worktrees, kept when one is removed;
                             <repo>/.mnema/private/ (gitignored) outside a repository
-~/.mnema/global/            this machine, across every project
-~/.mnema/identity/          the signing key: referenced, never copied into a chain
+~/.mnema/global/            this machine, across every project: signed record, never delete it
+~/.mnema/identity/          the signing key: referenced, never copied into a chain; its private
+                            half, and the cold backup key's (backup/), have no other copy
+~/.mnema/agents/<name>/     an agent's own key root: it holds that agent's key, keep it
+~/.mnema/sessions/<project digest>/
+                            the session journal, in ids and counts: not the record, safe to
+                            delete, and let go by itself after 30 days or beyond 50 a project
+~/.mnema/tool-calls/<project digest>.jsonl
+                            the local count of MCP tool calls, one line a call: not the
+                            record, safe to delete, only the count goes
+~/.mnema/cache/<digest>/    a derived read of other projects' trees: not the record, safe to
+                            delete, it is built again
+~/.mnema/backup.json        which folder a backup copies each project to: not the record, but
+                            deleting it forgets the destinations
+~/.mnema/backup-git/<digest>/
+                            the clone of a backup kept in a git repository, one a destination:
+                            not the record, never removed for you; the next backup clones again
+~/.mnema/before-restore/<date>/
+                            what a restore set aside, outside a repository or for the global
+                            tree: not the record, delete it yourself once you no longer need it
+~/.mnema/restoring.lock     held while such a restore writes: leave it while one runs
 ```
+
+`~/.mnema` is the data directory, or the directory `$MNEMA_HOME` names. The [backup command](reference/cli/backup.md) writes
+`backup.json`, and [what a backup keeps and what it loses](what-a-backup-keeps-and-what-it-loses.md) says what `before-restore/`
+holds. The session journal page says [what the project digest is](the-session-journal-and-compaction.md#the-session-journal).
 
 A read keeps what it built in `locks/projection.db` of each tree it read, so the next
 read takes only what was appended since instead of building it again. It is derived and

@@ -13,7 +13,7 @@
 
 import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { CodedError, withTailLock } from '@mnema/chain';
+import { CodedError, DEFAULT_WAIT_MS, TailBusyError, withTailLock } from '@mnema/chain';
 import { gitPlaceOf, isWithin } from '../git-place.js';
 import { realOfMaybeMissing } from '../private-tree.js';
 import type { ResolvedTrees } from '../resolve.js';
@@ -121,10 +121,26 @@ function writeWhole(path: string, whole: Whole): void {
 /**
  * Reads, changes and writes the file under a lock beside it, so two setups at once (a project's and
  * the global tree's, or two projects') both keep their assignment: the second reads what the first wrote.
+ *
+ * The lock is the record's tail lock, borrowed, and so is its refusal: left to itself, a setup
+ * that waited on another said that "this machine's tail is being written" and told the person to
+ * look for a second session, about a file that is neither. So the refusal is said here in this
+ * file's own words, as the clone cache of a git destination says its own (`withCacheLock`),
+ * keeping the way out the lock's sentence gives: a live holder is never overruled, so a lock left
+ * by a process that died is cleared by hand, and the sentence names the file to delete.
  */
 function changed<T>(path: string, act: () => T): T {
   mkdirSync(dirname(path), { recursive: true });
-  return withTailLock(`${path}.lock`, act);
+  try {
+    return withTailLock(`${path}.lock`, act);
+  } catch (error) {
+    if (!(error instanceof TailBusyError)) throw error;
+    const holder = error.heldBy === undefined ? 'another process' : `process ${error.heldBy}`;
+    const seconds = DEFAULT_WAIT_MS / 1000;
+    throw new BackupConfigError(
+      `${path} is being changed by another \`mnema backup setup\` (${holder} holds ${error.tailLock}), and it did not finish in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}: run the command again when that one has finished. If no mnema is running, delete ${error.tailLock} and run it again.`,
+    );
+  }
 }
 
 /** Assigns `destination` to `record`, keeping every other assignment, and says what it replaced. */

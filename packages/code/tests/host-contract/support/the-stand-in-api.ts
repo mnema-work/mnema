@@ -125,7 +125,7 @@ function aClosingTurn(text: string, inputTokens = ONE_TOKEN): string {
 
 /** The names of the tools a request offers. */
 export function toolsOffered(body: Readonly<Record<string, unknown>>): string[] {
-  const tools = body['tools'];
+  const tools = body.tools;
   if (!Array.isArray(tools)) return [];
   return tools.flatMap((tool: unknown) =>
     typeof tool === 'object' &&
@@ -138,7 +138,7 @@ export function toolsOffered(body: Readonly<Record<string, unknown>>): string[] 
 
 /** Whether a request already carries the result of a call. */
 export function carriesAResult(body: Readonly<Record<string, unknown>>): boolean {
-  return JSON.stringify(body['messages'] ?? []).includes('"tool_result"');
+  return JSON.stringify(body.messages ?? []).includes('"tool_result"');
 }
 
 /**
@@ -287,7 +287,7 @@ export function aScriptOfCalls(
   let made = 0;
   let lastId = '';
   return (body) => {
-    const sent = JSON.stringify(body['messages'] ?? []);
+    const sent = JSON.stringify(body.messages ?? []);
     if (script.isTheSummaryRequest?.(body) === true) {
       return { text: script.summary ?? 'Nothing is known about the work.' };
     }

@@ -54,12 +54,12 @@ describe('where a rule arrives in Qwen Code', () => {
           })),
           fillsTheWindowAfter: 3,
           isTheSummaryRequest: (body) =>
-            JSON.stringify(body['messages'] ?? []).includes(ASKS_FOR_THE_SUMMARY),
+            JSON.stringify(body.messages ?? []).includes(ASKS_FOR_THE_SUMMARY),
           summary: `<analysis>none</analysis><state_snapshot>${THE_SUMMARY}</state_snapshot>`,
         }),
     });
     const asked = long.requests.findIndex((request) =>
-      JSON.stringify(request.body['messages'] ?? []).includes(ASKS_FOR_THE_SUMMARY),
+      JSON.stringify(request.body.messages ?? []).includes(ASKS_FOR_THE_SUMMARY),
     );
     // The instrument: the host did compact, and the request after the summary is the compacted one.
     expect(asked, 'the host never asked for a summary').toBeGreaterThan(1);
@@ -67,9 +67,9 @@ describe('where a rule arrives in Qwen Code', () => {
     const after = long.requests[asked + 1];
     expect(before, 'a request before the summary').toBeDefined();
     expect(after, 'a request after the summary').toBeDefined();
-    expect(JSON.stringify(before?.body['messages'])).toContain('Command: echo 2');
-    expect(JSON.stringify(after?.body['messages'])).toContain(THE_SUMMARY);
-    expect(JSON.stringify(after?.body['messages'])).not.toContain('Command: echo 1');
+    expect(JSON.stringify(before?.body.messages)).toContain('Command: echo 2');
+    expect(JSON.stringify(after?.body.messages)).toContain(THE_SUMMARY);
+    expect(JSON.stringify(after?.body.messages)).not.toContain('Command: echo 1');
 
     const arrived: Partial<Record<'start' | 'late' | 'compaction' | 'edit', boolean>> = {
       start: theSentinelIsIn(long.requests[0]?.body),

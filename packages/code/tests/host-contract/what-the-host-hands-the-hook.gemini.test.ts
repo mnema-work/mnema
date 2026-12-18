@@ -30,8 +30,8 @@ describe('what Gemini CLI hands the hook it runs before a write', () => {
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'before-a-write');
 
-    expect(payload['hook_event_name']).toBe('BeforeTool');
-    expect(payload['tool_name']).toBe('write_file');
+    expect(payload.hook_event_name).toBe('BeforeTool');
+    expect(payload.tool_name).toBe('write_file');
     expect(theShapeOf(payload)).toEqual({ fields: FIELDS, input: ['content', 'file_path'] });
   }, 180_000);
 
@@ -42,7 +42,7 @@ describe('what Gemini CLI hands the hook it runs before a write', () => {
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'before-a-write');
 
-    expect(payload['tool_name']).toBe('replace');
+    expect(payload.tool_name).toBe('replace');
     expect(theShapeOf(payload)).toEqual({
       fields: FIELDS,
       input: ['file_path', 'instruction', 'new_string', 'old_string'],

@@ -75,14 +75,7 @@ import { WORKFLOWS, type Workflow } from './workflow.js';
  *   does not know.
  */
 export type FieldRule =
-  | 'string'
-  | 'string?'
-  | 'string|null'
-  | 'boolean'
-  | 'count'
-  | 'fields?'
-  | 'string[]?'
-  | 'hashes?';
+  'string' | 'string?' | 'string|null' | 'boolean' | 'count' | 'fields?' | 'string[]?' | 'hashes?';
 
 /**
  * The vocabulary an ENVELOPE field rule is spelled in: the payload vocabulary

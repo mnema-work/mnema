@@ -531,6 +531,10 @@ export function addressRelativeToRoot(address: string, root: string): string {
  * one: `existsSync` is asked whether an address names something, and through a live
  * link it does.
  *
+ * In each directory the entries are taken in name order (UTF-16 code units, the same on
+ * every file system), the files first and then the subdirectories, so a file near the
+ * root is counted before a large directory can use up the ceiling.
+ *
  * A directory it cannot read is skipped rather than thrown out of: a verb that recorded
  * the link successfully must not fail afterwards over a permission on a directory
  * nobody asked about, and the entry lands in `skipped` so the base still says so.
@@ -552,28 +556,30 @@ export function walkProject(
       skipped.push(prefix === '' ? '.' : prefix);
       return;
     }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
-      // The ONE ceiling check, and it is here rather than also on entry because this
-      // is the only place a directory is ever descended into: past the ceiling the
-      // loop returns before deciding, so no deeper `readdirSync` happens. An entry
-      // check was written first, with a comment claiming that without it "every
+      // The ceiling checks stay in both loops rather than also on entry: past the
+      // ceiling each loop returns before deciding, so no deeper `readdirSync`
+      // happens. An entry check was written first, with a comment claiming that without it "every
       // sibling above would still be opened and read"; a mutation that deleted it lit
       // NOTHING, which is what proved the claim false and the line dead. What the
       // ceiling actually bounds (directories OPENED, not just files counted) is
       // `the-walk-stops-at-its-ceiling.test.ts`.
       if (counted >= ceiling) return;
-      const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
-      if (entry.isDirectory()) {
-        if ((NOT_HAND_WRITTEN as readonly string[]).includes(entry.name)) {
-          skipped.push(entry.name);
-          continue;
-        }
-        descend(join(dir, entry.name), relative);
-        continue;
-      }
       if (!entry.isFile()) continue;
+      const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
       counted += 1;
       visit(relative);
+    }
+    for (const entry of entries) {
+      if (counted >= ceiling) return;
+      if (!entry.isDirectory()) continue;
+      if ((NOT_HAND_WRITTEN as readonly string[]).includes(entry.name)) {
+        skipped.push(entry.name);
+        continue;
+      }
+      const relative = prefix === '' ? entry.name : `${prefix}/${entry.name}`;
+      descend(join(dir, entry.name), relative);
     }
   };
   descend(root, '');

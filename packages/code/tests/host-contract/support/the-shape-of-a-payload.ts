@@ -26,7 +26,7 @@ export function theOnlyPayloadOf(kept: readonly ThePayloadKept[], verb: string):
 
 /** What the payload is made of, by field name. */
 export function theShapeOf(payload: Readonly<Record<string, unknown>>): TheShape {
-  const input = payload['tool_input'];
+  const input = payload.tool_input;
   return {
     fields: Object.keys(payload).sort(),
     input:

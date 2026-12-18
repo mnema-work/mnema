@@ -132,8 +132,13 @@ the ones a first change usually meets:
 - **A red count in these guards is fixed by the command it names.** Where a guard keeps a count per file
   (the import clauses above, the commands each page hands over), a count that moved fails with the line
   and the number to write, and `pnpm vitest run <the guard's file> -u` rewrites those numbers in place.
-  It does not list a new file or drop a gone one: that stays a line someone writes on purpose. When you
-  cannot run it, say so on the pull request and a maintainer does it on your branch.
+  It does not list a new file or drop a gone one: that stays a line someone writes on purpose. `-u` goes
+  after the path: Vitest reads the word after `-u` as the type of update, so
+  `pnpm vitest run -u <the guard's file>` loses the filter and rewrites every test file of the repository
+  (`--update=true` is the spelling that is safe before it).
+  `pnpm exec vitest list --filesOnly <the same arguments>` prints the files a command would run and
+  changes nothing. When you cannot run it, say so on the pull request and a maintainer does it on your
+  branch.
 - **Pages are checked against the binary.** A `mnema` command in a shell block, or in an
   inline code span, of a tracked Markdown page is parsed by the real command tree, and a verb
   or a flag the binary does not have is a red

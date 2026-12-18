@@ -121,19 +121,14 @@ export interface UnknownRecordErr {
  * marker or names nothing, or a reference it is looked up by is a marker.
  */
 export type AppendRefusal =
-  | UnreadableEventErr
-  | NotAReasonErr
-  | NotATitleErr
-  | NotAReferenceErr
-  | UnknownRecordErr;
+  UnreadableEventErr | NotAReasonErr | NotATitleErr | NotAReferenceErr | UnknownRecordErr;
 
 /** One event appended, or the refusal it earned before anything was sealed. */
 export type AppendedEvent = { readonly ok: true; readonly entry: Entry } | AppendRefusal;
 
 /** Several events appended atomically, or the refusal that stopped all of them. */
 export type AppendedEvents =
-  | { readonly ok: true; readonly entries: readonly Entry[] }
-  | AppendRefusal;
+  { readonly ok: true; readonly entries: readonly Entry[] } | AppendRefusal;
 
 /**
  * What a fact is stamped with, handed to the function that builds it ({@link appendFact}).
@@ -149,8 +144,7 @@ export interface FactStamp {
 
 /** A fact appended on its way into the tree, with the anchor it was founded under. */
 export type AppendedFact =
-  | { readonly ok: true; readonly entry: Entry; readonly anchor: string }
-  | AppendRefusal;
+  { readonly ok: true; readonly entry: Entry; readonly anchor: string } | AppendRefusal;
 
 /** Several facts appended as one atom, with the anchor they were founded under. */
 export type AppendedFacts =
