@@ -20,6 +20,7 @@ import {
   decisionTransitioned,
   handoffRecorded,
   knowledgeLinked,
+  linkRetracted,
   memoryCaptured,
   observationRecorded,
   runEnded,
@@ -688,6 +689,16 @@ export function link(b: Bench, subject: string, target: string, rel = 'relates-t
     knowledgeLinked(
       { at: b.now(), who: b.who, signerFp: b.writer.signerFingerprint, subject },
       { target, rel },
+    ),
+  );
+}
+
+/** Appends a `link.retracted`: the bench's identity takes back its link from `subject` to `target`. */
+export function unlink(b: Bench, subject: string, target: string, rel = 'relates-to'): void {
+  b.writer.append(
+    linkRetracted(
+      { at: b.now(), who: b.who, signerFp: b.writer.signerFingerprint, subject },
+      { target, rel, reason: 'it no longer holds' },
     ),
   );
 }
