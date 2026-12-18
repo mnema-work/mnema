@@ -419,6 +419,10 @@ export const NAMES_THAT_NEED_MORE: Readonly<
     times: 1,
     why: 'the verb named in prose, as the one that now accepts a git remote; the reference page hands the whole line over',
   },
+  'packages/core/src/topology/backup/config.ts: mnema backup setup': {
+    times: 1,
+    why: 'the verb named in the refusal of a setup that waited on another, as what holds backup.json; it tells a person what is running, not a line to type',
+  },
   'packages/code/src/wiring/backup.ts: mnema backup setup': {
     times: 1,
     why: 'the verb named in the note the hook prints, as what gives the project a destination; the page of the verb hands the whole line over',
@@ -1013,6 +1017,7 @@ export const HANDED_OVER: Readonly<
   'packages/core/src/checks/operations.ts': { line: 4 },
   'packages/core/src/adr/madr.ts': { line: 1, name: 1 },
   'packages/core/src/identity/handshake.ts': { line: 1 },
+  'packages/core/src/topology/backup/config.ts': { name: 1 },
   'packages/core/src/identity/membership.ts': { line: 8, name: 2 },
   'packages/core/src/identity/restore.ts': { line: 3 },
   'packages/core/src/identity/roster.ts': { line: 6 },
