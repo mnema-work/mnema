@@ -159,6 +159,7 @@ describe('a red guard is explained', () => {
       mkdirSync(join(root, '.github/the-fast-guards'), { recursive: true });
       for (const file of [
         '.github/check-contribution/run.mjs',
+        '.github/check-contribution/the-tools-match-the-lock.mjs',
         '.github/what-a-guard-checks/header.mjs',
         '.github/the-fast-guards/marked.mjs',
       ]) {
