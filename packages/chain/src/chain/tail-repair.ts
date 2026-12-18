@@ -14,8 +14,9 @@
  * both sides is somebody's damage that was committed, and nothing is written.
  *
  * THE WHOLE TAIL IS JUDGED BEFORE THE FIRST BYTE: every damaged line is matched, or the tail is
- * left exactly as it was. The write is then one file at a time, each atomic (a temporary beside it,
- * synced, renamed), after a copy of the original segment is kept in the place of the notes
+ * left exactly as it was. The write is then one file at a time, each atomic (a temporary staged in
+ * the place of the notes, or beside the file where that place is on another file system, synced,
+ * renamed), after a copy of the original segment is kept in the place of the notes
  * (`locks/`, never the record), and under the tail's own lock, so a write in progress is waited out
  * or refused and never interleaved with.
  *
