@@ -1241,6 +1241,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/an-altered-entry-leads-the-hooks-and-stops-the-edit-gate.test.ts': 9,
   'packages/code/tests/an-answer-says-the-path-of-a-project.test.ts': 11,
   'packages/code/tests/an-inherited-rule-reaches-the-edit.test.ts': 19,
+  'packages/code/tests/an-input-that-breaks-a-schema-is-refused-and-writes-nothing.test.ts': 12,
   'packages/code/tests/an-issue-from-a-form-is-labelled.test.ts': 5,
   'packages/code/tests/an-mcp-agent-is-told-of-a-new-tail.test.ts': 12,
   'packages/code/tests/an-older-record-page-is-rewritten.test.ts': 7,
