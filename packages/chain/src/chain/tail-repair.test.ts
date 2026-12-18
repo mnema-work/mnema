@@ -18,8 +18,8 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryCaptured } from '../events/build.js';
 import { canonicalStringify } from '../events/canonical.js';
 import { catalogUpcasters } from '../events/registry.js';
@@ -32,6 +32,29 @@ import { TailBusyError } from './tail-lock.js';
 import { repairTail, type TailRepairInput } from './tail-repair.js';
 import { ensureTree } from './tree.js';
 import { verifyChain } from './verify.js';
+
+/**
+ * Every rename asked of `node:fs`, in order, and whether the citation index named by `index` was
+ * still there when the first one ran. Every call goes through to the real function.
+ */
+const renamed = vi.hoisted(() => ({
+  moves: [] as { from: string; to: string }[],
+  index: undefined as string | undefined,
+  indexAtFirstRename: undefined as boolean | undefined,
+}));
+vi.mock('node:fs', async (importActual) => {
+  const actual = await importActual<typeof import('node:fs')>();
+  return {
+    ...actual,
+    renameSync: (...args: Parameters<typeof actual.renameSync>): void => {
+      if (renamed.moves.length === 0 && renamed.index !== undefined) {
+        renamed.indexAtFirstRename = actual.existsSync(renamed.index);
+      }
+      renamed.moves.push({ from: String(args[0]), to: String(args[1]) });
+      actual.renameSync(...args);
+    },
+  };
+});
 
 let sandbox: string;
 let root: string;
@@ -268,7 +291,7 @@ describe('repairTail', () => {
     },
   );
 
-  it('puts the staging in the place of the notes, sweeps what a dead process left, and drops the index first', () => {
+  it('sweeps the temporaries a dead process left, in the place of the notes and beside the segment', () => {
     damage(1);
     const dead = join(root, 'locks', `${tail}.000001.jsonl.repair.2147483646`);
     const besideDead = join(root, 'tails', tail, '.000001.jsonl.repair.2147483646');
@@ -280,6 +303,45 @@ describe('repairTail', () => {
     expect(readdirSync(join(root, 'tails', tail)).some((name) => name.includes('.repair.'))).toBe(
       false,
     );
+  });
+
+  describe('with the notes in a place of their own, as a repository keeps them', () => {
+    /** The place of the notes: in a repository, the git common directory, not the record's folder. */
+    let notes: string;
+
+    beforeEach(() => {
+      notes = join(sandbox, 'common', 'mnema');
+      mkdirSync(join(notes, 'locks'), { recursive: true });
+      renamed.moves.length = 0;
+      renamed.index = citationIndexPath({ root: notes }, tail);
+      renamed.indexAtFirstRename = undefined;
+    });
+
+    afterEach(() => {
+      renamed.index = undefined;
+    });
+
+    it('stages the repaired bytes in the place of the notes, never in the folder of the tail', () => {
+      damage(1);
+      const done = repair({ shared: { root: notes } });
+      expect(done.ok).toBe(true);
+      expect(readFileSync(segment).equals(committed)).toBe(true);
+      expect(renamed.moves.length).toBeGreaterThan(0);
+      for (const move of renamed.moves) {
+        expect(dirname(move.from)).toBe(join(notes, 'locks'));
+        expect(dirname(move.from)).not.toBe(join(root, 'tails', tail));
+      }
+    });
+
+    it('drops the citation index before the first rename', () => {
+      damage(1);
+      writeFileSync(citationIndexPath({ root: notes }, tail), 'stale');
+      const done = repair({ shared: { root: notes } });
+      expect(done.ok).toBe(true);
+      expect(renamed.moves.length).toBeGreaterThan(0);
+      expect(renamed.indexAtFirstRename).toBe(false);
+      expect(existsSync(citationIndexPath({ root: notes }, tail))).toBe(false);
+    });
   });
 });
 
