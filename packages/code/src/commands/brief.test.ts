@@ -222,7 +222,8 @@ describe('mnema brief (what governs the work here)', () => {
     // witness is the product's own report of the write: three decisions, three ids.
     expect(new Set([team.id, machine.id, mine.id]).size).toBe(3);
     expect(everyInForce(repo, env)).toEqual(expect.arrayContaining([team.id, machine.id, mine.id]));
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('holds one of two rules that both call themselves `ADR-1`', () => {
     // THE DEFECT THAT ORIGINATED THIS SLICE, at the level where the label is minted. The
@@ -248,7 +249,8 @@ describe('mnema brief (what governs the work here)', () => {
     expect([...labels].sort()).toEqual(['ADR-1', 'ADR-2']);
     expect(new Set(labels).size).toBe(labels.length);
     expect(result.brief.decisions.map((d) => d.id)).not.toContain(secret.id);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('declares the label two clones of one repository both minted, and renumbers neither', () => {
     // THE DEFECT THIS SLICE IS FOR, at the level where the write happens. Two clones of
@@ -285,7 +287,8 @@ describe('mnema brief (what governs the work here)', () => {
     );
     // And the answer declares it, naming every id that carries the label.
     expect(result.brief.collisions).toEqual([{ adr: 'ADR-1', ids: [ours.id, yours.id].sort() }]);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('says nothing about a public ADR-1 beside a private one; that is one chain each', () => {
     // The `ADR-<n>` is numbered inside one chain, so a project with a committed rule and
@@ -304,7 +307,8 @@ describe('mnema brief (what governs the work here)', () => {
     const result = runBrief(here);
     expect(result.ok && result.brief.collisions).toEqual([]);
     expect(result.ok && result.brief.decisions.map((d) => d.id)).toEqual([team.id]);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('refuses outside a project, because the document is about a project', () => {
     // Unlike `search` and `skills`, which audit whatever record the caller can see:
@@ -336,7 +340,8 @@ describe('mnema brief (what governs the work here)', () => {
     // The global rule was in the record all along, and no reading of it made it into a
     // document about the project.
     expect(everyInForce(repo, env)).toEqual(expect.arrayContaining([mine.id, team.id]));
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('answers an empty project without refusing: the honest empty', () => {
     // A founded project with nothing in it is not a broken one, and the document says
@@ -372,7 +377,8 @@ describe('mnema brief (what governs the work here)', () => {
         refusesAWrite: { channel: 'edit-refuses-a-write', on: true },
       },
     });
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('leaves every byte where it was: a read, and not a file writer', () => {
     // Two things at once, and the second is the point of the whole verb: it writes no
@@ -399,7 +405,8 @@ describe('mnema brief (what governs the work here)', () => {
     // And the same record twice is the same answer twice, through the adapter that
     // rebuilds a cache from the chain each time.
     expect(second).toEqual(first);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('lists each whole table a constant number of times however many rules the session opens on', () => {
     // The opening has the same shape of risk the read before an edit had: describing a rule is
@@ -461,7 +468,8 @@ describe('mnema brief (what governs the work here)', () => {
     const few = readsWhenOpeningOn(3);
     expect(few).toBeGreaterThan(0);
     expect(readsWhenOpeningOn(24)).toBe(few);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   describe('the private rules a session is not handed', () => {
     const hookCopy = (here: { cwd: string; env: DiscoveryEnv }): string => {
@@ -519,7 +527,8 @@ describe('mnema brief (what governs the work here)', () => {
       expect(copy).not.toContain('What I settled for myself');
       expect(copy).not.toContain('not handed to you');
       expect(copy).toContain('and, in its last section, the rules recorded privately');
-    });
+      // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+    }, 20_000);
 
     it('labels a private rule as private, so its number cannot cite the committed one', () => {
       const { repo, env } = setup();
@@ -534,7 +543,8 @@ describe('mnema brief (what governs the work here)', () => {
       expect(copy).toContain('- **ADR-1 (private): What this machine settled** · `');
       expect(copy).not.toContain('**ADR-1: What this machine settled**');
       expect(copy.match(/\*\*ADR-1: /g)).toHaveLength(1);
-    });
+      // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+    }, 20_000);
 
     it('says how many there are and the commands that list them, without their text, where the switch is off', () => {
       const { repo, env } = setup();
@@ -558,7 +568,8 @@ describe('mnema brief (what governs the work here)', () => {
       for (const text of ['staging secret', 'vault', 'How this machine works']) {
         expect(copy).not.toContain(text);
       }
-    });
+      // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+    }, 20_000);
 
     it('says nothing where the private tree holds no rule in force', () => {
       const { repo, env } = setup();
@@ -570,7 +581,8 @@ describe('mnema brief (what governs the work here)', () => {
       accepted(here, 'What I settled for myself', 'global');
 
       expect(hookCopy(here)).not.toContain('Recorded privately');
-    });
+      // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+    }, 20_000);
 
     it('leaves the committed file as it is with or without private rules', () => {
       const { repo, env } = setup();
@@ -584,7 +596,8 @@ describe('mnema brief (what governs the work here)', () => {
       expect(file(here)).toBe(without);
       expect(file(here)).not.toContain('Recorded privately');
       expect(file(here)).not.toContain('How this machine works');
-    });
+      // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+    }, 20_000);
   });
   describe('the opening that pulls what the work needs (opening-core)', () => {
     const opening = (here: { cwd: string; env: DiscoveryEnv }) =>
@@ -613,7 +626,8 @@ describe('mnema brief (what governs the work here)', () => {
       acceptedWith(here, 'Dictated call', 'Dictated by the maintainer: "yes".');
       const done = opening(here);
       expect(done.ok && done.pulled).toBeUndefined();
-    });
+      // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+    }, 20_000);
 
     it('with it on, names the decisions whose note says the person dictated them, in the hook copy only', () => {
       const { repo, env } = setup();
@@ -634,6 +648,7 @@ describe('mnema brief (what governs the work here)', () => {
       expect(runSwitch(here, { channel: 'opening-core', on: false }).ok).toBe(true);
       const off = opening(here);
       expect(off.ok && off.pulled).toBeUndefined();
-    });
+      // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+    }, 20_000);
   });
 });

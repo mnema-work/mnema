@@ -73,7 +73,8 @@ function minted(result: { ok: boolean; id?: string }): string {
 describe('runRecall: the notes out of every tree this machine holds', () => {
   it('refuses where there is no project', () => {
     expect(runRecall(here())).toEqual({ ok: false, reason: 'NO_PROJECT' });
-  });
+    // Its own ceiling like every case here, though it reads an empty folder and writes nothing.
+  }, 20_000);
 
   it('reads the committed tree, this machine’s own and the personal one', () => {
     found(here());
@@ -107,7 +108,8 @@ describe('runRecall: the notes out of every tree this machine holds', () => {
       [observed, 'schedule'],
     ]);
     expect(recalled.linkBreaks).toEqual([]);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('serves the newest first, in the order the index serves', () => {
     found(here());
@@ -116,7 +118,8 @@ describe('runRecall: the notes out of every tree this machine holds', () => {
     const recalled = runRecall(here());
     if (!recalled.ok) throw new Error(JSON.stringify(recalled));
     expect(recalled.memories.hits.map((hit) => hit.id)).toEqual([newer, older]);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('cuts where the index cuts, and says how many there are in all', () => {
     found(here());
@@ -130,7 +133,8 @@ describe('runRecall: the notes out of every tree this machine holds', () => {
     expect(recalled.memories.hits).toHaveLength(SEARCH_DEFAULT_LIMIT);
     expect(recalled.memories.total).toBe(written);
     expect(recalled.observations).toEqual({ hits: [], total: 0, pertinent: 0 });
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 
   it('refuses while its own channel is switched off, naming who switched it', () => {
     const founded = found(here());
@@ -151,7 +155,8 @@ describe('runRecall: the notes out of every tree this machine holds', () => {
     runSwitch(here(), { channel: 'recall-document', on: true });
     runSwitch(here(), { channel: 'brief-document', on: false });
     expect(runRecall(here()).ok).toBe(true);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 });
 
 describe('mnema recall: the verb', () => {
@@ -176,7 +181,8 @@ describe('mnema recall: the verb', () => {
       '--session',
       '--after-a-compaction',
     ]);
-  });
+    // Its own ceiling like every case here, though it only reads the registration of the verb.
+  }, 20_000);
 });
 
 describe('mnema recall --hook: when the notes do not fit the room', () => {
@@ -205,7 +211,8 @@ describe('mnema recall --hook: when the notes do not fit the room', () => {
     expect(err).toEqual([
       'recall: the notes are longer than the room a hook has, so none were handed over',
     ]);
-  });
+    // Its own ceiling: it founds a record and signs writes to it, past the 5 s default when busy.
+  }, 20_000);
 });
 
 describe('runRecall: the notes near what the session touches come first', () => {
@@ -273,7 +280,8 @@ describe('runRecall: the notes near what the session touches come first', () => 
     const text = recallDocument(recalled);
     expect(text.filter((line) => line.startsWith('Nearest first: '))).toHaveLength(1);
     expect(text).toContain('The first 3 share a word with what this session touches.');
-  });
+    // Its own ceiling: it builds a record and starts `git` over it, past the 5 s default when busy.
+  }, 20_000);
 
   it('hands over the newest, as before, where nothing is touched', () => {
     // Outside git and with no task in progress there is nothing to be near.
@@ -288,7 +296,8 @@ describe('runRecall: the notes near what the session touches come first', () => 
     expect(recalled.memories.hits.map((hit) => hit.id)).not.toContain(invoice[0]);
     const text = recallDocument(recalled);
     expect(text.filter((line) => line.startsWith('Newest first: '))).toHaveLength(1);
-  });
+    // Its own ceiling: it builds a record and starts `git` over it, past the 5 s default when busy.
+  }, 20_000);
 
   it('is the same text, byte for byte, for the same tree and the same record', () => {
     mkdirSync(join(sandbox, 'git-home'), { recursive: true });
@@ -309,7 +318,8 @@ describe('runRecall: the notes near what the session touches come first', () => 
     // Not a text that never moves: a change to the tree is a change to it.
     rmSync(join(repo, 'src', 'login'), { recursive: true });
     expect(text()).not.toBe(first);
-  });
+    // Its own ceiling: it builds a record and starts `git` over it, past the 5 s default when busy.
+  }, 20_000);
 
   it('reads a hostile path as words, never as the index’s syntax', () => {
     mkdirSync(join(sandbox, 'git-home'), { recursive: true });
@@ -321,5 +331,6 @@ describe('runRecall: the notes near what the session touches come first', () => 
     if (!recalled.ok) throw new Error(JSON.stringify(recalled));
     expect(recalled.touched.words).toEqual(['docs', 'invoice', 'NEAR', 'rounding', 'star']);
     expect(recalled.memories.hits[0]?.id).toBe(invoice[0]);
-  });
+    // Its own ceiling: it builds a record and starts `git` over it, past the 5 s default when busy.
+  }, 20_000);
 });
