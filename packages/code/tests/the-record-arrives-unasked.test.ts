@@ -1072,6 +1072,9 @@ describe('the record arrives unasked', () => {
           [
             '#!/bin/sh',
             'printf \'%s\\n\' "$*" >> "$MNEMA_CALLS"',
+            // The plant answers who it is by itself: the handler gives `--identify` two seconds,
+            // and starting the whole CLI for it goes past them on a loaded machine (#1496).
+            '[ "$1" = "--identify" ] && { echo "@mnema/code plant"; exit 0; }',
             'for arg in "$@"; do',
             `  if [ "$arg" = "--hook" ]; then printf '%s\\n' '${refusal(verb)}' >&2; exit 1; fi`,
             'done',
