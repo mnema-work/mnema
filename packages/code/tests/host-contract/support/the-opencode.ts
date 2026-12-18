@@ -4,10 +4,12 @@
  * `.opencode/plugins/`, and the server declared under `mcp` in the project's `opencode.json`.
  *
  * THE MODEL IS A STAND-IN, AND THE HOST NEEDS NO ACCOUNT FOR IT. OpenCode is pointed at it by the
- * configuration its documentation gives for a provider with another base URL (`provider.anthropic
- * .options.baseURL`, on loopback, with a made-up key). The stand-in is the one the Claude Code
- * cases use (`/v1/messages`), unchanged. The model's name decides which write tool the host offers
- * it: `write` and `edit`, or `apply_patch` for a name with `gpt-` in it (`tool/registry.ts`); the
+ * configuration its documentation gives for a provider of one's own (`provider.stand-in`, speaking
+ * through `@ai-sdk/anthropic`, its `options.baseURL` on loopback, with a made-up key). Not under
+ * `provider.anthropic`: from 1.19 the host keeps only the models of its own list under a provider it
+ * knows, and drops a name declared there that the list no longer has, so the session ends before
+ * the first request. The stand-in is the one the Claude Code cases use (`/v1/messages`), unchanged.
+ * The model's name decides which write tool the host offers it: `write` and `edit`, or `apply_patch` for a name with `gpt-` in it (`tool/registry.ts`); the
  * name is declared under the provider's `models`, and nothing is asked of any vendor for either.
  *
  * WHAT ISOLATES IT is what isolates the other runs: the namespace holds only loopback (and this
@@ -169,9 +171,10 @@ async function anOpencodeSession(
       {
         autoupdate: false,
         share: 'disabled',
-        model: `anthropic/${model}`,
+        model: `stand-in/${model}`,
         provider: {
-          anthropic: {
+          'stand-in': {
+            npm: '@ai-sdk/anthropic',
             options: { baseURL: `${standIn.url}/v1`, apiKey: KEY },
             models: {
               [model]: {
@@ -292,7 +295,8 @@ async function anOpencodeSession(
   const destinations = destinationsOrRefuse(strace);
   if (destinations.length === 0) {
     throw new Error(
-      'strace saw the host connect nowhere, so it read nothing: the instrument is blind',
+      'strace saw the host connect nowhere, so it read nothing: the instrument is blind, or the ' +
+        `host ended before its first request. It printed: ${text.slice(-1_000)}`,
     );
   }
   // The run measured the binary it was started for: OpenCode names its version in every request.
