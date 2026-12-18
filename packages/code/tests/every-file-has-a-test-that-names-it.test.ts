@@ -1336,7 +1336,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/host-contract/the-tool-definitions-the-host-sends.gemini.test.ts': 3,
   'packages/code/tests/host-contract/the-tool-definitions-the-host-sends.opencode.test.ts': 3,
   'packages/code/tests/host-contract/the-tool-definitions-the-host-sends.test.ts': 3,
-  'packages/code/tests/host-contract/what-the-host-hands-the-hook.codex.test.ts': 4,
+  'packages/code/tests/host-contract/what-the-host-hands-the-hook.codex.test.ts': 5,
   'packages/code/tests/host-contract/what-the-host-hands-the-hook.copilot.test.ts': 5,
   'packages/code/tests/host-contract/what-the-host-hands-the-hook.gemini.test.ts': 4,
   'packages/code/tests/host-contract/what-the-host-hands-the-hook.test.ts': 5,
