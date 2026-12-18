@@ -477,7 +477,7 @@ function dispatched(
   const file = journalFile(trees, session);
   if (file === undefined) return silent();
   const now = ctx.now ?? new Date();
-  const input = payload['tool_input'];
+  const input = payload.tool_input;
   const prompt = text(input, 'prompt') ?? '';
   const root = dirname(trees.projectPublic);
   const to = (text(input, 'subagent_type') ?? '').trim() || ANY_SUBAGENT;
@@ -628,10 +628,10 @@ export function runDispatched(
   if (payload === undefined) {
     return silent(['The hook input was not JSON, so nothing was mirrored.']);
   }
-  const event = payload['hook_event_name'];
+  const event = payload.hook_event_name;
   if (event !== AFTER_A_TOOL && event !== THE_END) return silent();
-  if (event === AFTER_A_TOOL && !DISPATCH_TOOLS.has(String(payload['tool_name']))) return silent();
-  const session = sessionIdOf(payload['session_id']);
+  if (event === AFTER_A_TOOL && !DISPATCH_TOOLS.has(String(payload.tool_name))) return silent();
+  const session = sessionIdOf(payload.session_id);
   if (session === undefined) return silent();
   try {
     const trees = resolveTrees(ctx.cwd, ctx.env);

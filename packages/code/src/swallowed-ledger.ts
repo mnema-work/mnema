@@ -174,8 +174,7 @@ export function noteSwallowed(
     const { file, rotated } = swallowedFiles(dataDir);
     mkdirSync(join(dataDir, SWALLOWED_DIR), { recursive: true, mode: 0o700 });
     if (
-      existsSync(file) &&
-      statSync(file).size + Buffer.byteLength(line) > SWALLOWED_CEILING_BYTES &&
+      sizeOf(file) + Buffer.byteLength(line) > SWALLOWED_CEILING_BYTES &&
       !rotateUnderLock(file, rotated, Buffer.byteLength(line))
     ) {
       return;
@@ -185,6 +184,14 @@ export function noteSwallowed(
     // The one failure with no line behind it: a ledger that cannot be kept must not change what the
     // catch that called it was about to do.
   }
+}
+
+/**
+ * The file's size, 0 where it is not there. One call and not `existsSync` then `statSync`: another
+ * process may rename the file over the older half between the two, and the throw would drop the line.
+ */
+function sizeOf(file: string): number {
+  return statSync(file, { throwIfNoEntry: false })?.size ?? 0;
 }
 
 /** Waits `ms` without spinning. */
@@ -219,7 +226,7 @@ function rotateUnderLock(file: string, rotated: string, incoming: number): boole
   }
   try {
     // Another process may have rotated while this one waited: only a file still over the ceiling moves.
-    if (existsSync(file) && statSync(file).size + incoming > SWALLOWED_CEILING_BYTES) {
+    if (sizeOf(file) + incoming > SWALLOWED_CEILING_BYTES) {
       renameSync(file, rotated);
     }
     return true;

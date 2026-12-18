@@ -91,9 +91,9 @@ export function runSettled(
   } catch {
     return SILENT;
   }
-  const event = payload['hook_event_name'];
+  const event = payload.hook_event_name;
   if (typeof event !== 'string' || !AFTER_A_TOOL.has(event)) return SILENT;
-  const tool = payload['tool_name'];
+  const tool = payload.tool_name;
   if (typeof tool !== 'string' || !QUESTION_TOOLS.has(tool)) return SILENT;
 
   const trees = resolveTrees(ctx.cwd, ctx.env);

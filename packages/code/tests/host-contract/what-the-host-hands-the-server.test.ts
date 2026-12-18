@@ -59,11 +59,11 @@ describe('what Claude Code hands the server it starts', () => {
       });
       const handed = theServerWasHanded(session.project);
 
-      expect(handed.declared['MNEMA_HOME']).toBe(home);
+      expect(handed.declared.MNEMA_HOME).toBe(home);
       // The manifest hands the empty `agent_key` option on under a name of its own, so the key
       // the person set is the one the server has. A filled option winning over it is held by
       // the launcher's own test, because a contract cannot fill a plugin option without an account.
-      expect(handed.declared['MNEMA_AGENT_KEY']).toBe('sentinel-agent-key');
+      expect(handed.declared.MNEMA_AGENT_KEY).toBe('sentinel-agent-key');
     }, 120_000);
   });
 

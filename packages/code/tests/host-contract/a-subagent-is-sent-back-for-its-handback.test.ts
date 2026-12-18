@@ -33,7 +33,7 @@ const IN_THE_FORMAT =
 /** The hook reports of the subagent's stop, in the order the host made them. */
 function theStops(session: TheSession): TheStreamEvent[] {
   return session.stream.filter(
-    (event) => event['subtype'] === 'hook_response' && event['hook_event'] === 'SubagentStop',
+    (event) => event.subtype === 'hook_response' && event.hook_event === 'SubagentStop',
   );
 }
 
@@ -55,8 +55,8 @@ describe('a subagent is sent back for its hand-back', () => {
       closing: 'Analysis complete. Found 3 potential issues.',
     });
     const stops = theStops(session);
-    expect(stops.map((event) => event['exit_code'])).toEqual([2, 0]);
-    expect(String(stops[0]?.['stderr'] ?? stops[0]?.['output'])).toContain('```mnema-handback');
+    expect(stops.map((event) => event.exit_code)).toEqual([2, 0]);
+    expect(String(stops[0]?.stderr ?? stops[0]?.output)).toContain('```mnema-handback');
     expect(theRequestsThatCarryTheReason(session).length).toBeGreaterThan(0);
   }, 120_000);
 
@@ -68,7 +68,7 @@ describe('a subagent is sent back for its hand-back', () => {
       closing: IN_THE_FORMAT,
     });
     const stops = theStops(session);
-    expect(stops.map((event) => event['exit_code'])).toEqual([0]);
+    expect(stops.map((event) => event.exit_code)).toEqual([0]);
     expect(theRequestsThatCarryTheReason(session)).toEqual([]);
   }, 120_000);
 });

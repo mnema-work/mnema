@@ -291,7 +291,7 @@ function filesWritten(
     const named = field === undefined ? undefined : asObject(call.input)?.[field];
     if (typeof named === 'string' && named !== '') {
       const input = asObject(call.input);
-      const written = input?.['content'] ?? input?.['new_string'];
+      const written = input?.content ?? input?.new_string;
       files.push({
         id: typeof call.id === 'string' ? call.id : undefined,
         file: named,
@@ -319,6 +319,7 @@ function isAPrompt(line: Record<string, unknown>): boolean {
   if (line.isMeta === true || line.isSidechain === true || line.isCompactSummary === true) {
     return false;
   }
+  // biome-ignore lint/complexity/useLiteralKeys: a transcript's `origin`, not a record's provenance; written as a dot access it reads as one to the guard in the-citation-that-arrives-opens.test.ts
   if (asObject(line['origin'])?.kind !== 'human') return false;
   const content = asObject(line.message)?.content;
   if (typeof content === 'string') return true;
@@ -445,7 +446,7 @@ function answersToTheQuestionTool(
   line: Record<string, unknown>,
 ): { text: string; question: string } | undefined {
   if (line.isMeta === true || line.isSidechain === true) return undefined;
-  const answers = asObject(asObject(line['toolUseResult'])?.answers);
+  const answers = asObject(asObject(line.toolUseResult)?.answers);
   if (answers === undefined) return undefined;
   const pairs = Object.entries(answers).filter(
     (pair): pair is [string, string] => typeof pair[1] === 'string' && pair[1].trim() !== '',

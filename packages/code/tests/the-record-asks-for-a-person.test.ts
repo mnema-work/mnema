@@ -126,7 +126,7 @@ function replyFor(session: Session, path: string): Record<string, unknown> {
 
 /** What the reply says about permission, as the host's schema reads it. */
 function decision(session: Session, path: string): { value?: string; reason?: string } {
-  const specific = replyFor(session, path)['hookSpecificOutput'] as
+  const specific = replyFor(session, path).hookSpecificOutput as
     | { hookEventName?: string; permissionDecision?: string; permissionDecisionReason?: string }
     | undefined;
   if (specific?.permissionDecision === undefined) return {};
@@ -249,7 +249,7 @@ describe('the reply asks for a person, and only when the record does', () => {
     const session = connect();
     // The informing relation reaches the file, that is the other channel, and it works.
     const reply = replyFor(session, 'src/billing/invoice.ts');
-    expect(Object.keys(reply['hookSpecificOutput'] as object).sort()).toEqual([
+    expect(Object.keys(reply.hookSpecificOutput as object).sort()).toEqual([
       'additionalContext',
       'hookEventName',
     ]);
@@ -325,7 +325,7 @@ describe('the reply cannot express any decision but asking', () => {
     // No `allow`, and `deny` only for what refuses a write: a rule's refusal
     // (`a-rule-that-refuses-a-write.test.ts`) and the hold a person switched on, which with it off,
     // as here, leaves the reply `ask` or nothing.
-    expect(Object.keys(reply['hookSpecificOutput'] as object).sort()).toEqual([
+    expect(Object.keys(reply.hookSpecificOutput as object).sort()).toEqual([
       'hookEventName',
       'permissionDecision',
       'permissionDecisionReason',
@@ -339,7 +339,7 @@ describe('the reply cannot express any decision but asking', () => {
     const gates = await ruleInForce('Nobody touches billing alone');
     await governing(informs, 'src/billing');
     await askingAt(gates, 'src/billing');
-    const specific = replyFor(connect(), 'src/billing/invoice.ts')['hookSpecificOutput'] as Record<
+    const specific = replyFor(connect(), 'src/billing/invoice.ts').hookSpecificOutput as Record<
       string,
       string
     >;
@@ -351,8 +351,8 @@ describe('the reply cannot express any decision but asking', () => {
     ]);
     // And each text cites its OWN rule under its own relation, so a reader can tell which
     // fact produced which half.
-    expect(specific['additionalContext']).toContain(`governs src/billing · ${informs}`);
-    expect(specific['permissionDecisionReason']).toContain(
+    expect(specific.additionalContext).toContain(`governs src/billing · ${informs}`);
+    expect(specific.permissionDecisionReason).toContain(
       `asks for a person at src/billing · ${gates}`,
     );
   });
@@ -464,7 +464,7 @@ describe('the asking is a FACT, and the service is one too', () => {
     expect(askings()).toHaveLength(1);
     // The INFORMING half still arrived beside it: a gate that could not record itself does not
     // take the rules down with it.
-    const specific = replyFor(session, tooLong)['hookSpecificOutput'] as Record<string, string>;
+    const specific = replyFor(session, tooLong).hookSpecificOutput as Record<string, string>;
     expect(Object.keys(specific).sort()).toEqual([
       'additionalContext',
       'hookEventName',

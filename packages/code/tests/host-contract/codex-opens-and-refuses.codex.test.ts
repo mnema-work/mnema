@@ -170,9 +170,9 @@ describe('codex opens with the record and refuses the write', () => {
     it(`${plugin}: Codex starts the server as \`mnema mcp\`, with nothing left unexpanded`, async () => {
       const session = await start({ plugin });
       const server = JSON.parse(session.server) as Record<string, unknown>;
-      const transport = (server['transport'] ?? server) as Record<string, unknown>;
-      expect(transport['command']).toBe('mnema');
-      expect(transport['args']).toEqual(['mcp']);
+      const transport = (server.transport ?? server) as Record<string, unknown>;
+      expect(transport.command).toBe('mnema');
+      expect(transport.args).toEqual(['mcp']);
       expect(session.server).not.toContain('${');
     }, 180_000);
   }

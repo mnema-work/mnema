@@ -34,8 +34,8 @@ describe("a server's instructions are cut at the 2,048 characters the host is as
     });
     const arrived = theInstructionsThatArrived(session, ['plugin:mnema:mnema', 'exact', 'over']);
 
-    expect(arrived['exact']).toBe(aTextOf(2048));
-    expect(arrived['over']).toBe(`${aTextOf(2048)}… [truncated]`);
+    expect(arrived.exact).toBe(aTextOf(2048));
+    expect(arrived.over).toBe(`${aTextOf(2048)}… [truncated]`);
     // The plugin's server is under the number, so what it wrote is what arrived.
     expect(arrived['plugin:mnema:mnema']).toBe(SERVER_INSTRUCTIONS.trimEnd());
     expect(SERVER_INSTRUCTIONS.length).toBeLessThanOrEqual(2048);

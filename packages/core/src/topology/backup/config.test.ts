@@ -1,7 +1,16 @@
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { withTailLock } from '@mnema/chain';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ResolvedTrees } from '../resolve.js';
 import {
@@ -89,6 +98,34 @@ describe('which folder keeps which project', () => {
     expect(destinationOf(held, 'record-a')).toBe('/p24');
     expect(destinationOf(held, 'record-b')).toBe('/p24');
   });
+
+  it('says that backup.json is busy, in its own words, when another setup holds it', () => {
+    mkdirSync(join(base, 'data'), { recursive: true });
+    for (const assign of [
+      () => assignDestination(path, 'record-a', '/one', NOW),
+      () => assignGlobalDestination(path, '/global', NOW),
+    ]) {
+      let refused: unknown;
+      withTailLock(`${path}.lock`, () => {
+        try {
+          assign();
+        } catch (error) {
+          refused = error;
+        }
+      });
+      expect(refused).toBeInstanceOf(BackupConfigError);
+      const said = (refused as Error).message;
+      expect(said).toContain('backup.json');
+      expect(said).toContain(`process ${process.pid}`);
+      expect(said).toContain(`delete ${path}.lock`);
+      expect(said).toMatch(/Nothing was changed\.$/);
+      // The record's lock lends its file and not its sentence: no tail, no session, no write.
+      const words = said.replaceAll(base, '<base>');
+      for (const word of ['tail', 'session', 'appended', 'write'])
+        expect(words.toLowerCase(), word).not.toContain(word);
+    }
+    expect(existsSync(path)).toBe(false);
+  }, 20_000);
 
   it('refuses a global entry it cannot read', () => {
     mkdirSync(join(base, 'data'));

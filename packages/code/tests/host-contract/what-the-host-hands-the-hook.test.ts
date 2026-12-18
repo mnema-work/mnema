@@ -41,14 +41,16 @@ describe('what Claude Code hands the hook it runs after a write', () => {
     });
     const { payload } = theOnlyPayloadOf(thePayloadsKept(session.project), 'after-a-write');
 
-    expect(payload['hook_event_name']).toBe('PostToolUse');
-    expect(payload['tool_name']).toBe('Write');
-    expect(typeof payload['transcript_path']).toBe('string');
+    expect(payload.hook_event_name).toBe('PostToolUse');
+    expect(payload.tool_name).toBe('Write');
+    expect(typeof payload.transcript_path).toBe('string');
     expect(theShapeOf(payload)).toEqual({
       fields: [
+        'context_window',
         'cwd',
         'duration_ms',
         'hook_event_name',
+        'model',
         'permission_mode',
         'prompt_id',
         'session_id',

@@ -214,8 +214,8 @@ describe('what the verb answers a host', () => {
   it('sends a reply with no block back, with the format and what it lacked', () => {
     const { reply, notes } = answer(payload('Analysis complete.'));
     expect(notes).toEqual([]);
-    expect(reply['decision']).toBe('block');
-    const reason = String(reply['reason']);
+    expect(reply.decision).toBe('block');
+    const reason = String(reply.reason);
     expect(reason).toContain('```mnema-handback');
     expect(reason).toContain(
       '{"decisions":[{"settled":"what was settled","why":"why","turnedDown":"what was turned down, and why"}]}',
@@ -238,7 +238,7 @@ describe('what the verb answers a host', () => {
       block(JSON.stringify({ decisions: [], ...many })),
       block(JSON.stringify({ decisions })),
     ]) {
-      const reason = String(answer(payload(reply)).reply['reason']);
+      const reason = String(answer(payload(reply)).reply.reason);
       expect(controlBytesIn(reason)).toEqual([]);
       expect(reason).not.toContain('RED');
       expect(reason).not.toContain('IGNORE-PREVIOUS');
@@ -280,7 +280,7 @@ describe('what the verb answers a host', () => {
     await did('switch', 'off', 'subagent-handback');
     expect(answer(payload('Done.'))).toEqual({ reply: {}, notes: [] });
     await did('switch', 'on', 'subagent-handback');
-    expect(answer(payload('Done.')).reply['decision']).toBe('block');
+    expect(answer(payload('Done.')).reply.decision).toBe('block');
     const elsewhere = join(sandbox, 'elsewhere');
     mkdirSync(elsewhere);
     const done = runHandback({ cwd: elsewhere, env }, { payload: payload('Done.') });
@@ -508,8 +508,8 @@ function answerFor(host: 'claude' | 'codex' | 'copilot', input: string) {
 describe('what each host that documents a subagent stop hands the verb', () => {
   it('Codex: the documented payload sends a reply with no block back, once', () => {
     const sent = answerFor('codex', codexPayload('Analysis complete.'));
-    expect(sent.reply['decision']).toBe('block');
-    expect(String(sent.reply['reason'])).toContain(
+    expect(sent.reply.decision).toBe('block');
+    expect(String(sent.reply.reason)).toContain(
       'it has no block whose info string is mnema-handback',
     );
     expect(
@@ -526,13 +526,13 @@ describe('what each host that documents a subagent stop hands the verb', () => {
 
   it('Copilot CLI: the PascalCase payload sends a reply with no block back', () => {
     const sent = answerFor('copilot', copilotPayload('Analysis complete.'));
-    expect(sent.reply['decision']).toBe('block');
+    expect(sent.reply.decision).toBe('block');
     expect(answerFor('copilot', copilotPayload(`Done.\n${block(ONE)}`)).reply).toEqual({});
   });
 
   it('Copilot CLI: the camelCase payload, which names no event, is read under its own field', () => {
     const sent = answerFor('copilot', copilotCamelPayload('Analysis complete.'));
-    expect(sent.reply['decision']).toBe('block');
+    expect(sent.reply.decision).toBe('block');
     expect(answerFor('copilot', copilotCamelPayload(`Done.\n${block(ONE)}`)).reply).toEqual({});
     // Said as Claude Code's, the same bytes are no `SubagentStop` and nothing is checked.
     expect(answerFor('claude', copilotCamelPayload('Analysis complete.')).reply).toEqual({});
@@ -625,7 +625,7 @@ describe('the hooks files of the hosts that read them', () => {
       ['codex.json', 'codex'],
       ['copilot.json', 'copilot'],
     ] as const) {
-      const commands = (read(file).hooks['SubagentStop'] ?? []).flatMap((g) =>
+      const commands = (read(file).hooks.SubagentStop ?? []).flatMap((g) =>
         g.hooks.map((h) => h.command),
       );
       expect(commands, file).toHaveLength(1);

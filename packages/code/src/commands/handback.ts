@@ -255,7 +255,7 @@ type Stop =
  */
 function readStop(host: HandbackHost, payload: Record<string, unknown>): Stop {
   const row: (typeof HANDBACKS)[HandbackHost] = HANDBACKS[host];
-  const named = payload['hook_event_name'];
+  const named = payload.hook_event_name;
   if (named === undefined && row.bare !== null && row.bare in payload) {
     return { stop: true, again: false, reply: payload[row.bare] };
   }

@@ -419,6 +419,10 @@ export const NAMES_THAT_NEED_MORE: Readonly<
     times: 1,
     why: 'the verb named in prose, as the one that now accepts a git remote; the reference page hands the whole line over',
   },
+  'packages/core/src/topology/backup/config.ts: mnema backup setup': {
+    times: 1,
+    why: 'the verb named in the refusal of a setup that waited on another, as what holds backup.json; it tells a person what is running, not a line to type',
+  },
   'packages/code/src/wiring/backup.ts: mnema backup setup': {
     times: 1,
     why: 'the verb named in the note the hook prints, as what gives the project a destination; the page of the verb hands the whole line over',
@@ -430,6 +434,10 @@ export const NAMES_THAT_NEED_MORE: Readonly<
   'CHANGELOG.md: mnema tail relink': {
     times: 3,
     why: 'the new verb named in prose, in its entry, in the sentence of the refusal that points at it, and in the fix that refuses a relink the record would not verify with; the reference hands the whole line over',
+  },
+  'docs/troubleshooting.md: mnema key restore': {
+    times: 1,
+    why: 'the verb named inside the refusal the page quotes word for word, which tells a person where to run it; the page of the verb hands the whole line over',
   },
   'docs/cli-reference.md: mnema tail relink': {
     times: 2,
@@ -881,6 +889,7 @@ export const HANDED_OVER: Readonly<
   'docs/the-ledger-of-caught-failures.md': { name: 6 },
   'docs/the-session-journal-and-compaction.md': { line: 6, name: 6 },
   'docs/the-text-the-record-hands-a-model.md': { line: 2, name: 3 },
+  'docs/troubleshooting.md': { line: 8, name: 21 },
   'docs/verify-without-installing.md': { line: 1, name: 1 },
   'docs/what-a-backup-keeps-and-what-it-loses.md': { line: 8, name: 13 },
   'docs/what-it-proves.md': { line: 17, name: 33 },
@@ -1008,6 +1017,7 @@ export const HANDED_OVER: Readonly<
   'packages/core/src/checks/operations.ts': { line: 4 },
   'packages/core/src/adr/madr.ts': { line: 1, name: 1 },
   'packages/core/src/identity/handshake.ts': { line: 1 },
+  'packages/core/src/topology/backup/config.ts': { name: 1 },
   'packages/core/src/identity/membership.ts': { line: 8, name: 2 },
   'packages/core/src/identity/restore.ts': { line: 3 },
   'packages/core/src/identity/roster.ts': { line: 6 },
@@ -1259,8 +1269,8 @@ describe('the reading FIRES', () => {
   });
 
   it('two adjacent holes of a template are one line, and a column gap after a hole still ends it', () => {
-    const hole = (name: string): string => '$' + '{' + name + '}';
-    const template = (body: string): string => 'const a = `' + body + '`;';
+    const hole = (name: string): string => `\${${name}}`;
+    const template = (body: string): string => `const a = \`${body}\`;`;
     expect(
       inSource(template(`mnema decision supersede ${hole('a')} ${hole('b')} --reason "<why>"`))
         .handed,

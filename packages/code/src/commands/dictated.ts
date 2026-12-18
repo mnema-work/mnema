@@ -89,9 +89,9 @@ export function runDictated(
   } catch {
     return SILENT;
   }
-  const event = payload['hook_event_name'];
+  const event = payload.hook_event_name;
   if (typeof event !== 'string' || !ON_A_MESSAGE.has(event)) return SILENT;
-  const prompt = payload['prompt'];
+  const prompt = payload.prompt;
   if (typeof prompt !== 'string' || prompt.trim() === '') return SILENT;
 
   const trees = resolveTrees(ctx.cwd, ctx.env);

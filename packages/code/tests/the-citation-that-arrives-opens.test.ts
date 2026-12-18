@@ -172,7 +172,7 @@ function pushed(path: string): { context?: string; ask?: string } {
   if (!result.ok) throw new Error('unreachable');
   // Through JSON and back, because the host reads the SERIALIZED form.
   const reply = JSON.parse(JSON.stringify(result.value)) as Record<string, unknown>;
-  const specific = reply['hookSpecificOutput'] as {
+  const specific = reply.hookSpecificOutput as {
     hookEventName?: string;
     additionalContext?: string;
     permissionDecisionReason?: string;

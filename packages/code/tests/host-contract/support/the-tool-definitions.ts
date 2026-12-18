@@ -43,12 +43,12 @@ export function theServersTools(
   prefix: string,
 ): TheServersTools {
   const mine = entries.filter(
-    (entry) => typeof entry['name'] === 'string' && entry['name'].startsWith(prefix),
+    (entry) => typeof entry.name === 'string' && entry.name.startsWith(prefix),
   );
   const each: Record<string, TheWeight> = {};
-  for (const entry of mine) each[String(entry['name'])] = weigh(JSON.stringify(entry));
+  for (const entry of mine) each[String(entry.name)] = weigh(JSON.stringify(entry));
   return {
-    names: mine.map((entry) => String(entry['name'])),
+    names: mine.map((entry) => String(entry.name)),
     each,
     // The sum of the entries, one by one: the host's list brackets and commas are not a tool's.
     all: Object.values(each).reduce<TheWeight>(
@@ -63,7 +63,7 @@ export function theFirstThatOffersTools<
   T extends { readonly body: Readonly<Record<string, unknown>> },
 >(
   requests: readonly T[],
-  listOf: (body: Readonly<Record<string, unknown>>) => unknown = (body) => body['tools'],
+  listOf: (body: Readonly<Record<string, unknown>>) => unknown = (body) => body.tools,
 ): T | undefined {
   return requests.find((request) => theEntriesOf(listOf(request.body)).length > 0);
 }
@@ -96,7 +96,7 @@ export function theNamesListedAsDeferred(
   body: Readonly<Record<string, unknown>>,
   prefix: string,
 ): readonly string[] {
-  const messages = Array.isArray(body['messages']) ? (body['messages'] as unknown[]) : [];
+  const messages = Array.isArray(body.messages) ? (body.messages as unknown[]) : [];
   const names: string[] = [];
   for (const message of messages) {
     const content = (message as { content?: unknown } | null)?.content;
@@ -114,11 +114,11 @@ export function theNamesListedAsDeferred(
 export function theToolResultsOf(
   body: Readonly<Record<string, unknown>>,
 ): readonly Record<string, unknown>[] {
-  const messages = Array.isArray(body['messages']) ? (body['messages'] as unknown[]) : [];
+  const messages = Array.isArray(body.messages) ? (body.messages as unknown[]) : [];
   return messages.flatMap((message) => {
     const content = (message as { content?: unknown } | null)?.content;
     return Array.isArray(content)
-      ? (content as Record<string, unknown>[]).filter((part) => part['type'] === 'tool_result')
+      ? (content as Record<string, unknown>[]).filter((part) => part.type === 'tool_result')
       : [];
   });
 }

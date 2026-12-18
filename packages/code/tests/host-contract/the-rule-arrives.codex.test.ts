@@ -54,12 +54,12 @@ describe('where a rule arrives in Codex', () => {
           patches: [1, 2, 3].map((n) => aPatchAdding(`f${n}.ts`)),
           fillsTheWindowAfter: 3,
           isTheSummaryRequest: (body) =>
-            JSON.stringify(body['input'] ?? []).includes(ASKS_FOR_THE_SUMMARY),
+            JSON.stringify(body.input ?? []).includes(ASKS_FOR_THE_SUMMARY),
           summary: THE_SUMMARY,
         }),
     });
     const asked = long.requests.findIndex((request) =>
-      JSON.stringify(request.body['input'] ?? []).includes(ASKS_FOR_THE_SUMMARY),
+      JSON.stringify(request.body.input ?? []).includes(ASKS_FOR_THE_SUMMARY),
     );
     // The instrument: the host did compact, and the request after the summary is the compacted one.
     expect(asked, 'the host never asked for a summary').toBeGreaterThan(1);
@@ -67,9 +67,9 @@ describe('where a rule arrives in Codex', () => {
     const after = long.requests[asked + 1];
     expect(before, 'a request before the summary').toBeDefined();
     expect(after, 'a request after the summary').toBeDefined();
-    expect(JSON.stringify(before?.body['input'])).toContain('call_stand_in_2');
-    expect(JSON.stringify(after?.body['input'])).toContain(THE_SUMMARY);
-    expect(JSON.stringify(after?.body['input'])).not.toContain('call_stand_in_1');
+    expect(JSON.stringify(before?.body.input)).toContain('call_stand_in_2');
+    expect(JSON.stringify(after?.body.input)).toContain(THE_SUMMARY);
+    expect(JSON.stringify(after?.body.input)).not.toContain('call_stand_in_1');
 
     const arrived: Partial<Record<'start' | 'late' | 'compaction' | 'edit', boolean>> = {
       start: theSentinelIsIn(long.requests[0]?.body),

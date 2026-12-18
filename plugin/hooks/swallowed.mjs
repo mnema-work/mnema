@@ -67,6 +67,14 @@ const whatIsKept = (error) => {
   };
 };
 
+/**
+ * The file's size, 0 where it is not there. One call and not `existsSync` then `statSync`: another
+ * process may rename the file over the older half between the two, and the throw would drop the line.
+ *
+ * @param {string} file
+ */
+const sizeOf = (file) => statSync(file, { throwIfNoEntry: false })?.size ?? 0;
+
 /** @param {number} ms */
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
@@ -95,7 +103,7 @@ const rotateUnderLock = (file, rotated, incoming) => {
     }
   }
   try {
-    if (existsSync(file) && statSync(file).size + incoming > SWALLOWED_CEILING_BYTES) {
+    if (sizeOf(file) + incoming > SWALLOWED_CEILING_BYTES) {
       renameSync(file, rotated);
     }
     return true;
@@ -135,8 +143,7 @@ export function noteSwallowed(where, error, options = {}) {
     const file = join(dir, SWALLOWED_FILE);
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     if (
-      existsSync(file) &&
-      statSync(file).size + Buffer.byteLength(line) > SWALLOWED_CEILING_BYTES &&
+      sizeOf(file) + Buffer.byteLength(line) > SWALLOWED_CEILING_BYTES &&
       !rotateUnderLock(file, join(dir, SWALLOWED_ROTATED), Buffer.byteLength(line))
     ) {
       return;

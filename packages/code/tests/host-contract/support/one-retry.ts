@@ -29,6 +29,6 @@ export async function openWithOneRetry<S>(
 /** Writes a line to the job's summary when there is one, and to the log always. */
 export function sayInTheJobSummary(line: string): void {
   console.warn(line);
-  const file = process.env['GITHUB_STEP_SUMMARY'];
+  const file = process.env.GITHUB_STEP_SUMMARY;
   if (file !== undefined && file !== '') appendFileSync(file, `${line}\n`);
 }
