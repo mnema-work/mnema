@@ -1511,6 +1511,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-gate-is-decided-once.test.ts': 6,
   'packages/code/tests/the-gate-reads-windows-paths-and-starts-the-windows-shim.test.ts': 4,
   'packages/code/tests/the-gate-throws-on-what-is-not-an-unreadable-line.test.ts': 11,
+  'packages/code/tests/the-gitlab-template-says-what-it-runs.test.ts': 3,
   'packages/code/tests/the-guard-names-what-it-saw.test.ts': 5,
   'packages/code/tests/the-help-is-grouped-by-the-flow.test.ts': 2,
   'packages/code/tests/the-home-is-not-a-project.test.ts': 15,
