@@ -1514,6 +1514,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-logs-of-the-data-dir-do-not-write-through-a-link.test.ts': 7,
   'packages/code/tests/the-margins-are-the-same-width.test.ts': 9,
   'packages/code/tests/the-merge-driver-of-a-single-executable.test.ts': 3,
+  'packages/code/tests/the-messages-the-troubleshooting-page-quotes-exist.test.ts': 5,
   'packages/code/tests/the-moves-say-what-they-said.test.ts': 18,
   'packages/code/tests/the-name-and-the-hints.test.ts': 17,
   'packages/code/tests/the-name-in-full-blocks.test.ts': 10,
