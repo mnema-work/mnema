@@ -178,6 +178,11 @@ const PROBES: readonly Probe[] = [
     says: `No task ${NAME} here.`,
   },
   {
+    key: 'wiring/task.ts task #2',
+    argv: ['task', 'move', 'complete', NAME, '--note', 'the work is done', '--through'],
+    says: `No task ${NAME} here.`,
+  },
+  {
     key: 'wiring/tail.ts tail #1',
     argv: ['tail', 'prune', NAME, '--reason', 'a reason for the cut'],
     says: `No tail ${NAME} holds events in any tree here.`,
@@ -300,7 +305,7 @@ describe('the sites are the source’s, not this file’s', () => {
     // would be counted and not keyed, and the reconciliation would pass while the site
     // it belongs to went unprobed.
     expect(FOUND.files).toBeGreaterThan(40);
-    expect(FOUND.sites.length).toBe(13);
+    expect(FOUND.sites.length).toBe(14);
     expect(FOUND.calls).toBe(FOUND.sites.length);
   });
 });

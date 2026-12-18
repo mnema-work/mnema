@@ -2477,6 +2477,8 @@ $ mnema task move --help
 |   --reason <text>    why (required by block, cancel, reopen)
 |   --note <text>      what was done (required by approve, complete)
 |   --feedback <text>  what must change (required by request_changes)
+|   --through          with complete only: from DRAFT or READY, write the moves
+|                      that reach IN_PROGRESS first, then complete
 |   -h, --help         display help for command
 |
 | Also accepted here (declared on the parent group):

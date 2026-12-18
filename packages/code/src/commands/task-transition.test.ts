@@ -7,7 +7,7 @@ import { openTreeForWriting } from '@mnema/core/write';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { type InitContext, type InitResult, runInit } from './init.js';
 import { runTask } from './task.js';
-import { runTaskTransition } from './task-transition.js';
+import { runTaskCompleteThrough, runTaskTransition } from './task-transition.js';
 
 /** Founds the project; a refusal here is a broken setup, not a case. */
 function found(ctx: InitContext): InitResult {
@@ -271,5 +271,108 @@ describe('mnema task move --which: the agent that executed the move', () => {
     expect(agentsOf(root, created.id)).toEqual([undefined]);
     // ...and the task did not move.
     expect(stateOf(repo, env, created.id)).toBe('DRAFT');
+  });
+});
+
+/** The moves the public tree holds for the task, in order: what `--through` wrote and nothing else. */
+function movesOf(repo: string, env: DiscoveryEnv, id: string): string[] {
+  const root = resolveTrees(repo, env).projectPublic as string;
+  return orderedEvents({ root }, catalogUpcasters())
+    .filter((event) => event.kind === 'task.transitioned' && event.subject === id)
+    .map((event) => (event.payload as { action: string }).action);
+}
+
+/** How many events the public tree holds: a refusal before the first write leaves it as it was. */
+function eventsIn(repo: string, env: DiscoveryEnv): number {
+  const root = resolveTrees(repo, env).projectPublic as string;
+  return orderedEvents({ root }, catalogUpcasters()).length;
+}
+
+describe('mnema task move complete --through: closing a task through the moves the table has', () => {
+  const note = { note: 'the work was finished before anyone moved it' };
+
+  it('closes a task from DRAFT with submit, start and complete, and the record verifies', () => {
+    const { repo, env, id } = projectWithTask();
+    const closed = runTaskCompleteThrough({ cwd: repo, env }, { id, proof: note });
+    expect(closed).toMatchObject({
+      ok: true,
+      moves: [
+        { action: 'submit', to: 'READY' },
+        { action: 'start', to: 'IN_PROGRESS' },
+        { action: 'complete', to: 'DONE' },
+      ],
+    });
+    expect(stateOf(repo, env, id)).toBe('DONE');
+    expect(movesOf(repo, env, id)).toEqual(['create', 'submit', 'start', 'complete']);
+    const verdict = verify(resolveTrees(repo, env).projectPublic as string);
+    expect(verdict.ok).toBe(true);
+    expect(verdict.fullySigned).toBe(true);
+  });
+
+  it('closes a task from READY with start and complete', () => {
+    const { repo, env, id } = projectWithTask();
+    runTaskTransition({ cwd: repo, env }, { id, action: 'submit' });
+    const closed = runTaskCompleteThrough({ cwd: repo, env }, { id, proof: note });
+    expect(closed).toMatchObject({
+      ok: true,
+      moves: [{ action: 'start' }, { action: 'complete' }],
+    });
+    expect(movesOf(repo, env, id)).toEqual(['create', 'submit', 'start', 'complete']);
+  });
+
+  it('is a plain complete from IN_PROGRESS', () => {
+    const { repo, env, id } = projectWithTask();
+    runTaskTransition({ cwd: repo, env }, { id, action: 'submit' });
+    runTaskTransition({ cwd: repo, env }, { id, action: 'start' });
+    const closed = runTaskCompleteThrough({ cwd: repo, env }, { id, proof: note });
+    expect(closed).toMatchObject({ ok: true, moves: [{ action: 'complete', to: 'DONE' }] });
+  });
+
+  it('without --through, complete from DRAFT is refused as it always was', () => {
+    const { repo, env, id } = projectWithTask();
+    const result = runTaskTransition({ cwd: repo, env }, { id, action: 'complete', proof: note });
+    expect(result).toMatchObject({ ok: false, code: 'ILLEGAL_TRANSITION' });
+    expect(stateOf(repo, env, id)).toBe('DRAFT');
+  });
+
+  it.each([
+    ['no note', undefined],
+    ['a blank note', { note: '   ' }],
+  ])('refuses %s before the first write: the tree holds what it held', (_, proof) => {
+    const { repo, env, id } = projectWithTask();
+    const before = eventsIn(repo, env);
+    const closed = runTaskCompleteThrough(
+      { cwd: repo, env },
+      { id, ...(proof !== undefined ? { proof } : {}) },
+    );
+    expect(closed).toMatchObject({ ok: false, code: 'MISSING_PROOF', written: [] });
+    expect(eventsIn(repo, env)).toBe(before);
+    expect(stateOf(repo, env, id)).toBe('DRAFT');
+  });
+
+  it.each([
+    ['DONE', ['submit', 'start', 'complete']],
+    ['CANCELED', ['cancel']],
+  ])('refuses from %s, writing nothing', (state, path) => {
+    const { repo, env, id } = projectWithTask();
+    for (const action of path) {
+      const proof = action === 'complete' ? note : { reason: 'it is not needed any more' };
+      runTaskTransition({ cwd: repo, env }, { id, action, proof });
+    }
+    expect(stateOf(repo, env, id)).toBe(state);
+    const before = eventsIn(repo, env);
+    const closed = runTaskCompleteThrough({ cwd: repo, env }, { id, proof: note });
+    expect(closed).toMatchObject({ ok: false, code: 'ILLEGAL_TRANSITION', written: [] });
+    if (!closed.ok && closed.reason === 'REFUSED') expect(closed.message).toContain(state);
+    expect(eventsIn(repo, env)).toBe(before);
+  });
+
+  it('refuses UNKNOWN_TASK for an id no visible tree holds', () => {
+    const { repo, env } = projectWithTask();
+    const closed = runTaskCompleteThrough(
+      { cwd: repo, env },
+      { id: '01a18000-0000-7000-8000-00000000dead', proof: note },
+    );
+    expect(closed).toEqual({ ok: false, reason: 'UNKNOWN_TASK' });
   });
 });

@@ -159,6 +159,10 @@ export function registerTask(program: Command, wiring: Wiring): Declared {
       '--feedback <text>',
       `what must change (required by ${listed(actionsRequiring('task', 'feedback'))})`,
     )
+    .option(
+      '--through',
+      'with complete only: from DRAFT or READY, write the moves that reach IN_PROGRESS first, then complete',
+    )
     .addHelpText('after', WHICH_ON_SUBCOMMAND_HELP)
     .addHelpText('after', RECORD_CONTRACT_HELP);
   takesFromItsGroup(move, {
@@ -169,7 +173,7 @@ export function registerTask(program: Command, wiring: Wiring): Declared {
     async (
       action: string,
       id: string,
-      opts: { reason?: string; note?: string; feedback?: string },
+      opts: { reason?: string; note?: string; feedback?: string; through?: boolean },
     ) => {
       // Both `--scope` and `--which` on a move are parsed into `task`'s options
       // (the parent), because that is where they are declared. Their verdicts
@@ -184,6 +188,39 @@ export function registerTask(program: Command, wiring: Wiring): Declared {
       const run = pinnedRun();
       if (run === PIN_REFUSED) {
         io.fail();
+        return;
+      }
+      if (opts.through === true) {
+        if (action !== 'complete') {
+          reportRefusal(wiring, {
+            reason: 'REFUSED',
+            code: 'THROUGH_IS_FOR_COMPLETE',
+            message: `--through closes a task, so it goes with complete and not with ${action}`,
+          });
+          return;
+        }
+        const { runTaskCompleteThrough } = await import('../commands/task-transition.js');
+        const { deriveAlias } = await import('@mnema/core');
+        const closed = runTaskCompleteThrough(hereWriting(wiring), {
+          id,
+          ...(opts.note !== undefined ? { proof: { note: opts.note } } : {}),
+          ...(given.which !== undefined ? { which: given.which } : {}),
+          ...(run !== undefined ? { run } : {}),
+        });
+        // One line per move written, the line a single move prints, so the output says each
+        // state the task went through, and a step refused after others names what was written.
+        const written = closed.ok
+          ? closed.moves
+          : closed.reason === 'REFUSED'
+            ? closed.written
+            : [];
+        for (const moved of written)
+          io.out(movedLine('task', deriveAlias('task', id), id, moved.to));
+        if (closed.ok) {
+          reportReplacement(closed, io);
+          return;
+        }
+        reportRefusal(wiring, closed, { UNKNOWN_TASK: noSuchRecord('task', id) });
         return;
       }
       const result = runTaskTransition(hereWriting(wiring), {

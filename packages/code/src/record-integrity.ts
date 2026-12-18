@@ -472,6 +472,11 @@ export const SERVES_NO_RECORD_CONTENT: { readonly [path: string]: string } = {
     '`agent-accepts` switch stands, to turn an agent’s accept away, and it serves nothing of ' +
     'the record to anybody: a notice about the chain would be said to a caller who asked to ' +
     'change it, and the reads that follow (`show`, `brief`) carry it',
+  'commands/task-transition.ts':
+    'a move is a write, answered by the move; the one thing it reads first, for `--through`, is ' +
+    'the state the task stands in, to choose the moves that close it and to refuse before the ' +
+    'first write, and it serves nothing of the record to anybody: a notice about the chain would ' +
+    'be said to a caller who asked to change it, and the reads that follow (`show`, `brief`) carry it',
   'commands/skill-transition.ts':
     'a move of a pattern is a write, answered by the move; the one thing it reads first is where ' +
     'the `agent-accepts` switch stands, to turn an agent’s adopt or deprecate away, and it serves ' +

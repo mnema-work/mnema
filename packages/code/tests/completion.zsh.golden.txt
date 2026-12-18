@@ -231,7 +231,7 @@ _mnema_flags() {
     'stack disable') echo '--scope --to -h --help -V --version --color' ;;
     'task') echo '--scope --which -h --help -V --version --color' ;;
     'task create') echo '--description --scope --which --json -h --help -V --version --color' ;;
-    'task move') echo '--reason --note --feedback -h --help --which -V --version --color' ;;
+    'task move') echo '--reason --note --feedback --through -h --help --which -V --version --color' ;;
     'task handoff') echo '--scope --which --brief -h --help -V --version --color' ;;
     'task next') echo '--json -h --help -V --version --color' ;;
     'task guard') echo '--actor --reason --note --feedback --json -h --help --which -V --version --color' ;;
