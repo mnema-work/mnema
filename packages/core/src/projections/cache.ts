@@ -985,6 +985,22 @@ export class ProjectionCache {
     return getObservation(this.db, id);
   }
 
+  /**
+   * The ids of the records `show` serves (decisions, tasks, memories, observations, skills) that
+   * begin with `start`, sorted and each once. Compared by `substr`, not `LIKE`, so no character of
+   * `start` is a wildcard.
+   */
+  idsStartingWith(start: string): string[] {
+    const ids = new Set<string>();
+    for (const table of ['decisions', 'tasks', 'memories', 'observations', 'skills']) {
+      const rows = this.db
+        .prepare(`SELECT id FROM ${table} WHERE substr(id, 1, ?) = ?`)
+        .all(start.length, start) as { id: string }[];
+      for (const row of rows) ids.add(row.id);
+    }
+    return [...ids].sort();
+  }
+
   /** Lists the observations recorded about the given entity, oldest first. */
   listObservationsAbout(about: string): ObservationProjection[] {
     return listObservationsAbout(this.db, about);
