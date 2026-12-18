@@ -18,6 +18,7 @@ In the help under **Read**.
 | --- | --- |
 | `--direction <way>` | which way to follow edges: both, out, in (default: "both") |
 | `--depth <n>` | how many hops (max 10) (default: "1") |
+| `--live` | leave out retracted edges, say each edge once, and show each record's state and title |
 | `--json` | emit the faithful graph as JSON |
 
 <!-- Written by hand: the generator keeps what is between this line and the next marker. -->
@@ -36,6 +37,8 @@ Arguments:
 Options:
   --direction <way>  which way to follow edges: both, out, in (default: "both")
   --depth <n>        how many hops (max 10) (default: "1")
+  --live             leave out retracted edges, say each edge once, and show
+                     each record's state and title
   --json             emit the faithful graph as JSON
   -h, --help         display help for command
 ```

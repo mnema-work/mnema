@@ -82,7 +82,7 @@ export type ReferencesRefused =
  */
 export function runReferences(
   ctx: ReferencesContext,
-  input: { id: string; direction?: string; depth?: number },
+  input: { id: string; direction?: string; depth?: number; live?: boolean },
 ): ReferencesDone | ReferencesRefused {
   // The directions are a closed vocabulary. An unrecognized one that quietly
   // fell back to the default would answer a different question than the one
@@ -102,6 +102,7 @@ export function runReferences(
       ...(recordedAs !== undefined ? { recordedAs } : {}),
       ...(direction !== undefined ? { direction } : {}),
       ...(input.depth !== undefined ? { depth: input.depth } : {}),
+      ...(input.live === true ? { live: true } : {}),
     });
     const file = fileOfTheOrigin(dirname(trees.projectPublic as string), graph);
     return {

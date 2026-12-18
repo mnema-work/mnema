@@ -489,6 +489,32 @@ function byTarget(a: string, b: string): number {
 }
 
 /**
+ * A record's short name and its state, when its kind has them: a rule's, for the governance
+ * reading, and the far end of an edge, for a live walk of the references.
+ *
+ * Total over the record kinds, so a kind added to the union stops compiling here
+ * rather than silently losing its name. A MEMORY has neither, and gets neither:
+ * the index elsewhere stands an excerpt of the content in for a title, and
+ * excerpting a second time here would be a second rule about how long an excerpt
+ * is. The id travels either way, and a body is one `read_record` away.
+ */
+export function nameAndState(record: RecordBody | null): { name?: string; state?: string } {
+  if (record === null) return {};
+  switch (record.kind) {
+    case 'decision':
+      return { name: record.record.title, state: record.record.state };
+    case 'task':
+      return { name: record.record.title, state: record.record.state };
+    case 'skill':
+      return { name: record.record.name, state: record.record.state };
+    case 'observation':
+      return { name: record.record.topic };
+    case 'memory':
+      return {};
+  }
+}
+
+/**
  * Reads one whole record by id, from the first tree in `sources` that holds it,
  * or null when none does.
  *

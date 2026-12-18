@@ -13,6 +13,7 @@ import { runMemory } from './memory.js';
 import { runObserve } from './observe.js';
 import { runReferences } from './references.js';
 import { runTask } from './task.js';
+import { runUnlink } from './unlink.js';
 
 let sandbox: string;
 
@@ -167,5 +168,44 @@ describe('mnema refs (what an entity is connected to)', () => {
     runReferences({ cwd: repo, env }, { id: task.id, depth: 5 });
     runReferences({ cwd: repo, env }, { id: 'ghost' });
     expect(digest(sandbox)).toBe(before);
+  });
+
+  it('with live, leaves out the retracted link, says the twice-asserted one once, and names each record', () => {
+    const { repo, env } = setup();
+    runInit({ cwd: repo, env });
+    const ctx = { cwd: repo, env };
+    const parent = runTask(ctx, { title: 'Parent', scope: 'public' });
+    const a = runTask(ctx, { title: 'Child A', scope: 'public' });
+    const b = runTask(ctx, { title: 'Child B', scope: 'public' });
+    if (!parent.ok || !a.ok || !b.ok) throw new Error('setup: task refused');
+    for (const child of [a.id, b.id, b.id]) {
+      const linked = runLink(ctx, { subject: child, target: parent.id, rel: 'part-of' });
+      if (!linked.ok) throw new Error('setup: link refused');
+    }
+    const unlinked = runUnlink(ctx, {
+      subject: a.id,
+      target: parent.id,
+      rel: 'part-of',
+      reason: 'moved',
+    });
+    if (!unlinked.ok) throw new Error('setup: unlink refused');
+
+    const all = runReferences(ctx, { id: parent.id, direction: 'in' });
+    if (!all.ok) throw new Error('refs refused');
+    // Today's answer: three rows, the retracted one marked, and no names.
+    expect(all.graph.links.map((l) => [l.from, l.retracted === true])).toEqual([
+      [a.id, true],
+      [b.id, false],
+      [b.id, false],
+    ]);
+    expect(all.graph.nodes.some((n) => n.title !== undefined || n.state !== undefined)).toBe(false);
+
+    const live = runReferences(ctx, { id: parent.id, direction: 'in', live: true });
+    if (!live.ok) throw new Error('refs refused');
+    expect(live.graph.links.map((l) => l.from)).toEqual([b.id]);
+    expect(live.graph.nodes.map((n) => [n.id, n.state, n.title])).toEqual([
+      [parent.id, 'DRAFT', 'Parent'],
+      [b.id, 'DRAFT', 'Child B'],
+    ]);
   });
 });

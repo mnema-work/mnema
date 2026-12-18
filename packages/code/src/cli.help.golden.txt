@@ -1076,6 +1076,8 @@ $ mnema refs --help
 | Options:
 |   --direction <way>  which way to follow edges: both, out, in (default: "both")
 |   --depth <n>        how many hops (max 10) (default: "1")
+|   --live             leave out retracted edges, say each edge once, and show
+|                      each record's state and title
 |   --json             emit the faithful graph as JSON
 |   -h, --help         display help for command
 

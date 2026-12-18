@@ -73,7 +73,7 @@ import type {
   Scope,
   SearchKind,
 } from '@mnema/core';
-import { readRecord } from '../context/search.js';
+import { nameAndState, readRecord } from '../context/search.js';
 import type { ScopedCache } from '../sources.js';
 import type { EventKind } from './events.js';
 import { isAnAddressLink, type RecordedAs, theReductionOf } from './recorded-as.js';
@@ -313,7 +313,7 @@ export function references(sources: readonly ScopedCache[], query: ReferenceQuer
   const truncated = [...depths.values()].some((hops) => hops > depth);
   const reached = [...depths.entries()].filter(([, hops]) => hops <= depth);
   const nodes = reached
-    .map(([id, hops]) => resolveNode(sources, id, hops))
+    .map(([id, hops]) => resolveNode(sources, id, hops, query.live === true))
     .sort((a, b) => (a.depth !== b.depth ? a.depth - b.depth : compare(a.id, b.id)));
 
   const within = new Set(reached.map(([id]) => id));
@@ -396,15 +396,25 @@ function shortestHops(
  * kind of record, held there"), and the early return is what keeps a node from
  * carrying half of it.
  */
-function resolveNode(sources: readonly ScopedCache[], id: string, depth: number): ReferenceNode {
+function resolveNode(
+  sources: readonly ScopedCache[],
+  id: string,
+  depth: number,
+  named: boolean,
+): ReferenceNode {
   const resolved = sources.some((source) => source.cache.knows(id));
   const record = readRecord(sources, id);
   if (record === null) return { id, depth, resolved };
+  // The name and the state, only when the walk was asked to name what it reached (a live walk):
+  // the reading without it stays the shape it has always had.
+  const { name, state } = named ? nameAndState(record) : {};
   return {
     id,
     depth,
     resolved,
     kind: record.kind,
+    ...(state !== undefined ? { state } : {}),
+    ...(name !== undefined ? { title: name } : {}),
     scope: record.scope,
     ...(record.project !== undefined ? { project: record.project } : {}),
   };
