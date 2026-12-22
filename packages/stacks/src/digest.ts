@@ -90,6 +90,40 @@ export function stackListing(files: readonly StackFile[]): Uint8Array | undefine
   return 'listing' in listed ? listed.listing : undefined;
 }
 
+/** One line of a stack's listing: a file the digest covers, by its path and the SHA-256 of its bytes. */
+export interface ListingEntry {
+  readonly path: string;
+  readonly sha256: string;
+}
+
+/** The listing's lines for these files: the ones the digest covers, in byte order of their paths. */
+export function listingEntries(files: readonly StackFile[]): ListingEntry[] {
+  return files
+    .filter((f) => !isOutsideTheDigest(f.path))
+    .map((f) => ({ path: f.path, sha256: sha256(f.bytes) }))
+    .sort((a, b) => compareBytes(a.path, b.path));
+}
+
+/**
+ * The canonical bytes of a listing, whatever order the lines come in: the one writer of what the
+ * digest is the SHA-256 of. It does not judge a path; a caller that did not get the lines from
+ * {@link listingEntries} holds each one to {@link refusePath}, without which two lines can be
+ * written as one.
+ */
+export function listingBytes(entries: readonly ListingEntry[]): Uint8Array {
+  return Buffer.concat(
+    [...entries]
+      .sort((a, b) => compareBytes(a.path, b.path))
+      .map((e) =>
+        Buffer.concat([
+          Buffer.from(e.path, 'utf8'),
+          Buffer.from([0]),
+          Buffer.from(`${e.sha256}\n`),
+        ]),
+      ),
+  );
+}
+
 function listingOf(
   files: readonly StackFile[],
 ): { readonly listing: Uint8Array } | { readonly refusals: readonly PathRefusal[] } {
@@ -109,14 +143,5 @@ function listingOf(
     seen.add(file.path);
   }
   if (refusals.length > 0) return { refusals };
-  const lines = [...counted]
-    .sort((a, b) => compareBytes(a.path, b.path))
-    .map((f) =>
-      Buffer.concat([
-        Buffer.from(f.path, 'utf8'),
-        Buffer.from([0]),
-        Buffer.from(`${sha256(f.bytes)}\n`),
-      ]),
-    );
-  return { listing: Buffer.concat(lines) };
+  return { listing: listingBytes(listingEntries(counted)) };
 }

@@ -2,6 +2,9 @@ export { readStackArchive } from './archive.js';
 export {
   type DigestResult,
   isOutsideTheDigest,
+  type ListingEntry,
+  listingBytes,
+  listingEntries,
   type PathRefusal,
   refusePath,
   SIGNATURE_FILE,

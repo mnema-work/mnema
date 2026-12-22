@@ -5,7 +5,8 @@
  * source, every file and the hosts that read it, the hosts that receive nothing, and the hooks it
  * declares, apart and off) and writes it only when `--expect` names the digest the plan showed, so what is written
  * is what was read even when the source is fetched again. `--dry-run` shows the plan and stops.
- * `stack remove <name>` deletes what is still as it was written and names what is not.
+ * `stack remove <name>` deletes what is still as it was written and names what is not; on a receipt
+ * that carries no listing of the stack it deletes nothing and names every file.
  * `list`, `show`, `diff` and `check` look at what is installed against its receipt and the record;
  * `export` copies the skills and agents back out; `enable` and `disable` (a hook) are the one act a stack
  * cannot do for itself: a hook is never on until a person, at a terminal, has read it.
@@ -227,6 +228,12 @@ export function registerStack(program: Command, wiring: Wiring): Declared {
       for (const path of removed.kept)
         io.out(onOneLine`  kept, changed since it was written: ${path}`);
       for (const path of removed.missing) io.out(onOneLine`  already gone: ${path}`);
+      if (removed.left.length > 0) {
+        io.out(
+          "Its receipt does not carry the stack's listing, so no file is deleted on its word; delete by hand what you do not want to keep:",
+        );
+        for (const path of removed.left) io.out(onOneLine`  left in place: ${path}`);
+      }
       if (removed.recorded) io.out('The removal is recorded.');
       if (opts.dryRun === true) io.out('Dry run: nothing was removed.');
       // Said where a person decides (the dry run) and where it is done, and only for a tree: a
@@ -340,9 +347,8 @@ export function registerStack(program: Command, wiring: Wiring): Declared {
     .action(async (name: string | undefined, opts: TargetOptions) => {
       const target = readTargetOf(wiring, opts.scope, opts.to);
       if (target === null) return;
-      const { allEntries, findEntry, inspect, problemsOf, unreceipted } = await import(
-        '../commands/stack-inspect.js'
-      );
+      const { allEntries, findEntry, inspect, noListingNotes, problemsOf, unreceipted } =
+        await import('../commands/stack-inspect.js');
       const ctx = here();
       let entries = allEntries(ctx, target);
       if (name !== undefined) {
@@ -357,7 +363,7 @@ export function registerStack(program: Command, wiring: Wiring): Declared {
         ...entries.flatMap((e) => problemsOf(inspect(e))),
         ...(name === undefined ? unreceipted(ctx, target) : []),
       ];
-      for (const line of problems) io.out(line);
+      for (const line of [...noListingNotes(entries), ...problems]) io.out(line);
       io.out(
         problems.length === 0
           ? `${entries.length} stacks checked: every file the receipts name is as written and the record agrees; files they do not name are not looked at.`
@@ -474,22 +480,18 @@ export function registerStack(program: Command, wiring: Wiring): Declared {
   ).action(async (name: string, hookName: string, opts: TargetOptions) => {
     const target = readTargetOf(wiring, opts.scope, opts.to);
     if (target === null) return;
-    const { findEntry } = await import('../commands/stack-inspect.js');
     const { turnHookOff } = await import('../commands/stack-hooks.js');
-    const found = findEntry(here(), name, target);
-    if ('ok' in found) {
-      reportRefusal(wiring, said(found));
-      return;
-    }
-    const off = turnHookOff(found, hookName);
+    const off = turnHookOff(here(), name, hookName, target);
     if (!off.ok) {
       reportRefusal(wiring, said(off));
       return;
     }
     io.out(
       off.was === 'on'
-        ? onOneLine`Took back the approval of ${found.name} hook ${hookName}.`
-        : onOneLine`${found.name} hook ${hookName} was not approved. Nothing changed.`,
+        ? onOneLine`Took back the approval of ${name} hook ${hookName}.`
+        : off.was === 'unread'
+          ? onOneLine`The approvals of ${name} could not be read, so every one of them was taken back.`
+          : onOneLine`${name} hook ${hookName} was not approved. Nothing changed.`,
     );
   });
 

@@ -120,6 +120,11 @@ made by its build, so it works in any folder), `mnema stack index <folder>` thos
   not.
 - The record does not check who removes a stack. A `stack.removed` fact signed by any key that writes to the
   tree stands, whoever adopted the stack; adopting is not owning.
+- The record keeps the digest of an adopted stack, not its files. The receipt an installation writes keeps the
+  stack's listing and the text of `stack.json`, and `mnema` refuses a receipt whose files or hooks are not the
+  ones of that digest. A receipt written by 0.1.10 or earlier has no listing: its files are compared only with the
+  receipt, `stack remove` records the removal, deletes no file and names each one, and `stack export` asks for the
+  stack to be removed, those files deleted, and the stack added again.
 - The validator proves that a directory fits the contract. It does not prove that a skill is safe, that its
   instructions are good, or that a script under `scripts/` or `hooks/` does what its description says; it never
   runs one.

@@ -12,18 +12,24 @@
  *
  * THE TWO COMPARISONS. The files against the receipt: each is as written, changed, or gone. The
  * receipt against the fact: the digest the receipt keeps against the digest of the adoption the
- * record stands on. The fact carries a digest and not a file list, so it cannot judge a file
- * alone; what it can judge is whether the receipt is the receipt of what was adopted.
+ * record stands on. The fact carries a digest and not a file list, so the receipt carries the
+ * listing the digest is of, and `readReceipt` refuses one whose files or hooks are not that
+ * listing's. A receipt with no listing, as 0.1.10 and earlier wrote it, is said to be compared
+ * with itself alone, and that is no departure.
  */
 
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chainRootForScope } from '@mnema/core';
-import { checkName } from '@mnema/stacks';
+import { checkName, refusePath } from '@mnema/stacks';
 import { oneLine } from '../one-line.js';
 import {
+  againstTheRecord,
   badReceiptPaths,
+  carriesTheListing,
+  type FactState,
   folders,
+  NO_LISTING,
   type Receipt,
   readReceipt,
   refuse,
@@ -33,9 +39,9 @@ import {
   type StackTarget,
   sha256,
   short,
-  standingAdoption,
   type Where,
   whereOf,
+  whyNotAdopted,
   writeNew,
 } from './stack-install.js';
 import { standingIn } from './stack-standing.js';
@@ -111,13 +117,6 @@ export function findEntry(
 /** A file against what the receipt says was written. */
 export type FileState = 'as written' | 'changed' | 'gone';
 
-/** The record against the receipt, for a tree. */
-export type FactState =
-  | { readonly kind: 'agrees' }
-  | { readonly kind: 'no adoption' }
-  | { readonly kind: 'differs'; readonly adopted: string }
-  | { readonly kind: 'not recorded' };
-
 /** Where a person's approvals of hooks are kept, or `undefined` for a folder of one's own. */
 export function approvalsOf(where: Where, target: StackTarget): string | undefined {
   if ('to' in target || where.trees === undefined) return undefined;
@@ -157,6 +156,8 @@ export function readApprovals(dir: string, name: string): Approvals | 'refused' 
     ) {
       return 'refused';
     }
+    // The file is opened and deleted by this name, so it is held to the form a hook's is.
+    if (!hook.file.startsWith('hooks/') || refusePath(hook.file) !== undefined) return 'refused';
   }
   return value as Approvals;
 }
@@ -192,7 +193,11 @@ function hookStates(entry: Entry, receipt: Receipt): HookState[] {
     if (approvals === 'refused') return { ...base, state: 'altered' as const };
     const approved = approvals.hooks[h.name];
     if (approved === undefined) return { ...base, state: 'off' as const };
-    if (approvals.digest !== receipt.digest || approved.sha256 !== h.sha256) {
+    if (
+      approvals.digest !== receipt.digest ||
+      approved.sha256 !== h.sha256 ||
+      approved.file !== h.file
+    ) {
       return { ...base, state: 'stale' as const };
     }
     try {
@@ -207,15 +212,11 @@ function hookStates(entry: Entry, receipt: Receipt): HookState[] {
   });
 }
 
-function factOf(entry: Entry, receipt: Receipt): FactState {
+export function factOf(entry: Entry, receipt: Receipt): FactState {
   const { where, target } = entry;
   if ('to' in target || where.trees === undefined) return { kind: 'not recorded' };
   const root = chainRootForScope(where.trees, target.scope);
-  const standing = root === undefined ? undefined : standingAdoption(root, entry.name);
-  if (standing === undefined) return { kind: 'no adoption' };
-  return standing.digest === receipt.digest
-    ? { kind: 'agrees' }
-    : { kind: 'differs', adopted: standing.digest };
+  return againstTheRecord(root, entry.name, receipt.digest);
 }
 
 /** Looks at one entry: its files against its receipt, its receipt against the record. */
@@ -297,6 +298,7 @@ export function listLines(ctx: StackContext, target: StackTarget | undefined): s
         isSound(i) ? 'sound' : 'DEPARTS',
       ].join('  '),
     );
+    if (!carriesTheListing(entry.receipt)) lines.push(`  ${NO_LISTING}`);
   }
   return lines.length === 0 ? ['No stack is installed.'] : lines;
 }
@@ -322,6 +324,7 @@ export function listJson(ctx: StackContext, target: StackTarget | undefined): st
       hooks: i.hooks.length,
       hooksOn: i.hooks.filter((h) => h.state === 'on').length,
       sound: isSound(i),
+      ...(carriesTheListing(entry.receipt) ? {} : { unbound: true }),
     };
   });
   return JSON.stringify({ stacks });
@@ -341,6 +344,7 @@ export function showLines(i: Inspection): string[] {
     `version   ${oneLine(r.version)}`,
     `digest    ${r.digest}`,
     `record    ${factWords(i.fact)}`,
+    ...(carriesTheListing(r) ? [] : [`note      ${NO_LISTING}`]),
     `Files (${i.files.length}):`,
     ...i.files.map((f) => `  ${oneLine(f.path)}  ${f.state}`),
   ];
@@ -365,6 +369,7 @@ export function diffLines(i: Inspection): string[] {
     `${called(entry, entry.receipt)}  ${labelOf(entry.target)}`,
     ...i.files.map((f) => `  ${MARK[f.state]} ${oneLine(f.path)}  ${f.state}`),
     `Against the record: ${factWords(i.fact)}.`,
+    ...(carriesTheListing(entry.receipt) ? [] : [`Note: ${NO_LISTING}.`]),
   ];
 }
 
@@ -389,6 +394,13 @@ export function problemsOf(i: Inspection): string[] {
     }
   }
   return out;
+}
+
+/** One line for each stack looked at whose receipt carries no listing: said, and no departure. */
+export function noListingNotes(entries: readonly Entry[]): string[] {
+  return entries
+    .filter((e) => e.receipt !== undefined && !carriesTheListing(e.receipt))
+    .map((e) => `${oneLine(e.name)} (${labelOf(e.target)}): ${NO_LISTING}`);
 }
 
 /**
@@ -463,7 +475,8 @@ export interface Exported {
  * (`skills/<name>/…`, `agents/<name>.md`), taking only files still as written, once each however
  * many hosts hold them. It is NOT the stack: `stack.json`, `LICENSE` and the hooks are not part of
  * an installation and are not recreated, so the folder's digest is not the stack's. The folder
- * must not exist or must be empty, and nothing is written over.
+ * must not exist or must be empty, and nothing is written over. A receipt that carries no listing
+ * exports nothing: its files are not held to the stack's digest.
  */
 export function exportInstalled(
   ctx: StackContext,
@@ -477,6 +490,14 @@ export function exportInstalled(
       `the receipt of ${oneLine(entry.name)} is refused (${oneLine(i.refused ?? '')}). Nothing was exported.`,
     );
   }
+  if (!carriesTheListing(entry.receipt)) {
+    return refuse(
+      'STACK_RECEIPT_REFUSED',
+      `${oneLine(entry.name)}: ${NO_LISTING}. To export it, remove it, delete the files the removal names, and add it again. Nothing was exported.`,
+    );
+  }
+  const why = whyNotAdopted(i.fact, entry.name, entry.target, entry.receipt.digest);
+  if (why !== undefined) return refuse('STACK_RECEIPT_REFUSED', `${why} Nothing was exported.`);
   const into = resolve(ctx.cwd, folder);
   const stat = lstatSync(into, { throwIfNoEntry: false });
   if (

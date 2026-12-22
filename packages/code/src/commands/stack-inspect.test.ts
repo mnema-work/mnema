@@ -30,6 +30,7 @@ import {
   inspect,
   isSound,
   listLines,
+  noListingNotes,
   problemsOf,
   readApprovals,
   showLines,
@@ -38,7 +39,9 @@ import {
 } from './stack-inspect.js';
 import {
   applyStackInstall,
+  NO_LISTING,
   planStackInstall,
+  readReceipt,
   removeInstalledStack,
   type StackContext,
   type StackTarget,
@@ -144,7 +147,7 @@ describe('a hook is offered only as declared, and approved only in a tree', () =
     ).toMatchObject({
       ok: false,
     });
-    expect(turnHookOff(found, 'format')).toMatchObject({ ok: false });
+    expect(turnHookOff(ctx, 'hello-stack', 'format', target)).toMatchObject({ ok: false });
     expect(offerHook(found, '../../x', read)).toMatchObject({ ok: false });
   });
 });
@@ -350,6 +353,75 @@ describe('a stack adopted in a tree is looked at against its receipt and the rec
   });
 });
 
+describe('a receipt is read against the listing it carries', () => {
+  beforeEach(() => {
+    ctx = founded();
+    target = { scope: 'public' };
+  });
+
+  const path = () => join(ctx.cwd, '.mnema/stacks/hello-stack.json');
+  const written = () => JSON.parse(readFileSync(path(), 'utf8'));
+  const read = () => readReceipt(path(), 'hello-stack');
+
+  it('takes a receipt that lists fewer files than its listing, and refuses one that lists another', async () => {
+    await install(true);
+    const receipt = written();
+    writeFileSync(path(), JSON.stringify({ ...receipt, files: receipt.files.slice(1) }));
+    expect(read()).not.toHaveProperty('refused');
+    for (const file of [
+      { ...receipt.files[0], path: '.claude/skills/other/SKILL.md' },
+      { ...receipt.files[0], sha256: 'a'.repeat(64) },
+    ]) {
+      writeFileSync(path(), JSON.stringify({ ...receipt, files: [file] }));
+      expect(read()).toHaveProperty(
+        'refused',
+        expect.stringContaining('not a file of the listing'),
+      );
+    }
+  });
+
+  it.each([
+    ['a listing that is not a list', { listing: null }, 'its "listing" is not a list'],
+    ['a listing of other bytes', { listing: [] }, 'the listing is not of the digest'],
+    ['no manifest beside the listing', { manifest: undefined }, 'its "manifest" is not'],
+    ['another manifest text', { manifest: '{}' }, 'its "manifest" is not'],
+    ['no hooks where the manifest has one', { hooks: undefined }, 'its "hooks" are not'],
+    ['another version', { version: '9.0.0' }, "not the manifest's"],
+  ])('refuses %s', async (_what, edit, why) => {
+    await install(true);
+    writeFileSync(path(), JSON.stringify({ ...written(), ...edit }));
+    expect(read()).toHaveProperty('refused', expect.stringContaining(why));
+  });
+
+  it('says of a receipt with no listing that only it speaks for its files, and departs nothing', async () => {
+    await install(false);
+    const { listing: _listing, manifest: _manifest, ...before } = written();
+    writeFileSync(path(), JSON.stringify(before));
+    const found = findEntry(ctx, 'hello-stack', target);
+    if ('ok' in found) throw new Error(found.message);
+    expect(isSound(inspect(found))).toBe(true);
+    expect(noListingNotes([found])).toEqual([`hello-stack (public): ${NO_LISTING}`]);
+    expect(showLines(inspect(found))).toContain(`note      ${NO_LISTING}`);
+    expect(diffLines(inspect(found))).toContain(`Note: ${NO_LISTING}.`);
+    expect(listLines(ctx, undefined)).toContain(`  ${NO_LISTING}`);
+  });
+
+  it('removes nothing on the word of a receipt with no listing, and names what it leaves', async () => {
+    await install(false);
+    const { listing: _listing, manifest: _manifest, ...before } = written();
+    writeFileSync(path(), JSON.stringify(before));
+    rmSync(join(ctx.cwd, '.claude/agents/greeter.md'));
+    const done = removeInstalledStack(ctx, { name: 'hello-stack', target });
+    if (!done.ok) throw new Error(done.message);
+    expect(done.removed).toEqual([]);
+    expect(done.missing).toEqual(['.claude/agents/greeter.md']);
+    expect(done.left).toHaveLength(4);
+    expect(done.left.every((p) => existsSync(join(ctx.cwd, p)))).toBe(true);
+    expect(done.recorded).toBe(true);
+    expect(existsSync(path())).toBe(false);
+  });
+});
+
 describe('a hook is approved, kept, judged and withdrawn where a tree keeps it', () => {
   beforeEach(() => {
     ctx = founded();
@@ -382,11 +454,14 @@ describe('a hook is approved, kept, judged and withdrawn where a tree keeps it',
     expect(problemsOf(inspect(found))[0]).toContain('hook format is altered');
     // Approving again replaces the kept script; withdrawing removes the approval and the script.
     expect(turnHookOn(found, offer).ok).toBe(true);
-    expect(turnHookOff(found, 'format')).toEqual({ ok: true, was: 'on' });
+    expect(turnHookOff(ctx, 'hello-stack', 'format', target)).toEqual({ ok: true, was: 'on' });
     expect(existsSync(on.script)).toBe(false);
     expect(inspect(found).hooks.map((h) => h.state)).toEqual(['off']);
-    expect(turnHookOff(found, 'format')).toEqual({ ok: true, was: 'off' });
-    expect(turnHookOff(found, 'nothing')).toMatchObject({ ok: false, code: 'STACK_HOOK_UNKNOWN' });
+    expect(turnHookOff(ctx, 'hello-stack', 'format', target)).toEqual({ ok: true, was: 'off' });
+    expect(turnHookOff(ctx, 'hello-stack', 'nothing', target)).toMatchObject({
+      ok: false,
+      code: 'STACK_HOOK_UNKNOWN',
+    });
   });
 
   it('refuses an offer for a hook the receipt does not declare, and for a source that is not what was installed', async () => {
@@ -434,7 +509,7 @@ describe('a hook is approved, kept, judged and withdrawn where a tree keeps it',
       expect(inspect(found).hooks.map((h) => h.state)).toEqual(['altered']);
     }
     // A refused file is withdrawn with the hook, not left behind.
-    expect(turnHookOff(found, 'format')).toEqual({ ok: true, was: 'off' });
+    expect(turnHookOff(ctx, 'hello-stack', 'format', target)).toEqual({ ok: true, was: 'unread' });
     expect(existsSync(file)).toBe(false);
     // An approval of other bytes is stale.
     writeFileSync(file, good.replace(/"sha256": "[0-9a-f]{64}"/, `"sha256": "${'b'.repeat(64)}"`));
