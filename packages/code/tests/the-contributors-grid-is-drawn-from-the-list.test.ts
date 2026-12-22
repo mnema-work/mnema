@@ -7,6 +7,7 @@
  * `.github/contributors/draw.mjs` keeps the drawing and the check in pure functions; the cases hand them
  * a login list and a README the case makes up, and the last ones read the committed README and files.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -24,7 +25,7 @@ import {
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
-const list: { people: string[]; automated: string[] } = JSON.parse(
+const list: { people: string[]; automated: string[]; gone: string[] } = JSON.parse(
   read('.github/contributors/contributors.json'),
 );
 const logins = list.people;
@@ -38,6 +39,7 @@ describe('the README table is the one the list gives', () => {
         logins,
         (l: string) => existsSync(join(ROOT, svgPath(l))),
         list.automated,
+        list.gone,
       ),
     ).toEqual([]);
   });
@@ -49,7 +51,9 @@ describe('the README table is the one the list gives', () => {
     const block = readme.slice(readme.indexOf(START), readme.indexOf(END));
     const [grid = '', below = ''] = block.split('</table>');
     expect(grid).not.toContain('bfs2021');
-    expect(below).toContain('<a href="https://github.com/bfs2021">@bfs2021</a>');
+    expect(below).toContain('@bfs2021');
+    expect(list.gone).toContain('bfs2021');
+    expect(readme).not.toContain('github.com/bfs2021');
     expect(below).not.toContain('<img');
     expect(existsSync(join(ROOT, svgPath('bfs2021')))).toBe(false);
   });
@@ -88,6 +92,29 @@ describe('an automated account is thanked on a line of its own', () => {
     expect(below).toContain('<a href="https://github.com/bot-two">@bot-two</a>');
     expect(below).toContain('automated');
     expect(below.trimEnd().endsWith(END)).toBe(true);
+  });
+
+  it('names an account GitHub no longer has with no link, and goes on linking the others', () => {
+    const line = renderBlock(['a'], ['bot-one', 'bot-two'], ['bot-one']).split('</table>')[1] ?? '';
+    expect(line).toContain('Thank you also to @bot-one, ');
+    expect(line).not.toContain('github.com/bot-one');
+    expect(line).toContain('<a href="https://github.com/bot-two">@bot-two</a>');
+  });
+
+  it('accuses a login in `gone` that is no automated account, since nothing would read it', () => {
+    const readme = rewriteReadme(`${START}\n${END}`, ['a'], ['bot-one'], ['a']);
+    expect(problems(readme, ['a'], () => true, ['bot-one'], ['a'])).toEqual([
+      'a is in gone and not in automated',
+    ]);
+  });
+
+  it('is read by the command itself: `--check` passes over the committed files', () => {
+    const ran = spawnSync(
+      process.execPath,
+      [join(ROOT, '.github/contributors/draw.mjs'), '--check'],
+      { encoding: 'utf8' },
+    );
+    expect(ran.status, ran.stderr).toBe(0);
   });
 
   it('writes no line at all when none is listed', () => {
