@@ -67,17 +67,23 @@ signature does not check).
 
 > checkpoint chain break: prev does not link to the previous checkpoint
 
-Each checkpoint names the one before it that holds, and this one names another. A checkpoint was taken out or replaced, or
-the one before it failed its own check: that one has its own `issue` line, and every checkpoint that links to it says this
-too.
+Each checkpoint names the one on the line before it, and `verify` compares that name with the last checkpoint that held, which
+is another one here. A checkpoint was taken out or replaced, or an earlier one failed its own check: that one has its own
+`issue` line, and the ones after it say this too.
 
 Where the damage is in the committed tree, `mnema tail repair <tail>` puts it back from git: the lines of a tail that do not
 read or whose hash does not hold, or the whole tail when its signed checkpoints do not hold (`mnema tail list` spells the
 tail). It can do so when the revision it reads, `HEAD` unless `--from` names an older one, holds them as they were signed.
 Putting back a whole tail removes the events nothing proves, and each file it changes is kept as it was in the repository's
 git directory. It signs nothing and repairs neither the private tree nor the machine-global one, which git does not keep.
-Run `mnema verify` again after it, and commit what it put back; [mnema tail repair](reference/cli/tail-repair.md) says what it
-refuses.
+Run `mnema verify` again after it, and commit where `git status` shows a change;
+[mnema tail repair](reference/cli/tail-repair.md) says what it refuses.
+
+It does not repair a checkpoint that fails with `bad-signature` and is not the last of its tail, while every line still reads
+and holds its hash: it answers "Nothing to repair", exits 0 and changes nothing, and `verify` fails as before. Restore the
+files from git instead, with `git checkout <commit> -- .mnema/tails`, naming the last commit `verify` passed on (`HEAD` when
+the damage was never committed). That drops everything recorded in those files since that commit, so keep a copy of
+`.mnema/tails` first.
 
 For what it does not repair, start from the last commit `verify` passed on: `git log -- .mnema/` lists what changed the
 record since, and `git diff <commit> -- .mnema/` shows it. [mnema verify](reference/cli/verify.md) has the options, and
@@ -164,8 +170,10 @@ there is nothing to found, prints an `identity:` line that this machine does not
 the key, and founds an identity of this machine's own in the record. So, after either message:
 
 - Record what you have to record, from the command line (`mnema memory "<a note>"`, say) or through the agent's host. A write
-  is permanent, and a memory goes to the committed tree. After it `mnema status` answers, and the hook no longer refuses for
-  want of a key; a rule that refuses the path still refuses it.
+  is permanent. A memory written from the bare command line goes to the committed tree; one written with `--which`, or through
+  the agent's host, goes to this machine's private tree, and `--scope private` puts it there if you do not want a public note.
+  After the write `mnema status` answers, and the hook no longer refuses for want of a key; a rule that refuses the path still
+  refuses it.
 - To read the status without writing, `mnema status --actor <id>` reports for an identity the record already has.
 
 Where this machine is to join an identity you already have, follow
