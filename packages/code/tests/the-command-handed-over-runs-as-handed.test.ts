@@ -835,7 +835,7 @@ export const HANDED_OVER: Readonly<
   '.github/instructions/mnema-instructions.instructions.md': { line: 2 },
   '.github/the-hot-path-budget/README.md': { name: 2 },
   'AGENTS.md': { line: 2, name: 1 },
-  'CHANGELOG.md': { line: 143, name: 307, flag: 5 },
+  'CHANGELOG.md': { line: 143, name: 312, flag: 5 },
   'README.md': { line: 4, name: 8 },
   'SECURITY.md': { name: 2 },
   'docs/a-proof-of-one-decision.md': { line: 2, name: 3 },
