@@ -195,31 +195,32 @@ describe('a private tree with a symbolic link', () => {
     expect(found?.linked).toEqual([{ tree, link: join(repo, at) }]);
   });
 
-  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'is left alone where a path in it cannot be asked, and no name is taken from it',
-    () => {
-      const { repo } = aRepositoryWithAWorktree();
-      const tree = join(repo, '.mnema', 'private');
-      const closed = join(tree, 'odd');
-      put(join(tree, 'tails', 'fp-a', 'x'), 'a');
-      put(join(closed, 'f'), 'f');
-      const before = privateTreesLeftBehind(repo);
-      chmodSync(closed, 0o444);
-      try {
-        const link = { link: join(closed, 'f'), unread: true };
-        expect(privateTreesLeftBehind(repo)).toMatchObject({
-          left: [],
-          linked: [{ tree, ...link }],
-        });
-        expect(recordLeftBehind(repo)).toBeUndefined();
-        const moved = movePrivateTree(before?.left[0] as LeftBehind, before?.to as string);
-        expect(moved).toMatchObject({ tails: [], emptied: false, ...link });
-        expect(existsSync(join(tree, 'tails', 'fp-a', 'x'))).toBe(true);
-      } finally {
-        chmodSync(closed, 0o755);
-      }
-    },
-  );
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0).each([
+    ['the tree', '', 0o000],
+    ['its tails', 'tails', 0o000],
+    ['its keys', 'keys', 0o000],
+    ['a folder that lists and cannot be entered', 'odd', 0o444],
+    ['a folder that cannot be listed', 'odd', 0o311],
+    ['a file', 'odd/f', 0o000],
+  ])('is left alone where %s cannot be read, and no name is taken from it', (_, at, mode) => {
+    const { repo } = aRepositoryWithAWorktree();
+    const tree = join(repo, '.mnema', 'private');
+    for (const file of ['tails/fp-a/x', 'keys/k.pub', 'odd/f']) put(join(tree, file), file);
+    const closed = join(tree, at);
+    const before = privateTreesLeftBehind(repo);
+    chmodSync(closed, mode);
+    try {
+      const link = { link: closed, unread: true };
+      expect(privateTreesLeftBehind(repo)).toMatchObject({ left: [], linked: [{ tree, ...link }] });
+      expect(recordLeftBehind(repo)).toBeUndefined();
+      const moved = movePrivateTree(before?.left[0] as LeftBehind, before?.to as string);
+      expect(moved).toMatchObject({ tails: [], emptied: false, ...link });
+      expect(existsSync(before?.to as string)).toBe(false);
+    } finally {
+      chmodSync(closed, 0o755);
+    }
+    expect(readFileSync(join(tree, 'tails', 'fp-a', 'x'), 'utf-8')).toBe('tails/fp-a/x');
+  });
 
   it('is left whole where the link appears after the tree was found', () => {
     const { repo } = aRepositoryWithAWorktree();

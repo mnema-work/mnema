@@ -1117,7 +1117,7 @@ function leftBehind(ctx: DoctorContext): PrivateTreesLeftBehind | undefined {
   return privateTreesLeftBehind(dirname(trees.projectPublic));
 }
 
-/** What the doctor and its fix both say of an old private tree with a symbolic link. */
+/** What the doctor and its fix both say of an old private tree that is left alone. */
 function leftAlone({ tree, link, unread }: LinkedTree): string {
   const why = unread === true ? 'cannot be read' : 'is a symbolic link';
   return `${oneLine(link)} ${why}, so the private tree at ${oneLine(tree)} is left alone and nothing of it is moved.`;

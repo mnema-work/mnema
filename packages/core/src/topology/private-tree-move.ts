@@ -36,11 +36,13 @@
  * NO SYMBOLIC LINK IS FOLLOWED. A tree is one left behind only where no component from the top of
  * its worktree down to `.mnema/private` is a symbolic link, and nothing inside it is, at any depth
  * ({@link linkIn}). One with a link is not moved in part: it is left whole, its names are not read,
- * and `mnema doctor` says so. The move asks again before it acts
+ * and `mnema doctor` says so. One with a path the disk does not let this user read is left whole the
+ * same way. The move asks again before it acts
  * (`private-tree-move.test.ts`, and `code/tests/the-private-tree-moves-out-of-the-worktree.test.ts`).
  */
 
 import {
+  accessSync,
   constants,
   copyFileSync,
   cpSync,
@@ -71,13 +73,13 @@ export interface LeftBehind {
   readonly installation: string;
 }
 
-/** An old private tree that is left alone, since it is, holds or is reached through a link. */
+/** An old private tree left alone: a link is it, in it or on the way to it, or a part cannot be read. */
 export interface LinkedTree {
   /** The tree itself: `<worktree>/<project>/.mnema/private`. */
   readonly tree: string;
-  /** The first symbolic link found, on the way to the tree or in it. */
+  /** The first symbolic link, or path that cannot be read, on the way to the tree or in it. */
   readonly link: string;
-  /** Set where the disk would not say whether `link` is one. */
+  /** Set where `link` is a path that cannot be read. */
   readonly unread?: true;
 }
 
@@ -87,7 +89,7 @@ export interface PrivateTreesLeftBehind {
   readonly to: string;
   /** Every worktree's old tree that is still on disk and can be moved; empty when none is. */
   readonly left: readonly LeftBehind[];
-  /** The old trees with a symbolic link, which are not moved. */
+  /** The old trees with a symbolic link or a part that cannot be read, which are not moved. */
   readonly linked: readonly LinkedTree[];
 }
 
@@ -171,15 +173,33 @@ function linkIn(top: string, tree: string): LinkFound | undefined {
   return linkUnder(tree);
 }
 
-/** The first symbolic link under `dir`, at any depth; a link is named and never entered. */
+/**
+ * The first symbolic link under `dir`, at any depth; a link is named and never entered. A folder
+ * that cannot be listed and entered, `dir` included, and a file that cannot be read count as found,
+ * `unread`: what they hold is not known, and a move would stop at them.
+ */
 function linkUnder(dir: string): LinkFound | undefined {
+  if (!opens(dir, constants.R_OK | constants.X_OK)) return { link: dir, unread: true };
   for (const name of listed(dir).sort()) {
     const path = join(dir, name);
     const asked = linkAt(path);
-    const found = asked.found ?? (asked.directory ? linkUnder(path) : undefined);
-    if (found !== undefined) return found;
+    if (asked.found !== undefined) return asked.found;
+    if (asked.directory) {
+      const found = linkUnder(path);
+      if (found !== undefined) return found;
+    } else if (!opens(path, constants.R_OK)) return { link: path, unread: true };
   }
   return undefined;
+}
+
+/** Whether the disk gives `path` in `mode`; one that is gone is nothing to refuse. */
+function opens(path: string, mode: number): boolean {
+  try {
+    accessSync(path, mode);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT';
+  }
 }
 
 /**
@@ -209,9 +229,9 @@ export interface MovedTree {
   readonly kept: readonly string[];
   /** Whether the old tree is gone. */
   readonly emptied: boolean;
-  /** The symbolic link found right before the move, where one was: then nothing was moved. */
+  /** What {@link LinkedTree} names, found right before the move: then nothing was moved. */
   readonly link?: string;
-  /** Set where the disk would not say whether `link` is one. */
+  /** Set where `link` is a path that cannot be read. */
   readonly unread?: true;
 }
 

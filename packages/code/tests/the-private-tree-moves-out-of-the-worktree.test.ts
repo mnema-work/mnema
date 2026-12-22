@@ -569,25 +569,35 @@ describe('an old private tree with a symbolic link', () => {
     180_000,
   );
 
-  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'is left as it is where a path in it cannot be asked, and doctor and a write still answer',
-    () => {
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0).each([
+    ['the tree itself', '', 0o000],
+    ['its keys', 'keys', 0o000],
+    ['a folder in it', 'odd', 0o444],
+  ])(
+    'is left as it is where %s cannot be read, and doctor and a write still answer',
+    (_, at, mode) => {
       writtenOutsideTheRepository(repo, 'held in the old tree');
-      const closed = join(oldTree(repo), 'odd');
-      mkdirSync(closed);
-      writeFileSync(join(closed, 'f'), 'f');
-      chmodSync(closed, 0o444);
+      const closed = join(oldTree(repo), at);
+      mkdirSync(closed, { recursive: true });
+      const held = asItIs(oldTree(repo));
+      const was = lstatSync(closed).mode;
+      chmodSync(closed, mode);
       try {
-        const said = `${join(closed, 'f')} cannot be read, so the private tree at ${oldTree(repo)} is left alone`;
+        const said = `${closed} cannot be read, so the private tree at ${oldTree(repo)} is left alone`;
         expect(mnema(repo, 'doctor').out).toContain(said);
-        const fixed = mnema(repo, 'doctor', '--fix', 'private-tree');
-        expect(fixed.status, fixed.out).toBe(1);
-        expect(fixed.out).toContain(said);
+        for (const argv of [['--dry-run'], []]) {
+          const fixed = mnema(repo, 'doctor', '--fix', 'private-tree', ...argv);
+          expect(fixed.status, fixed.out).toBe(1);
+          expect(fixed.out).toContain(said);
+        }
         const wrote = mnema(repo, 'memory', '--scope', 'private', 'a first note here');
         expect(wrote.status, wrote.out).toBe(0);
+        const again = mnema(repo, 'memory', '--scope', 'private', 'a second note here');
+        expect(again.status, again.out).toBe(0);
       } finally {
-        chmodSync(closed, 0o755);
+        chmodSync(closed, was);
       }
+      expect(asItIs(oldTree(repo))).toEqual(held);
     },
     180_000,
   );
