@@ -23,6 +23,9 @@
  * one. That is what keeps the fixture to the time of the largest (writing is the slow part, about
  * fifty milliseconds a write) instead of the sum of all of them.
  *
+ * WHICH WRITER. The one of the repository it is handed, by default its own: the measurer writes the
+ * record of the first build with the writer of that build.
+ *
  * IT NEVER TOUCHES THE REAL HOME. The home is a directory under the one it is given, passed to
  * every writer as the discovery environment, and a directory that is not under the machine's
  * temporary folder is refused: a sandbox is the only place a generator may write a record.
@@ -31,9 +34,9 @@
 import { cpSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const COMMANDS = new URL('../../packages/code/dist/commands/', import.meta.url);
+const OWN = fileURLToPath(new URL('../../', import.meta.url));
 
 /** How many decisions one directory's rules come from: one in five decisions governs, ten rules per directory. */
 export const DECISIONS_PER_DIRECTORY = 50;
@@ -79,9 +82,11 @@ export const THE_FILE_TO_EDIT = 'src/area-0/module.ts';
  *
  * @param {readonly number[]} sizes
  * @param {string} into A directory under the machine's temporary folder.
+ * @param {string} [root] The repository whose built writer writes the record.
  * @returns {Promise<{ sizes: Record<number, { repo: string, home: string }>, file: string, writes: number }>}
  */
-export async function generate(sizes, into) {
+export async function generate(sizes, into, root = OWN) {
+  const commands = pathToFileURL(join(root, 'packages', 'code', 'dist', 'commands', sep));
   const sandbox = realpathSync(tmpdir());
   mkdirSync(into, { recursive: true });
   const where = relative(sandbox, realpathSync(into));
@@ -90,12 +95,12 @@ export async function generate(sizes, into) {
       `refused: ${into} is not under ${sandbox}, and a record is only written in a sandbox`,
     );
   }
-  const { runInit } = await import(new URL('init.js', COMMANDS).href);
-  const { runDecision } = await import(new URL('decision.js', COMMANDS).href);
-  const { runDecisionTransition } = await import(new URL('decision-transition.js', COMMANDS).href);
-  const { runLink } = await import(new URL('link.js', COMMANDS).href);
-  const { runMemory } = await import(new URL('memory.js', COMMANDS).href);
-  const { runObserve } = await import(new URL('observe.js', COMMANDS).href);
+  const { runInit } = await import(new URL('init.js', commands).href);
+  const { runDecision } = await import(new URL('decision.js', commands).href);
+  const { runDecisionTransition } = await import(new URL('decision-transition.js', commands).href);
+  const { runLink } = await import(new URL('link.js', commands).href);
+  const { runMemory } = await import(new URL('memory.js', commands).href);
+  const { runObserve } = await import(new URL('observe.js', commands).href);
 
   const wanted = [...sizes].sort((a, b) => a - b);
   const largest = wanted[wanted.length - 1] ?? 0;

@@ -29,6 +29,12 @@ home of its own, a PATH and what the hook needs. Each size and command is measur
 (the cache the command line keeps in the tree is there) and **cold** (that file is deleted before
 the run, which is a clone's first read), five runs each, and the median is what counts.
 
+Two builds are measured in every run: the one in the checkout, and the **first build**, the commit
+named in `firstCommit` of [`budget.json`](budget.json). It is the commit on `main` that brought this
+budget (the branch commit of the first measurement is in no branch, so a clone does not have it).
+Each build runs its own hooks file and plugin, on a record its own writer wrote with the shape below,
+and the starts of the two alternate, so whatever loads the machine loads both.
+
 ## The records
 
 [`generate.mjs`](generate.mjs) writes them with the product's own writer, in a directory under the
@@ -47,10 +53,12 @@ clock:
   opens are read, ranked and printed from both trees and not found absent.
 
 The record of 1,000 decisions is the first part of the one of 3,000. Writing them is the slow part
-of a run: the record of 3,000 is 7,169 writes (3,000 decisions, 3,000 acceptances, 600 links, 299
+of a run, and each build writes its own: the record of 3,000 is 7,169 writes (3,000 decisions, 3,000 acceptances, 600 links, 299
 replacements, 150 memories and 120 observations). Before the notes it was 6,899 writes, which took
 167 s on the runner the first measurement was taken on, and the whole job 4 minutes; each of the
-270 notes is one more write of the same kind.
+270 notes is one more write of the same kind. On the runners seen since, one build's writes took 140
+to 435 s, so the two builds of a run take up to about 15 minutes and the job is expected at 10 to 20
+of the 40 it is allowed.
 
 ## The budget
 
@@ -61,10 +69,37 @@ sentences, and nothing else judges:
    times the median on 1,000. The records differ threefold, so 3.0 is the most that linear growth
    allows. A command that reads the whole table once per rule, which is what the read before an edit
    did until the lookup of replaced rules went through an index, is far above it.
-2. For every cell, the median is at most **1.5** times the median of the first measurement, which
-   is written in `first` of the file for that cell.
+2. For every cell, the median is at most **1.5** times the median the first build took for the same
+   cell in the same run.
 
-A cell the file carries no number for is a failure, not a pass.
+A cell the first build was not measured at is a failure, not a pass.
+
+The first sentence reads the build in the checkout alone. `first` in the file holds the milliseconds
+of the runner the first measurement was taken on, 13 November 2026: it is history, printed beside
+each cell for a reader, and judges nothing. It stopped judging because one runner is up to 1.6 times
+slower than another with every cell moving together, so a slow runner read as a slow product.
+
+## What was made slower on purpose
+
+**Every read checks the signed checkpoints of each tail** (#1342), so that only what a signature
+proves governs. Measured as the parent of that change against the change, on one record of 1,000
+decisions, their starts alternated on one machine under other load, so only the
+ratios of the pairs mean anything (median over 12 pairs, then over 14 more). Cold runs:
+
+| Command, 1,000 decisions | Wall time, 12 pairs | Wall time, 14 pairs | Processor time, 14 pairs | Step in the weekly readings |
+|---|---:|---:|---:|---:|
+| session start, the document | 1.28 | 1.20 | 1.15 | 1.32 |
+| before an edit | 1.06 | 1.09 | 1.21 | 1.23 |
+| session start, the notes | 1.09 | 1.07 | 1.19 | 1.18 |
+
+The last column is what moved in twelve weekly readings: each cell divided by the warm notes of the
+same run (nearly a bare process start), the median of the five runs up to 18 November against the
+median of the seven from 23 November. So the check is most of that step; what is left over was not
+attributed, and it is larger at 3,000 decisions (the warm document moved 1.50 there, against the 1.28
+that #1342 measured for it). In a processor profile of the cold document, six runs of each side, the
+time added is in the replay of the chain (`chainReplay`, about 110 ms more a run), most of it
+`foldCheckpoints`, whose work is `ruleOnCheckpoint`: the content root and the link of every checkpoint
+line, and a signature of the last line of each tail. It is the price of an integrity check, kept.
 
 ## What runs, and what it does
 
@@ -76,23 +111,23 @@ every run.
 
 ## Reading a result
 
-The table has, for each size, command and cache state, the median, the range of the five runs, and
-the first measurement. A green run is within the budget **as measured on one shared runner**: a
-runner that is slower than the one the first measurement was taken on reads as a regression. Read
-the ranges before reading the verdict, and run it again before believing a single over.
+The table has, for each size, command and cache state, the median and the range of the five runs of
+this build, the same of the first build, how many times the first one this build took, and the
+history. A runner slower as a whole shows in both builds and in the history column, not in the
+verdict. Shared runners are noisy: read the ranges before reading the verdict, and run it again
+before believing a single over.
 
-The first measurement is the median of the first run on a runner (a GitHub-hosted `ubuntu-24.04`, on a pull request, with the
-record of 1,000 and of 3,000 decisions written in 167 s), and the number is written once.
-It is not moved to make a run pass: when the hot path is made faster on purpose the numbers are
-lowered, and when it is made slower on purpose the change says so and why.
+`firstCommit` is not moved to make a run pass, and neither is `factor`: when the hot path is made
+slower on purpose the change says so and why, on this page.
 
 ## Running it by hand
 
-Only in a sandbox, and never with the real home. After `pnpm build`:
+Only in a sandbox, and never with the real home. Check out the first build beside the repository and
+build both (`pnpm install --frozen-lockfile && pnpm build` in each), then:
 
 ```
 env -i HOME="$(mktemp -d)" PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 \
-  node .github/the-hot-path-budget/measure.mjs scan --runs 3 --out reading.json
+  node .github/the-hot-path-budget/measure.mjs scan --first ../the-first-build --runs 3 --out reading.json
 ```
 
 `--sizes 250,500` measures smaller records for a look; the numbers of `budget.json` are for the

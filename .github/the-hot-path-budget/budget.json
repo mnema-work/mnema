@@ -4,6 +4,7 @@
   "small": 1000,
   "large": 3000,
   "runs": 5,
+  "firstCommit": "11a239e55a7ad55f3248b6c865401989d03322cf",
   "first": {
     "before an edit | cold | 1000": 581,
     "before an edit | warm | 1000": 342,

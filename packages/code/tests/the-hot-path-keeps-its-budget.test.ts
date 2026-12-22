@@ -7,7 +7,8 @@
  * opens or adds to, the commands it takes from the plugin's hooks file, and the budget file that has
  * to carry a number for every cell. The fixtures are hand-made medians, so each case can say which
  * sentence of the budget it breaks: the time on the large record against the small one, and the time
- * against the first measurement.
+ * against the first build, measured in the same run on the same machine. A runner that is slower as
+ * a whole moves both builds and breaks neither sentence.
  */
 
 import { readFileSync } from 'node:fs';
@@ -31,41 +32,56 @@ const BUDGET = JSON.parse(read('.github/the-hot-path-budget/budget.json')) as {
   large: number;
   runs: number;
   first: Record<string, number>;
+  firstCommit: string;
 };
 
 const COMMANDS = ['before an edit', 'session start, the document', 'session start, the notes'];
 
-type Cell = {
+type Sampled = { median: number; samples: number[] };
+type Cell = Sampled & {
   command: string;
   state: 'cold' | 'warm';
   size: number;
-  median: number;
-  samples: number[];
+  first?: Sampled;
 };
 
-/** Every cell of a reading, with the median `at` says; the small record is the base. */
-function reading(at: (cell: Omit<Cell, 'median' | 'samples'>) => number): Cell[] {
+type Where = Pick<Cell, 'command' | 'state' | 'size'>;
+
+/**
+ * Every cell of a reading: the median `at` says for the build under measurement, and the one
+ * `firstAt` says for the first build (100 ms when the case does not care). The small record is the
+ * base.
+ */
+function reading(
+  at: (cell: Where) => number,
+  firstAt: (cell: Where) => number = () => 100,
+): Cell[] {
   return COMMANDS.flatMap((command) =>
     (['cold', 'warm'] as const).flatMap((state) =>
       [BUDGET.small, BUDGET.large].map((size) => {
         const median = at({ command, state, size });
-        return { command, state, size, median, samples: [median] };
+        const first = firstAt({ command, state, size });
+        return {
+          command,
+          state,
+          size,
+          median,
+          samples: [median],
+          first: { median: first, samples: [first] },
+        };
       }),
     ),
   );
 }
 
-/** A budget whose first measurement is 100 ms for every cell, with the file's ratio and factor. */
-const HUNDRED = {
-  ...BUDGET,
-  first: Object.fromEntries(reading(() => 0).map((cell) => [cellKey(cell), 100])),
-};
+/** A first build slow enough that no cell can be over it, for the cases about the ratio alone. */
+const slowFirst = () => 1000;
 
 describe('the verdict on a measurement', () => {
   it('is within the budget when the large record costs what the small one does and nothing moved', () => {
     const verdict = judge(
       reading(() => 100),
-      HUNDRED,
+      BUDGET,
     );
     expect(verdict.failures).toEqual([]);
     expect(verdict.ok).toBe(true);
@@ -76,8 +92,8 @@ describe('the verdict on a measurement', () => {
     // 3,000 decisions against 1,000 is three times the records: linear growth is the most allowed.
     const at = (ratio: number) =>
       judge(
-        reading((c) => (c.size === BUDGET.large ? 100 * ratio : 100)),
-        { ...HUNDRED, first: Object.fromEntries(reading(() => 0).map((c) => [cellKey(c), 1000])) },
+        reading((c) => (c.size === BUDGET.large ? 100 * ratio : 100), slowFirst),
+        BUDGET,
       );
     expect(at(3).ok).toBe(true);
     const over = at(3.2);
@@ -88,22 +104,26 @@ describe('the verdict on a measurement', () => {
 
   it('names the command and the cache of a ratio that is over, and only that one', () => {
     const verdict = judge(
-      reading((c) =>
-        c.command === 'session start, the document' && c.state === 'cold' && c.size === BUDGET.large
-          ? 100 * 3.5
-          : 100,
+      reading(
+        (c) =>
+          c.command === 'session start, the document' &&
+          c.state === 'cold' &&
+          c.size === BUDGET.large
+            ? 100 * 3.5
+            : 100,
+        slowFirst,
       ),
-      { ...HUNDRED, first: Object.fromEntries(reading(() => 0).map((c) => [cellKey(c), 1000])) },
+      BUDGET,
     );
     expect(verdict.failures).toHaveLength(1);
     expect(verdict.failures[0]).toContain('session start, the document (cold)');
   });
 
-  it('holds every cell to one and a half times the first measurement', () => {
+  it('holds every cell to one and a half times the first build of the same run', () => {
     const at = (ms: number) =>
       judge(
         reading((c) => (c.size === BUDGET.small && c.command === 'before an edit' ? ms : 100)),
-        HUNDRED,
+        BUDGET,
       );
     expect(at(150).ok).toBe(true);
     const slow = at(151);
@@ -112,25 +132,46 @@ describe('the verdict on a measurement', () => {
     expect(slow.failures.join('\n')).toContain('151 ms is over 150 ms');
   });
 
-  it('fails a cell the budget carries no number for, rather than passing it', () => {
-    const {
-      [cellKey({ command: 'before an edit', state: 'warm', size: BUDGET.large })]: _,
-      ...first
-    } = HUNDRED.first;
+  it('is within when the runner is slow, which both builds show', () => {
     const verdict = judge(
-      reading(() => 100),
-      { ...HUNDRED, first },
+      reading(
+        (c) => BUDGET.first[cellKey(c)]! * 1.6,
+        (c) => BUDGET.first[cellKey(c)]! * 1.6,
+      ),
+      BUDGET,
+    );
+    expect(verdict.failures).toEqual([]);
+  });
+
+  it('is over when the product is slow, which only the build under measurement shows', () => {
+    const verdict = judge(
+      reading(
+        (c) => BUDGET.first[cellKey(c)]! * 1.6,
+        (c) => BUDGET.first[cellKey(c)]!,
+      ),
+      BUDGET,
     );
     expect(verdict.ok).toBe(false);
+    expect(verdict.failures.filter((f) => f.includes('the first build took'))).toHaveLength(12);
+  });
+
+  it('fails a cell the first build was not measured at, rather than passing it', () => {
+    const cells = reading(() => 100).map((cell) => {
+      if (cellKey(cell) !== `before an edit | warm | ${BUDGET.large}`) return cell;
+      const { first: _, ...alone } = cell;
+      return alone;
+    });
+    const verdict = judge(cells, BUDGET);
+    expect(verdict.ok).toBe(false);
     expect(verdict.failures).toEqual([
-      'before an edit | warm | 3000: the budget has no first measurement for this cell',
+      'before an edit | warm | 3000: the first build was not measured for this cell',
     ]);
   });
 
   it('fails a reading that lacks one of the two sizes', () => {
     const verdict = judge(
       reading(() => 100).filter((c) => c.size === BUDGET.small),
-      HUNDRED,
+      BUDGET,
     );
     expect(verdict.ok).toBe(false);
     expect(verdict.failures.filter((f) => f.includes('not measured at both'))).toHaveLength(6);
@@ -154,6 +195,7 @@ describe('the issue the verdict opens', () => {
     };
   };
   const readingOf = (cells: Cell[]) => ({
+    firstCommit: BUDGET.firstCommit,
     runs: 5,
     sizes: [BUDGET.small, BUDGET.large],
     generatedInSeconds: 1,
@@ -165,28 +207,32 @@ describe('the issue the verdict opens', () => {
 
   it('says nothing when the reading is within the budget', () => {
     const issues = book();
-    expect(tellSomebody(fine, HUNDRED, issues, 'a run')).toBe('nothing');
+    expect(tellSomebody(fine, BUDGET, issues, 'a run')).toBe('nothing');
     expect(issues.done).toEqual([]);
   });
 
   it('opens one issue under a title that never changes when the reading is over', () => {
     const issues = book();
-    expect(tellSomebody(over, HUNDRED, issues, 'a run')).toBe('opened');
+    expect(tellSomebody(over, BUDGET, issues, 'a run')).toBe('opened');
     expect(issues.done).toEqual([`open ${THE_TITLE}`]);
   });
 
   it('comments on the issue that is already open, and opens no second', () => {
     const issues = book('41');
-    expect(tellSomebody(over, HUNDRED, issues, 'a run')).toBe('commented');
+    expect(tellSomebody(over, BUDGET, issues, 'a run')).toBe('commented');
     expect(issues.done).toEqual(['comment on 41']);
   });
 
   it('prints the table the pull request and the summary carry: size, command, cache and median', () => {
-    const table = tableOf(over, HUNDRED);
-    expect(table).toContain('| 3000 | before an edit | cold | 1000 ms |');
+    const table = tableOf(over, BUDGET);
+    const then = BUDGET.first['before an edit | cold | 3000'];
+    expect(table).toContain(
+      `| 3000 | before an edit | cold | 1000 ms | 1000 to 1000 ms | 100 ms | 100 to 100 ms | 10.00 | ${then} ms |`,
+    );
     expect(table).toContain('| 1000 | session start, the notes | warm | 100 ms |');
+    expect(table).toContain(BUDGET.firstCommit);
     expect(table).toContain('Verdict: OVER the budget.');
-    expect(tableOf(fine, HUNDRED)).toContain('Verdict: within the budget.');
+    expect(tableOf(fine, BUDGET)).toContain('Verdict: within the budget.');
   });
 });
 
@@ -227,7 +273,11 @@ describe('the budget file', () => {
     expect(BUDGET).toMatchObject({ ratio: 3, factor: 1.5, small: 1000, large: 3000, runs: 5 });
   });
 
-  it('carries a first measurement for every cell, and nothing for a cell that is not measured', () => {
+  it('names the commit of the first build in full', () => {
+    expect(BUDGET.firstCommit).toMatch(/^[0-9a-f]{40}$/);
+  });
+
+  it('keeps the milliseconds of the first runner for every cell, and for no other', () => {
     const cells = reading(() => 0)
       .map(cellKey)
       .sort();
@@ -254,6 +304,14 @@ describe('the weekly run', () => {
       /if: \$\{\{ needs\.measure\.outputs\.over == 'true' && github\.event_name != 'pull_request' \}\}/,
     );
     expect(workflow).not.toMatch(/contents: write|pull-requests: write/);
+  });
+
+  it('builds the commit the budget names and measures it beside the one checked out', () => {
+    expect(workflow).toContain(`ref: ${BUDGET.firstCommit}`);
+    expect(workflow).toContain('path: the-first-build');
+    expect(workflow).toContain('pnpm --dir the-first-build install --frozen-lockfile');
+    expect(workflow).toContain('pnpm --dir the-first-build build');
+    expect(workflow).toContain('--first the-first-build');
   });
 
   it('runs the generator and the commands in a home of its own, with nothing else from the runner', () => {
