@@ -84,7 +84,10 @@ function snapshot(dir: string): Record<string, string> {
       const path = join(at, entry.name);
       const rel = path.slice(dir.length + 1);
       if (entry.isDirectory()) walk(path);
-      else if (!rel.startsWith('.mnema/private/') || rel.includes('/stack-hooks/')) {
+      else if (
+        !rel.endsWith('projection.db') &&
+        (!rel.startsWith('.mnema/private/') || rel.includes('/stack-hooks/'))
+      ) {
         found[rel] = sha(readFileSync(path));
       }
     }
@@ -388,6 +391,80 @@ describe('turning a hook off', () => {
     expect(mnema('stack', 'disable', 'hello-stack', 'format').status).toBe(0);
     expect(readFileSync(outside, 'utf8')).toBe(MINE);
     expect(existsSync(approvalsPath())).toBe(false);
+  }, 60_000);
+});
+
+/**
+ * A receipt the program itself wrote, whole and consistent, of the same stack with other bytes: it
+ * binds to its own listing, and its digest is not the one the project adopted.
+ */
+function ofOtherBytes(): void {
+  writeFileSync(join(source, 'hooks/format.sh'), '#!/bin/sh\necho other\n');
+  const into = join(sandbox, 'other-bytes');
+  install('--to', into);
+  writeFileSync(receiptPath(), readFileSync(join(into, '.mnema-stacks', 'hello-stack.json')));
+}
+
+describe('a receipt that binds to its listing and not to the adoption', () => {
+  it.each([
+    ['names another digest than the adopted one', ofOtherBytes, 'tree adopted'],
+    [
+      'has no adoption standing',
+      () => {
+        const kept = readFileSync(receiptPath());
+        expect(mnema('stack', 'remove', 'hello-stack').status).toBe(0);
+        writeFileSync(receiptPath(), kept);
+      },
+      'no adoption of hello-stack stands',
+    ],
+  ])(
+    'turns no hook on and exports nothing when it %s',
+    (_what, change, said) => {
+      install();
+      expect(enable('note').status).toBe(0);
+      change();
+      const before = snapshot(project);
+      const out = join(sandbox, 'out');
+      for (const argv of [
+        ['export', 'hello-stack', out],
+        ['remove', 'hello-stack'],
+      ]) {
+        const ran = mnema('stack', ...argv);
+        expect(ran.status).toBe(1);
+        expect(ran.err).toContain('STACK_RECEIPT_REFUSED');
+        expect(ran.err).toContain(said);
+      }
+      const on = enable('format');
+      expect(on.status).toBe(1);
+      expect(on.out).toContain('STACK_RECEIPT_REFUSED');
+      expect(on.out).toContain(said);
+      expect(existsSync(out)).toBe(false);
+      expect(snapshot(project)).toEqual(before);
+      expect(mnema('stack', 'disable', 'hello-stack', 'note').status).toBe(0);
+    },
+    60_000,
+  );
+
+  it.each([
+    ['under a name given with --as', ['--as', 'mine'], 'mine'],
+    ['in the global scope', ['--scope', 'global'], 'hello-stack'],
+  ])(
+    'leaves enable and export as they were %s',
+    (_what, extra, name) => {
+      install(...extra);
+      expect(enable('format', name).status).toBe(0);
+      const out = join(sandbox, 'out');
+      expect(mnema('stack', 'export', name, out).status).toBe(0);
+      expect(existsSync(join(out, 'agents/greeter.md'))).toBe(true);
+    },
+    60_000,
+  );
+
+  it('asks no record about a folder written with --to', () => {
+    const into = join(sandbox, 'into');
+    install('--to', into);
+    const out = join(sandbox, 'out');
+    expect(mnema('stack', 'export', 'hello-stack', out, '--to', into).status).toBe(0);
   }, 60_000);
 });
 

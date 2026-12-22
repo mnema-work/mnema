@@ -24,8 +24,10 @@ import { chainRootForScope } from '@mnema/core';
 import { checkName, refusePath } from '@mnema/stacks';
 import { oneLine } from '../one-line.js';
 import {
+  againstTheRecord,
   badReceiptPaths,
   carriesTheListing,
+  type FactState,
   folders,
   NO_LISTING,
   type Receipt,
@@ -37,9 +39,9 @@ import {
   type StackTarget,
   sha256,
   short,
-  standingAdoption,
   type Where,
   whereOf,
+  whyNotAdopted,
   writeNew,
 } from './stack-install.js';
 import { standingIn } from './stack-standing.js';
@@ -114,13 +116,6 @@ export function findEntry(
 
 /** A file against what the receipt says was written. */
 export type FileState = 'as written' | 'changed' | 'gone';
-
-/** The record against the receipt, for a tree. */
-export type FactState =
-  | { readonly kind: 'agrees' }
-  | { readonly kind: 'no adoption' }
-  | { readonly kind: 'differs'; readonly adopted: string }
-  | { readonly kind: 'not recorded' };
 
 /** Where a person's approvals of hooks are kept, or `undefined` for a folder of one's own. */
 export function approvalsOf(where: Where, target: StackTarget): string | undefined {
@@ -217,15 +212,11 @@ function hookStates(entry: Entry, receipt: Receipt): HookState[] {
   });
 }
 
-function factOf(entry: Entry, receipt: Receipt): FactState {
+export function factOf(entry: Entry, receipt: Receipt): FactState {
   const { where, target } = entry;
   if ('to' in target || where.trees === undefined) return { kind: 'not recorded' };
   const root = chainRootForScope(where.trees, target.scope);
-  const standing = root === undefined ? undefined : standingAdoption(root, entry.name);
-  if (standing === undefined) return { kind: 'no adoption' };
-  return standing.digest === receipt.digest
-    ? { kind: 'agrees' }
-    : { kind: 'differs', adopted: standing.digest };
+  return againstTheRecord(root, entry.name, receipt.digest);
 }
 
 /** Looks at one entry: its files against its receipt, its receipt against the record. */
@@ -498,6 +489,8 @@ export function exportInstalled(
       `the receipt of ${oneLine(entry.name)} is refused (${oneLine(i.refused ?? '')}). Nothing was exported.`,
     );
   }
+  const why = whyNotAdopted(i.fact, entry.name, entry.target, entry.receipt.digest);
+  if (why !== undefined) return refuse('STACK_RECEIPT_REFUSED', `${why} Nothing was exported.`);
   const into = resolve(ctx.cwd, folder);
   const stat = lstatSync(into, { throwIfNoEntry: false });
   if (

@@ -32,6 +32,7 @@ import {
   type Approvals,
   approvalsOf,
   type Entry,
+  factOf,
   findEntry,
   readApprovals,
   scriptPath,
@@ -45,6 +46,7 @@ import {
   type StackTarget,
   sha256,
   whereOf,
+  whyNotAdopted,
   writeNew,
 } from './stack-install.js';
 import type { SourceRead } from './stack-source.js';
@@ -59,8 +61,8 @@ export interface HookOffer {
 }
 
 /**
- * Works out what turning `hookName` on would approve, writing nothing: the source must be the very
- * stack the receipt keeps the digest of, its manifest must declare the hook, and the receipt must
+ * Works out what turning `hookName` on would approve, writing nothing: the record must stand on the
+ * receipt's digest, the source must be the very stack of that digest, its manifest must declare the hook, and the receipt must
  * say of it what the source says.
  */
 export function offerHook(
@@ -81,6 +83,8 @@ export function offerHook(
       'a stack written with --to governs nothing and has no tree to keep an approval in. No hook was turned on.',
     );
   }
+  const why = whyNotAdopted(factOf(entry, receipt), entry.name, entry.target, receipt.digest);
+  if (why !== undefined) return refuse('STACK_RECEIPT_REFUSED', `${why} No hook was turned on.`);
   const report = validateStackFiles(read.files, read.problems);
   if (!report.ok || report.manifest === undefined || report.digest === undefined) {
     return refuse(

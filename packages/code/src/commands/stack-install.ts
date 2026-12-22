@@ -1026,6 +1026,48 @@ export function standingAdoption(root: string, name: string): { digest: string }
   return standing;
 }
 
+/** The record against the receipt, for a tree. */
+export type FactState =
+  | { readonly kind: 'agrees' }
+  | { readonly kind: 'no adoption' }
+  | { readonly kind: 'differs'; readonly adopted: string }
+  | { readonly kind: 'not recorded' };
+
+/**
+ * The digest a receipt keeps against the adoption standing under `name` in the tree at `root`: the
+ * one comparison, asked by every verb that reports on a receipt or acts on one.
+ */
+export function againstTheRecord(
+  root: string | undefined,
+  name: string,
+  digest: string,
+): FactState {
+  const standing = root === undefined ? undefined : standingAdoption(root, name);
+  if (standing === undefined) return { kind: 'no adoption' };
+  return standing.digest === digest
+    ? { kind: 'agrees' }
+    : { kind: 'differs', adopted: standing.digest };
+}
+
+/**
+ * Why nothing is done on the word of a receipt the record does not stand behind, or `undefined`
+ * when it does, or when there is no record to ask (`--to`).
+ */
+export function whyNotAdopted(
+  fact: FactState,
+  name: string,
+  target: StackTarget,
+  digest: string,
+): string | undefined {
+  if ('to' in target) return undefined;
+  if (fact.kind === 'no adoption') {
+    return `no adoption of ${name} stands in the ${target.scope} tree, so its receipt is nobody's.`;
+  }
+  return fact.kind === 'differs'
+    ? `the receipt of ${name} names ${short(digest)} and the ${target.scope} tree adopted ${short(fact.adopted)}.`
+    : undefined;
+}
+
 /** Every folder a target may hold a stack's files in: what a receipt's path has to sit under. */
 export function placeFolders(side: 'project' | 'user'): string[] {
   return [...folders('skills', side).folders.keys(), ...folders('agents', side).folders.keys()];
@@ -1147,15 +1189,9 @@ export function removeInstalledStack(
     // The fact is the record's, never the receipt's: the adoption standing under this name has to
     // be the bytes the receipt says were written, or the receipt is somebody else's word.
     const root = chainRootForScope(trees, scope) as string;
-    const standing = standingAdoption(root, input.name);
-    if (standing === undefined || standing.digest !== receipt.digest) {
-      return refuse(
-        'STACK_RECEIPT_REFUSED',
-        standing === undefined
-          ? `no adoption of ${input.name} stands in the ${scope} tree, so its receipt is nobody's. Nothing was removed.`
-          : `the receipt of ${input.name} names ${short(receipt.digest)} and the ${scope} tree adopted ${short(standing.digest)}. Nothing was removed.`,
-      );
-    }
+    const fact = againstTheRecord(root, input.name, receipt.digest);
+    const why = whyNotAdopted(fact, input.name, input.target, receipt.digest);
+    if (why !== undefined) return refuse('STACK_RECEIPT_REFUSED', `${why} Nothing was removed.`);
     const removedFact = removeStack(
       {
         writer,
