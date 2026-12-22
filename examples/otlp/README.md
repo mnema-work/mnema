@@ -16,7 +16,9 @@ What leaves the machine is the envelope of each event and nothing else: its time
 start and end, and five attributes, `mnema.kind`, `mnema.subject`, `mnema.who`, `mnema.role` and
 `mnema.scope`. The words are not in it: no title, no rationale, no note, nothing of what the
 timeline carries under `event`, which the filter never reads. The trace is named after the
-record (its id without the dashes), and the resource is `service.name` `mnema`.
+record (its id without the dashes), each span id after the record and the event's place in it, and
+the resource is `service.name` `mnema`. Sending the trace to Langfuse or Phoenix is on
+[its own page](../../docs/a-timeline-in-langfuse-or-phoenix.md).
 
 It is a one-way copy. A backend holds what it was sent where anyone with its keys can change or
 delete it, and nothing in the copy proves it matches the record, so `mnema verify` is still how a

@@ -237,6 +237,7 @@ claim about the agent hosts is held, and which are not held yet, is in [`docs/ev
   [Switching off what is handed to a model](docs/switching-off-what-is-handed-to-a-model.md) ·
   [The session journal and compaction](docs/the-session-journal-and-compaction.md) ·
   [The ledger of caught failures](docs/the-ledger-of-caught-failures.md) · [As an MCP server](docs/as-an-mcp-server.md) ·
+  [A timeline in Langfuse or Phoenix](docs/a-timeline-in-langfuse-or-phoenix.md) ·
   [Features](docs/features.md) · [Where it fits](docs/where-it-fits.md) ·
   [mnema next to a folder of ADRs](docs/mnema-next-to-a-folder-of-adrs.md) ·
   [The OWASP Top 10 for Agentic Applications](docs/owasp-agentic-top-10.md) ·
