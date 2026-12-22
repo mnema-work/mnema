@@ -3,9 +3,10 @@
  * THE GITLAB TEMPLATE RUNS WHAT ITS HEADER SAYS, ON THE BASE IT NAMES.
  *
  * `examples/gitlab/mnema-record.gitlab-ci.yml` is the file a team on GitLab starts from to hold a
- * merge request to the record of its base. Nothing in this repository runs it: GitLab does, in a
- * project this repository never sees. So its lines are what is held here, read as text the way
- * the cases over `.github/workflows/` read theirs, because no YAML parser is a dependency.
+ * merge request to the record of its base. GitLab runs it, in a project this repository never sees;
+ * `the-gitlab-template-runs.test.ts` runs its script lines in a scratch repository. What is held
+ * here is what the file says, read as text the way the cases over `.github/workflows/` read theirs,
+ * because no YAML parser is a dependency.
  *
  * What it holds: the whole history (`GIT_DEPTH: "0"`), a rule for merge request pipelines, and three
  * script steps in order: the install line of `docs/install.md` (read from that page, so the two
