@@ -37,6 +37,10 @@ const ENTRIES = [
   'before-restore/',
   // packages/core/src/topology/backup/aside.ts:92, asidePlaceInHome
   'restoring.lock',
+  // packages/code/src/swallowed-ledger.ts:54, SWALLOWED_DIR; plugin/hooks/swallowed.mjs writes it too
+  'log/',
+  // packages/code/src/inherited-record.ts:164, homeOf
+  'inherited/',
 ] as const;
 
 /** A section of a page: from its `## ` heading to the next `## `, or undefined when there is none. */
