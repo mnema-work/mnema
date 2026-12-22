@@ -1206,6 +1206,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/a-stack-goes-where-nothing-is.test.ts': 8,
   'packages/code/tests/a-stack-is-handled-through-the-program.test.ts': 6,
   'packages/code/tests/a-stack-is-looked-at-against-its-receipt.test.ts': 8,
+  'packages/code/tests/a-stack-receipt-is-bound-to-its-adoption.test.ts': 9,
   'packages/code/tests/a-state-is-a-position.test.ts': 8,
   'packages/code/tests/a-sticky-pattern-answers-differently-each-call.test.ts': 3,
   'packages/code/tests/a-stopped-import-fails-the-run.test.ts': 1,

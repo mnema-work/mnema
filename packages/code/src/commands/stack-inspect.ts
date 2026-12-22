@@ -12,18 +12,22 @@
  *
  * THE TWO COMPARISONS. The files against the receipt: each is as written, changed, or gone. The
  * receipt against the fact: the digest the receipt keeps against the digest of the adoption the
- * record stands on. The fact carries a digest and not a file list, so it cannot judge a file
- * alone; what it can judge is whether the receipt is the receipt of what was adopted.
+ * record stands on. The fact carries a digest and not a file list, so the receipt carries the
+ * listing the digest is of, and `readReceipt` refuses one whose files or hooks are not that
+ * listing's. A receipt with no listing, as 0.1.10 and earlier wrote it, is said to be compared
+ * with itself alone, and that is no departure.
  */
 
 import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chainRootForScope } from '@mnema/core';
-import { checkName } from '@mnema/stacks';
+import { checkName, refusePath } from '@mnema/stacks';
 import { oneLine } from '../one-line.js';
 import {
   badReceiptPaths,
+  carriesTheListing,
   folders,
+  NO_LISTING,
   type Receipt,
   readReceipt,
   refuse,
@@ -157,6 +161,8 @@ export function readApprovals(dir: string, name: string): Approvals | 'refused' 
     ) {
       return 'refused';
     }
+    // The file is opened and deleted by this name, so it is held to the form a hook's is.
+    if (!hook.file.startsWith('hooks/') || refusePath(hook.file) !== undefined) return 'refused';
   }
   return value as Approvals;
 }
@@ -192,7 +198,11 @@ function hookStates(entry: Entry, receipt: Receipt): HookState[] {
     if (approvals === 'refused') return { ...base, state: 'altered' as const };
     const approved = approvals.hooks[h.name];
     if (approved === undefined) return { ...base, state: 'off' as const };
-    if (approvals.digest !== receipt.digest || approved.sha256 !== h.sha256) {
+    if (
+      approvals.digest !== receipt.digest ||
+      approved.sha256 !== h.sha256 ||
+      approved.file !== h.file
+    ) {
       return { ...base, state: 'stale' as const };
     }
     try {
@@ -297,6 +307,7 @@ export function listLines(ctx: StackContext, target: StackTarget | undefined): s
         isSound(i) ? 'sound' : 'DEPARTS',
       ].join('  '),
     );
+    if (!carriesTheListing(entry.receipt)) lines.push(`  ${NO_LISTING}`);
   }
   return lines.length === 0 ? ['No stack is installed.'] : lines;
 }
@@ -322,6 +333,7 @@ export function listJson(ctx: StackContext, target: StackTarget | undefined): st
       hooks: i.hooks.length,
       hooksOn: i.hooks.filter((h) => h.state === 'on').length,
       sound: isSound(i),
+      ...(carriesTheListing(entry.receipt) ? {} : { unbound: true }),
     };
   });
   return JSON.stringify({ stacks });
@@ -341,6 +353,7 @@ export function showLines(i: Inspection): string[] {
     `version   ${oneLine(r.version)}`,
     `digest    ${r.digest}`,
     `record    ${factWords(i.fact)}`,
+    ...(carriesTheListing(r) ? [] : [`note      ${NO_LISTING}`]),
     `Files (${i.files.length}):`,
     ...i.files.map((f) => `  ${oneLine(f.path)}  ${f.state}`),
   ];
@@ -365,6 +378,7 @@ export function diffLines(i: Inspection): string[] {
     `${called(entry, entry.receipt)}  ${labelOf(entry.target)}`,
     ...i.files.map((f) => `  ${MARK[f.state]} ${oneLine(f.path)}  ${f.state}`),
     `Against the record: ${factWords(i.fact)}.`,
+    ...(carriesTheListing(entry.receipt) ? [] : [`Note: ${NO_LISTING}.`]),
   ];
 }
 
@@ -389,6 +403,13 @@ export function problemsOf(i: Inspection): string[] {
     }
   }
   return out;
+}
+
+/** One line for each stack looked at whose receipt carries no listing: said, and no departure. */
+export function noListingNotes(entries: readonly Entry[]): string[] {
+  return entries
+    .filter((e) => e.receipt !== undefined && !carriesTheListing(e.receipt))
+    .map((e) => `${oneLine(e.name)} (${labelOf(e.target)}): ${NO_LISTING}`);
 }
 
 /**

@@ -659,6 +659,10 @@ const CLASSIFIED: Readonly<Record<string, { verdict: Verdict; why: string }>> = 
     verdict: 'collapsed',
     why: 'a path read out of the receipt, the same as the line above it',
   },
+  'stack.ts «  left in place: {}» #1': {
+    verdict: 'collapsed',
+    why: 'a path read out of the receipt, the same as the lines above it',
+  },
   'stack.ts «  skipped, changed since it was written: {}» #1': {
     verdict: 'collapsed',
     why: 'a path read out of the receipt, the same as the lines of `remove`',
@@ -1289,7 +1293,8 @@ describe('every line this wiring words is classified', () => {
     // 219 with the line a pull prints for a link that stands where an untracked tail was.
     // 223 with the four lines `witness sigstore-check` words, over a bundle and over a tree it did not read.
     // 218 with the six sentences of a switched-on channel collapsed into one line over the product's own table.
-    expect(FOUND.sites.length).toBe(218);
+    // 219 with the path `stack remove` leaves in place on a receipt that carries no listing.
+    expect(FOUND.sites.length).toBe(219);
   });
 
   it('reads the verdict off the source rather than believing the table', () => {
@@ -1309,9 +1314,9 @@ describe('every line this wiring words is classified', () => {
   it('found sites of both kinds, and the scanner sees a tag when there is one', () => {
     // Neither arm of the case above may be empty, or half of it is vacuous.
     const verdicts = Object.values(CLASSIFIED).map((said) => said.verdict);
-    expect(verdicts.filter((verdict) => verdict === 'collapsed').length).toBe(130);
+    expect(verdicts.filter((verdict) => verdict === 'collapsed').length).toBe(131);
     expect(verdicts.filter((verdict) => verdict === 'minted').length).toBe(88);
-    expect(FOUND.sites.filter((site) => site.tagged).length).toBe(130);
+    expect(FOUND.sites.filter((site) => site.tagged).length).toBe(131);
   });
 
   it('every reason says where the value comes from', () => {
@@ -1549,6 +1554,7 @@ const UNREACHABLE: Readonly<Record<string, string>> = {
   'stack.ts «  kept, changed since it was written: {}» #1':
     'a receipt path holding a control character is refused whole before anything is listed',
   'stack.ts «  already gone: {}» #1': 'the same refusal as the line above',
+  'stack.ts «  left in place: {}» #1': 'the same refusal as the line above',
   'stack.ts «  skipped, changed since it was written: {}» #1':
     'a receipt path holding a control character is refused whole before anything is listed',
   'stack.ts «Exported {}: {} files into {}.» #1':

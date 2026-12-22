@@ -16,23 +16,37 @@
  * script and the approval to the receipt, so a script or a stack that changed since is `stale` or
  * `altered`, never on.
  *
- * A HOOK NAME IS DATA, NEVER A PATH. It is matched, byte for byte, against the hooks the receipt
- * declares; the folder the script lives in comes from the receipt's `file`, which the receipt's
- * reader has already held to `hooks/` and to a relative path with nothing that climbs.
+ * A HOOK NAME IS DATA, NEVER A PATH. To turn one on it is matched, byte for byte, against the hooks
+ * the source's `stack.json` declares, and the file, event, description and hash come from that
+ * source, whose digest is the receipt's; a receipt that says otherwise is refused. To turn one off
+ * only what was approved is read: the file is the approvals file's, which its reader holds to
+ * `hooks/` and to a relative path with nothing that climbs, so an approval is taken back whether
+ * the receipt is there, refused or gone.
  */
 
-import { lstatSync, mkdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { validateStackFiles } from '@mnema/stacks';
+import { checkName, validateStackFiles } from '@mnema/stacks';
 import { oneLine } from '../one-line.js';
 import {
   type Approvals,
   approvalsOf,
   type Entry,
+  findEntry,
   readApprovals,
   scriptPath,
 } from './stack-inspect.js';
-import { type ReceiptHook, refuse, type StackRefused, sha256, writeNew } from './stack-install.js';
+import {
+  type ReceiptHook,
+  refuse,
+  type StackContext,
+  type StackRefused,
+  type StackScope,
+  type StackTarget,
+  sha256,
+  whereOf,
+  writeNew,
+} from './stack-install.js';
 import type { SourceRead } from './stack-source.js';
 
 /** What a person is shown before they say yes. */
@@ -40,13 +54,14 @@ export interface HookOffer {
   readonly ok: true;
   readonly hook: ReceiptHook;
   readonly script: Uint8Array;
-  /** The hook's own words, from the stack's manifest. */
+  /** The hook's own words, from the source's manifest. */
   readonly description: string;
 }
 
 /**
- * Works out what turning `hookName` on would approve, writing nothing: the receipt must declare
- * it, and the source must be the very stack the receipt keeps the digest of.
+ * Works out what turning `hookName` on would approve, writing nothing: the source must be the very
+ * stack the receipt keeps the digest of, its manifest must declare the hook, and the receipt must
+ * say of it what the source says.
  */
 export function offerHook(
   entry: Entry,
@@ -66,18 +81,6 @@ export function offerHook(
       'a stack written with --to governs nothing and has no tree to keep an approval in. No hook was turned on.',
     );
   }
-  const declared = receipt.hooks ?? [];
-  const hook = declared.find((h) => h.name === hookName);
-  if (hook === undefined) {
-    return refuse(
-      'STACK_HOOK_UNKNOWN',
-      `${oneLine(entry.name)} declares no hook called ${JSON.stringify(oneLine(hookName))}` +
-        (declared.length === 0
-          ? ', or none at all.'
-          : `; it declares ${declared.map((h) => oneLine(h.name)).join(', ')}.`) +
-        ' No hook was turned on.',
-    );
-  }
   const report = validateStackFiles(read.files, read.problems);
   if (!report.ok || report.manifest === undefined || report.digest === undefined) {
     return refuse(
@@ -93,20 +96,40 @@ export function offerHook(
         'a hook is approved only as the very bytes that were installed. No hook was turned on.',
     );
   }
-  const file = read.files.find((f) => f.path === hook.file);
-  if (file === undefined || sha256(file.bytes) !== hook.sha256) {
+  const declared = report.manifest.hooks ?? [];
+  const declaredBy = declared.find((h) => h.name === hookName);
+  if (declaredBy === undefined) {
     return refuse(
-      'STACK_HOOK_SOURCE_DIFFERS',
-      `the source's ${oneLine(hook.file)} is not the script the receipt keeps. No hook was turned on.`,
+      'STACK_HOOK_UNKNOWN',
+      `${oneLine(entry.name)} declares no hook called ${JSON.stringify(oneLine(hookName))}` +
+        (declared.length === 0
+          ? ', or none at all.'
+          : `; it declares ${declared.map((h) => oneLine(h.name)).join(', ')}.`) +
+        ' No hook was turned on.',
     );
   }
-  const declaredBy = report.manifest.hooks?.find((h) => h.name === hook.name);
-  return {
-    ok: true,
-    hook,
-    script: file.bytes,
-    description: declaredBy?.description ?? '',
+  // A valid stack holds every file a hook declares.
+  const script = read.files.find((f) => f.path === declaredBy.file)?.bytes as Uint8Array;
+  const hook: ReceiptHook = {
+    name: declaredBy.name,
+    event: declaredBy.event,
+    file: declaredBy.file,
+    sha256: sha256(script),
   };
+  const kept = receipt.hooks?.find((h) => h.name === hook.name);
+  if (
+    kept === undefined ||
+    kept.event !== hook.event ||
+    kept.file !== hook.file ||
+    kept.sha256 !== hook.sha256
+  ) {
+    return refuse(
+      'STACK_RECEIPT_REFUSED',
+      `the receipt of ${oneLine(entry.name)} does not say of the hook ${oneLine(hook.name)} what the ` +
+        'stack says. No hook was turned on.',
+    );
+  }
+  return { ok: true, hook, script, description: declaredBy.description };
 }
 
 /** The lines shown before the question: the hook, then its script whole. */
@@ -166,33 +189,69 @@ export function turnHookOn(
   return { ok: true, script: at };
 }
 
-/** Takes the approval of one hook back, and the script kept with it. */
+/** The approvals folders of the targets named (the three trees when none is) that hold `stack`. */
+function approvalsFor(ctx: StackContext, stack: string, target: StackTarget | undefined): string[] {
+  if (checkName(stack) !== undefined) return [];
+  const scopes: readonly StackScope[] = ['public', 'private', 'global'];
+  const targets: readonly StackTarget[] =
+    target === undefined ? scopes.map((scope) => ({ scope })) : [target];
+  const dirs = targets.flatMap((t) => {
+    const where = whereOf(ctx, t);
+    const dir = 'ok' in where ? undefined : approvalsOf(where, t);
+    return dir === undefined || readApprovals(dir, stack) === undefined ? [] : [dir];
+  });
+  return [...new Set(dirs)];
+}
+
+/**
+ * Takes the approval of one hook back, and the script kept with it, by what was approved alone.
+ * Where nothing was approved under that name, the installed stack says whether there is such a hook.
+ */
 export function turnHookOff(
-  entry: Entry,
+  ctx: StackContext,
+  stack: string,
   hookName: string,
+  target: StackTarget | undefined,
 ): { ok: true; was: 'on' | 'off' } | StackRefused {
-  const dir = approvalsOf(entry.where, entry.target);
-  const declared = (entry.receipt?.hooks ?? []).find((h) => h.name === hookName);
-  if (dir === undefined || declared === undefined) {
+  const holding = approvalsFor(ctx, stack, target).filter((dir) => {
+    const approvals = readApprovals(dir, stack);
+    return approvals === 'refused' || Object.hasOwn(approvals?.hooks ?? {}, hookName);
+  });
+  if (holding.length > 1) {
     return refuse(
-      'STACK_HOOK_UNKNOWN',
-      `${oneLine(entry.name)} declares no hook called ${JSON.stringify(oneLine(hookName))}. Nothing was changed.`,
+      'STACK_AMBIGUOUS',
+      `${JSON.stringify(oneLine(stack))} holds approvals in the project and in your home; name one with --scope.`,
     );
   }
-  const approvals = readApprovals(dir, entry.name);
-  const at = scriptPath(dir, entry.name, declared.file);
-  const stored = lstatSync(at, { throwIfNoEntry: false });
-  if (stored?.isFile() === true) unlinkSync(at);
-  if (approvals === undefined || approvals === 'refused') {
-    if (approvals === 'refused') unlinkSync(join(dir, `${entry.name}.json`));
+  const dir = holding[0];
+  if (dir === undefined) {
+    const found = findEntry(ctx, stack, target);
+    if ('ok' in found) return found;
+    // A folder written with --to keeps no approvals, so there is nothing to take back.
+    return approvalsOf(found.where, found.target) !== undefined &&
+      (found.receipt?.hooks ?? []).some((h) => h.name === hookName)
+      ? { ok: true, was: 'off' }
+      : refuse(
+          'STACK_HOOK_UNKNOWN',
+          `${oneLine(stack)} declares no hook called ${JSON.stringify(oneLine(hookName))}. Nothing was changed.`,
+        );
+  }
+  const file = join(dir, `${stack}.json`);
+  const approvals = readApprovals(dir, stack) as Approvals | 'refused';
+  if (approvals === 'refused') {
+    // Nothing in it can be read, so every approval goes, and the scripts kept for them.
+    unlinkSync(file);
+    rmSync(join(dir, stack), { recursive: true, force: true });
     return { ok: true, was: 'off' };
   }
-  const { [declared.name]: was, ...rest } = approvals.hooks;
-  if (Object.keys(rest).length === 0) unlinkSync(join(dir, `${entry.name}.json`));
+  const { [hookName]: was, ...rest } = approvals.hooks;
+  const at = scriptPath(dir, stack, (was as { file: string }).file);
+  if (lstatSync(at, { throwIfNoEntry: false })?.isFile() === true) unlinkSync(at);
+  if (Object.keys(rest).length === 0) unlinkSync(file);
   else {
-    const temp = join(dir, `${entry.name}.json.part`);
+    const temp = join(dir, `${stack}.json.part`);
     writeFileSync(temp, `${JSON.stringify({ digest: approvals.digest, hooks: rest }, null, 2)}\n`);
-    renameSync(temp, join(dir, `${entry.name}.json`));
+    renameSync(temp, file);
   }
-  return { ok: true, was: was === undefined ? 'off' : 'on' };
+  return { ok: true, was: 'on' };
 }

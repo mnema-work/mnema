@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { stackDigest, stackListing } from '../src/digest.js';
+import { listingBytes, listingEntries, stackDigest, stackListing } from '../src/digest.js';
 import { readStackFiles } from '../src/files.js';
 import { validateStack } from '../src/validate.js';
 import { cleanScratch, DIGEST_SH, HELLO_STACK, put, scratchStack } from './support.js';
@@ -35,6 +35,15 @@ describe('the digest of a stack', () => {
     const shell = execFileSync('sh', [DIGEST_SH, HELLO_STACK, '--listing']);
     expect(Buffer.from(shell).equals(Buffer.from(listing as Uint8Array))).toBe(true);
     expect(Buffer.from(shell).toString('utf8').startsWith('LICENSE\0')).toBe(true);
+  });
+
+  it('writes the same bytes from its lines, in whatever order they come', () => {
+    const { files } = readStackFiles(HELLO_STACK);
+    const lines = listingEntries(files);
+    const bytes = Buffer.from(stackListing(files) as Uint8Array);
+    expect(Buffer.from(listingBytes(lines)).equals(bytes)).toBe(true);
+    expect(Buffer.from(listingBytes([...lines].reverse())).equals(bytes)).toBe(true);
+    expect(lines.map((e) => e.path)[0]).toBe('LICENSE');
   });
 
   it('agrees with the shell over names that sort differently by bytes than by habit', () => {

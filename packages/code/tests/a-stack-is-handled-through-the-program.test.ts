@@ -348,7 +348,9 @@ describe('a receipt that cannot be believed', () => {
       typed: 'x',
     });
     expect(on.err).toContain('STACK_RECEIPT_REFUSED');
-    writeFileSync(receipt, JSON.stringify({ ...real, digest: 'a'.repeat(64) }));
+    // With no listing the receipt binds to nothing, so what is left is the record's own check.
+    const { listing: _listing, manifest: _manifest, ...unbound } = real;
+    writeFileSync(receipt, JSON.stringify({ ...unbound, digest: 'a'.repeat(64) }));
     expect((await mnema(['stack', 'diff', 'hello-stack'])).out).toContain(
       "not the receipt's digest",
     );

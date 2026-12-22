@@ -28,8 +28,11 @@
  *
  * WHAT WAS WRITTEN IS KEPT, so removing compares with it. A receipt beside the record of the tree
  * (`<tree>/stacks/<name>.json`; `<folder>/.mnema-stacks/` for `--to`) lists every file written
- * and its SHA-256, and nothing about the machine. Removing deletes a file only when its bytes are
- * still the ones written; a file the person changed stays where it is and is named.
+ * and its SHA-256, and nothing about the machine. It also keeps the stack's listing and the text of
+ * its `stack.json`, and its files and hooks are held to them, and them to the digest the record
+ * adopted (`whyUnbound`). Removing deletes a file only when its bytes are still the ones written;
+ * a file the person changed stays where it is and is named. A receipt with no listing, as 0.1.10
+ * and earlier wrote it, deletes nothing. Held by `a-stack-receipt-is-bound-to-its-adoption`.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -60,10 +63,14 @@ import {
 import { adoptStack, openTreeForWriting, removeStack } from '@mnema/core/write';
 import {
   checkName,
+  type ListingEntry,
+  listingBytes,
+  listingEntries,
   readFrontmatter,
   refusePath,
   type StackFile,
   type StackHook,
+  type StackManifest,
   validateStackFiles,
 } from '@mnema/stacks';
 import { HOST_NAMES, HOSTS, type Place } from '../host-names.js';
@@ -124,6 +131,9 @@ export interface StackPlan {
   readonly unserved: { readonly skills: readonly string[]; readonly agents: readonly string[] };
   /** The hooks the stack declares: listed, never written, never on. */
   readonly hooks: readonly StackHook[];
+  /** The listing the digest is of, and the text of `stack.json`: what the receipt is bound by. */
+  readonly listing: readonly ListingEntry[];
+  readonly manifest: string;
   /** The SHA-256 of each declared hook's script, by hook name: what the receipt keeps. */
   readonly hookHashes: Readonly<Record<string, string>>;
   /**
@@ -250,6 +260,12 @@ export interface Receipt {
    * what a person later approves is held to these bytes. Absent in a receipt older than this.
    */
   readonly hooks?: readonly ReceiptHook[];
+  /**
+   * The listing the digest is the SHA-256 of, and the text of `stack.json`. Absent in a receipt
+   * written by 0.1.10 or earlier, which nothing but the receipt itself then speaks for.
+   */
+  readonly listing?: readonly ListingEntry[];
+  readonly manifest?: string;
 }
 
 /** One declared hook as a receipt keeps it. */
@@ -331,7 +347,106 @@ export function readReceipt(
       return { refused: 'its "hooks" is not a list of declared hooks with their SHA-256' };
     }
   }
-  return value as Receipt;
+  if (r.listing === undefined) return value as Receipt;
+  const why = whyUnbound(value as Receipt);
+  return why === undefined
+    ? (value as Receipt)
+    : { refused: `it does not match the stack's listing it carries: ${why}` };
+}
+
+/** True for a receipt that carries the listing its files and hooks are held to. */
+export const carriesTheListing = (receipt: Receipt): boolean => receipt.listing !== undefined;
+
+/** What is said of a receipt that carries no listing, wherever a stack is looked at. */
+export const NO_LISTING =
+  "its receipt does not carry the stack's listing, so its files are compared only with the receipt";
+
+/** Where a file of the stack at `path` is written, without the host's folder, or `undefined`. */
+function writtenAs(path: string): { kind: 'skills' | 'agents'; rest: string } | undefined {
+  const [top, name, ...more] = path.split('/');
+  if (top === 'skills' && name !== undefined && more.length > 0) {
+    return { kind: 'skills', rest: [name, ...more].join('/') };
+  }
+  return top === 'agents' && name !== undefined && more.length === 0
+    ? { kind: 'agents', rest: name }
+    : undefined;
+}
+
+/**
+ * Why the files and hooks a receipt lists are not the ones of the digest it keeps, or `undefined`
+ * when they are: the listing hashes to the digest, the `stack.json` text to its line of the
+ * listing, the name and version are the manifest's, every file is a skill or an agent of the
+ * listing under a folder of the host table, with its SHA-256, and the hooks are the manifest's.
+ * The files may be fewer than the listing gives, since the host table changes between versions.
+ * That the digest is the adopted one is the record's to say (`standingAdoption`).
+ */
+function whyUnbound(receipt: Receipt): string | undefined {
+  const listing: unknown = receipt.listing;
+  if (
+    !Array.isArray(listing) ||
+    !listing.every((e: unknown) => {
+      const line = e as Partial<Record<keyof ListingEntry, unknown>> | null;
+      return (
+        typeof line === 'object' &&
+        line !== null &&
+        typeof line.path === 'string' &&
+        // Without this two lines could be written as one and hash the same.
+        refusePath(line.path) === undefined &&
+        typeof line.sha256 === 'string' &&
+        HEX64.test(line.sha256)
+      );
+    })
+  ) {
+    return 'its "listing" is not a list of paths with their SHA-256';
+  }
+  const lines = listing as readonly ListingEntry[];
+  if (sha256(listingBytes(lines)) !== receipt.digest) return 'the listing is not of the digest';
+  const listed = new Map(lines.map((e) => [e.path, e.sha256]));
+  const text: unknown = receipt.manifest;
+  if (typeof text !== 'string' || listed.get('stack.json') !== sha256(Buffer.from(text, 'utf8'))) {
+    return 'its "manifest" is not the stack.json of the listing';
+  }
+  let manifest: Partial<StackManifest>;
+  try {
+    manifest = JSON.parse(text) as Partial<StackManifest>;
+  } catch {
+    return 'its "manifest" is not JSON';
+  }
+  if (receipt.name !== manifest?.name || receipt.version !== manifest.version) {
+    return "the name or the version is not the manifest's";
+  }
+  const written = new Map<string, string>();
+  for (const [path, hash] of listed) {
+    const as = writtenAs(path);
+    if (as === undefined) continue;
+    for (const side of ['project', 'user'] as const) {
+      for (const folder of folders(as.kind, side).folders.keys()) {
+        written.set(`${folder}/${as.rest}`, hash);
+      }
+    }
+  }
+  const seen = new Set<string>();
+  for (const file of receipt.files) {
+    if (seen.has(file.path) || written.get(file.path) !== file.sha256) {
+      return `${oneLine(file.path)} is not a file of the listing, or is named twice`;
+    }
+    seen.add(file.path);
+  }
+  const declared = manifest.hooks ?? [];
+  const kept = receipt.hooks ?? [];
+  const same =
+    Array.isArray(declared) &&
+    declared.length === kept.length &&
+    declared.every((hook, i) => {
+      const mine = kept[i] as ReceiptHook;
+      return (
+        mine.name === hook?.name &&
+        mine.event === hook.event &&
+        mine.file === hook.file &&
+        mine.sha256 === listed.get(hook.file)
+      );
+    });
+  return same ? undefined : 'its "hooks" are not the manifest\'s';
 }
 
 /** Every receipt in the given folders that is the receipt its file name says, by that name. */
@@ -479,6 +594,12 @@ export async function planStackInstall(
       );
     }
   }
+  const manifestBytes = read.files.find((f) => f.path === 'stack.json')?.bytes as Uint8Array;
+  const manifestText = Buffer.from(manifestBytes).toString('utf8');
+  // The receipt keeps this text and hashes it back, so it has to give the same bytes.
+  if (!Buffer.from(manifestText, 'utf8').equals(manifestBytes)) {
+    return refuse('STACK_INVALID', 'stack.json is not UTF-8 text. Nothing was written.');
+  }
   const where = whereOf(ctx, input.target);
   if ('ok' in where) return where;
 
@@ -530,6 +651,8 @@ export async function planStackInstall(
     files,
     unserved: { skills: skills.none, agents: agents.none },
     hooks: manifest.hooks ?? [],
+    listing: listingEntries(read.files),
+    manifest: manifestText,
     hookHashes: Object.fromEntries(
       (manifest.hooks ?? []).flatMap((h) => {
         const script = read.files.find((f) => f.path === h.file);
@@ -773,6 +896,8 @@ function writePlan(plan: StackPlan, where: Where): void {
               sha256: plan.hookHashes[h.name] ?? '',
             })),
           }),
+      listing: plan.listing,
+      manifest: plan.manifest,
     };
     mkdirSync(where.receipts, { recursive: true });
     writeNew(
@@ -885,6 +1010,8 @@ export interface StackRemoval {
   readonly kept: readonly string[];
   /** Already gone. */
   readonly missing: readonly string[];
+  /** Left for the person to delete: every file there, when the receipt carries no listing. */
+  readonly left: readonly string[];
   readonly recorded: boolean;
 }
 
@@ -928,7 +1055,8 @@ export function badReceiptPaths(where: Where, receipt: Receipt): string[] {
  * names every other, removes the folders that end up empty, and, for a tree, appends one
  * `stack.removed` first, in the same hold. A receipt is read as a claim, not as an order: a path
  * that is not under a host's folder, that climbs out, or that reaches through a link is refused
- * whole, so a receipt edited in a commit cannot point the removal at anything else.
+ * whole. A receipt that carries no listing speaks for itself alone, so no file is deleted on its
+ * word: each one there is named for the person to delete, and the receipt and the adoption go.
  */
 export function removeInstalledStack(
   ctx: StackContext,
@@ -965,6 +1093,7 @@ export function removeInstalledStack(
   const removed: string[] = [];
   const kept: string[] = [];
   const missing: string[] = [];
+  const left: string[] = [];
   for (const file of receipt.files) {
     const at = join(where.base, file.path);
     let stat: ReturnType<typeof lstatSync>;
@@ -974,7 +1103,8 @@ export function removeInstalledStack(
       missing.push(file.path);
       continue;
     }
-    if (stat.isFile() && sha256(readFileSync(at)) === file.sha256) removed.push(file.path);
+    if (!carriesTheListing(receipt)) left.push(file.path);
+    else if (stat.isFile() && sha256(readFileSync(at)) === file.sha256) removed.push(file.path);
     else kept.push(file.path);
   }
   const report = (recorded: boolean): StackRemoval => ({
@@ -985,6 +1115,7 @@ export function removeInstalledStack(
     removed,
     kept,
     missing,
+    left,
     recorded,
   });
   if (input.dryRun === true) return report(false);

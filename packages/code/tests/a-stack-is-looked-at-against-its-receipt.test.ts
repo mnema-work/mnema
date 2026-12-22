@@ -40,6 +40,11 @@ function mnema(...argv: string[]) {
 
 const receiptPath = () => join(project, '.mnema', 'stacks', 'hello-stack.json');
 const readReceipt = () => JSON.parse(readFileSync(receiptPath(), 'utf8'));
+/** The receipt with no listing: what the record and the folder checks alone have to hold. */
+const unbound = () => {
+  const { listing: _listing, manifest: _manifest, ...receipt } = readReceipt();
+  return receipt;
+};
 
 beforeEach(() => {
   sandbox = mkdtempSync(join(tmpdir(), 'mnema-stack-look-'));
@@ -86,7 +91,7 @@ describe('mnema stack list, show, diff and check, on the built binary', () => {
   });
 
   it('refuse a receipt whose digest the record never adopted, in diff and in check', () => {
-    writeFileSync(receiptPath(), JSON.stringify({ ...readReceipt(), digest: 'a'.repeat(64) }));
+    writeFileSync(receiptPath(), JSON.stringify({ ...unbound(), digest: 'a'.repeat(64) }));
     const diff = mnema('stack', 'diff', 'hello-stack');
     expect(diff.status).toBe(1);
     expect(diff.out).toContain("not the receipt's digest");
@@ -98,7 +103,7 @@ describe('mnema stack list, show, diff and check, on the built binary', () => {
   it('refuse a receipt that names a path outside the folders a host reads, without opening it', () => {
     const outside = join(sandbox, 'secret.txt');
     writeFileSync(outside, 'not for a receipt\n');
-    const real = readReceipt();
+    const real = unbound();
     writeFileSync(
       receiptPath(),
       JSON.stringify({
