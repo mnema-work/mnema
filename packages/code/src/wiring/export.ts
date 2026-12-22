@@ -46,7 +46,7 @@ export function registerExport(program: Command, wiring: Wiring): Declared {
     .option('--which <agent>', 'include only facts executed by this agent')
     .option(
       '--madr <dir>',
-      'write each decision of the committed record as a MADR file in <dir>, bodies included, each marked as derived from the record; the feed and its filters are not used',
+      'write each decision of the committed record as a MADR file in <dir>, bodies and the public observations about it included, each marked as derived from the record; the feed and its filters are not used',
     )
     .option('--global', globalTreeGloss('and this is the only read that leaves the machine'), false)
     .action(

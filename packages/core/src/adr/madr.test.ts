@@ -74,4 +74,40 @@ describe('madrOf', () => {
     const made = madrOf({ ...BASE, rationale: 'First part.\n\n## A heading\n\nsecond part' });
     expect(made.faithful).toBe(false);
   });
+
+  const NOTE = {
+    topic: 'The premise changed',
+    at: '2026-11-02T10:00:00.000Z',
+    text: '# Not a title\n\n## Alternatives Considered\n\n- not turned down\n---\n### deeper\r## after a lone return',
+  };
+
+  it('leaves the file byte for byte as it was when the decision has no note', () => {
+    expect(madrOf(BASE, undefined, []).text).toBe(madrOf(BASE).text);
+    expect(madrOf(BASE).text).not.toContain('## Notes');
+  });
+
+  it('writes each note in the order given: title at level 3, date, body quoted line by line', () => {
+    const made = madrOf(BASE, undefined, [
+      { topic: 'First\n## Decision Outcome', at: '2026-11-02T10:00:00.000Z', text: 'one\n\ntwo' },
+      { topic: 'Second', at: '2026-11-03T23:59:59.000Z', text: 'three' },
+    ]);
+    expect(made.text).toBe(
+      `${madrOf(BASE).text}\n## Notes\n\n### First ## Decision Outcome\n\n2026-11-02\n\n> one\n>\n> two\n\n### Second\n\n2026-11-03\n\n> three\n`,
+    );
+  });
+
+  it('keeps a note with headings and rules out of every other section the reader reads', () => {
+    const { alternatives: _gone, ...bare } = BASE;
+    for (const decision of [BASE, bare]) {
+      const made = madrOf(decision, undefined, [NOTE]);
+      expect(made.faithful).toBe(true);
+      const read = readAdr(made.text);
+      expect(read).toEqual(readAdr(madrOf(decision).text));
+      expect(made.text.split(/\r\n|\r|\n/).filter((line) => line.startsWith('## '))).toEqual(
+        decision === BASE
+          ? ['## Decision Outcome', '## Alternatives Considered', '## Notes']
+          : ['## Decision Outcome', '## Notes'],
+      );
+    }
+  });
 });

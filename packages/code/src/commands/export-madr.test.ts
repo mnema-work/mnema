@@ -20,6 +20,9 @@ import { runDecisionImport } from './decision-import.js';
 import { runDecisionTransition } from './decision-transition.js';
 import { runExportMadr } from './export-madr.js';
 import { runInit } from './init.js';
+import { runLink } from './link.js';
+import { runObserve } from './observe.js';
+import { runRetract } from './retract.js';
 
 let sandbox: string;
 let env: DiscoveryEnv;
@@ -47,6 +50,21 @@ function record(
 ): string {
   const result = runDecision({ cwd: repo, env }, input);
   if (!result.ok) throw new Error('setup: decision refused');
+  return result.id;
+}
+
+function observe(
+  repo: string,
+  about: string,
+  topic: string,
+  text: string,
+  scope?: 'private' | 'global',
+): string {
+  const result = runObserve(
+    { cwd: repo, env },
+    { about, topic, text, ...(scope !== undefined ? { scope } : {}) },
+  );
+  if (!result.ok) throw new Error('setup: observation refused');
   return result.id;
 }
 
@@ -226,6 +244,98 @@ describe('mnema export --madr', () => {
       ok: false,
       reason: 'NO_PROJECT',
     });
+  });
+});
+
+describe('mnema export --madr, the notes of a decision', () => {
+  const FILE = 'adr-1-keep-the-cache-in-sqlite-not-postgres.md';
+
+  function exportOf(repo: string, name: string, at: DiscoveryEnv = env): string {
+    const out = join(sandbox, name);
+    const done = runExportMadr({ cwd: repo, env: at }, { out });
+    expect(done.ok && done.unfaithful).toEqual([]);
+    return readFileSync(join(out, FILE), 'utf8');
+  }
+
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  it('appends the standing observations of the public tree, in order, linked ones too', () => {
+    const source = project('source');
+    const id = record(source, ADOPTED);
+    const other = record(source, { title: 'Credits are a ledger', rationale: 'Derived.' });
+    const bare = exportOf(source, 'before');
+    observe(source, id, 'A correction', 'The premise was wrong.');
+    const linked = observe(source, other, 'Seen from there', 'It bears on both.');
+    expect(
+      runLink({ cwd: source, env }, { subject: linked, target: id, rel: 'relates-to' }).ok,
+    ).toBe(true);
+
+    expect(exportOf(source, 'after')).toBe(
+      `${bare}\n## Notes\n\n### A correction\n\n${today()}\n\n> The premise was wrong.\n\n### Seen from there\n\n${today()}\n\n> It bears on both.\n`,
+    );
+  });
+
+  it('shows nothing of a private or a global observation about a public decision', () => {
+    const source = project('source');
+    const id = record(source, ADOPTED);
+    const bare = exportOf(source, 'before');
+    observe(source, id, 'Private topic', 'private body', 'private');
+    observe(source, id, 'Global topic', 'global body', 'global');
+    expect(exportOf(source, 'after')).toBe(bare);
+  });
+
+  it('leaves a retracted observation out, and the section with it when none stands', () => {
+    const source = project('source');
+    const id = record(source, ADOPTED);
+    const bare = exportOf(source, 'before');
+    const gone = observe(source, id, 'Taken back', 'this was wrong');
+    expect(runRetract({ cwd: source, env }, { id: gone, reason: 'wrong' }).ok).toBe(true);
+    expect(exportOf(source, 'after')).toBe(bare);
+
+    observe(source, id, 'Standing', 'this holds');
+    const text = exportOf(source, 'again');
+    expect(text).toContain('### Standing');
+    expect(text).not.toContain('Taken back');
+    expect(text).not.toContain('this was wrong');
+  });
+
+  it('writes the same bytes from a clone with no keys', () => {
+    const source = project('source');
+    const id = record(source, ADOPTED);
+    observe(source, id, 'A correction', 'The premise was wrong.');
+    const here = exportOf(source, 'here');
+
+    const clone = join(sandbox, 'clone');
+    cpSync(join(source, '.mnema'), join(clone, '.mnema'), { recursive: true });
+    expect(exportOf(clone, 'there', { home: join(sandbox, 'another-home') })).toBe(here);
+  });
+
+  it('imports back as the same title, rationale and alternatives, and no note as a decision', () => {
+    const source = project('source');
+    const id = record(source, ADOPTED);
+    // With no alternatives of its own, a section a note opened would be read as them.
+    const bare = record(source, { title: 'Credits are a ledger', rationale: 'Derived.' });
+    for (const about of [id, bare]) {
+      observe(
+        source,
+        about,
+        '## Alternatives Considered',
+        '# Another decision\n\n## Alternatives Considered\n\n- MySQL\n\n---\n\n## Decision Outcome\n\nno',
+      );
+    }
+    exportOf(source, 'madr');
+
+    const fresh = project('fresh');
+    cpSync(join(sandbox, 'madr'), join(fresh, 'docs', 'adr'), { recursive: true });
+    const imported = runDecisionImport({ cwd: fresh, env }, { from: 'docs/adr', write: true });
+    expect(imported.ok && imported.refused).toEqual([]);
+
+    const root = resolveTrees(fresh, env).projectPublic as string;
+    const back = [...projectDecisions(orderedEvents({ root }, catalogUpcasters())).values()];
+    expect(back.map((d) => [d.title, d.rationale, d.alternatives])).toEqual([
+      [ADOPTED.title, ADOPTED.rationale, ADOPTED.alternatives],
+      ['Credits are a ledger', 'Derived.', undefined],
+    ]);
   });
 });
 

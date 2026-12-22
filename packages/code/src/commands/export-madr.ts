@@ -11,6 +11,11 @@
  * not read: a decision that was kept off the repository does not land in a folder somebody will
  * `git add`.
  *
+ * EACH FILE CARRIES THE DECISION'S STANDING OBSERVATIONS, the ones `mnema site` lists under it
+ * ({@link pageModel}, so the two cannot disagree), less the retracted ones; a memory linked to it
+ * is not one. They come from the same committed events, so a note kept in the private or the
+ * global tree is not there to be shown or counted.
+ *
  * EACH FILE SAYS IT IS DERIVED. It names the decision it was read from and says it is a reading
  * of the signed record and not the source of truth ({@link madrOf}); the folder holds no index
  * page, because an index with a level-1 title is read by `decision import` as one more decision.
@@ -35,6 +40,7 @@ import {
   realOfMaybeMissing,
   resolveTrees,
 } from '@mnema/core';
+import { pageModel } from '../site/model.js';
 
 /** What the command needs: injected so it is testable. */
 export interface ExportMadrContext {
@@ -114,9 +120,16 @@ export function runExportMadr(
       message: `${input.out} is a file, and --madr names the folder the decisions are written into`,
     };
   }
-  const decisions = [
-    ...projectDecisions(orderedEvents({ root: publicRoot }, catalogUpcasters())).values(),
-  ];
+  const events = orderedEvents({ root: publicRoot }, catalogUpcasters());
+  const decisions = [...projectDecisions(events).values()];
+  const notes = new Map(
+    pageModel(events).decisions.map((d) => [
+      d.id,
+      d.notes
+        .filter((note) => note.kind === 'observation' && note.retracted === undefined)
+        .map((note) => ({ topic: note.topic as string, at: note.at, text: note.text })),
+    ]),
+  );
   const labels = new Map(decisions.map((d) => [d.id, d.adr] as const));
   const taken = new Set<string>();
   const planned = decisions.map((decision) => {
@@ -124,7 +137,8 @@ export function runExportMadr(
     const name = taken.has(stem) ? `${stem}-${decision.id.replace(/-/g, '').slice(0, 12)}` : stem;
     taken.add(stem);
     taken.add(name);
-    return { decision, file: `${name}.md`, madr: madrOf(decision, (id) => labels.get(id) ?? id) };
+    const madr = madrOf(decision, (id) => labels.get(id) ?? id, notes.get(decision.id));
+    return { decision, file: `${name}.md`, madr };
   });
   // A symbolic link among the files would carry the write somewhere else (a dangling one creates
   // the file at its far end, one to a file of ours rewrites a file outside the folder), so any link

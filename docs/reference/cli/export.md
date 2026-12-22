@@ -14,7 +14,7 @@ In the help under **Read**.
 | `--to <iso>` | only facts at or before this ISO-8601 instant (inclusive) |
 | `--who <id>` | include only facts authorized by this identity: the `mnid:…` from `mnema audit accountability`, or the short form the reads print (any prefix that names one identity here) |
 | `--which <agent>` | include only facts executed by this agent |
-| `--madr <dir>` | write each decision of the committed record as a MADR file in &lt;dir>, bodies included, each marked as derived from the record; the feed and its filters are not used |
+| `--madr <dir>` | write each decision of the committed record as a MADR file in &lt;dir>, bodies and the public observations about it included, each marked as derived from the record; the feed and its filters are not used |
 | `--global` | also cover this machine's global tree (left out by default): it belongs to no project and is present in every one, and this is the only read that leaves the machine (default: false) |
 
 <!-- Written by hand: the generator keeps what is between this line and the next marker. -->
@@ -36,8 +36,9 @@ Options:
                    reads print (any prefix that names one identity here)
   --which <agent>  include only facts executed by this agent
   --madr <dir>     write each decision of the committed record as a MADR file in
-                   <dir>, bodies included, each marked as derived from the
-                   record; the feed and its filters are not used
+                   <dir>, bodies and the public observations about it included,
+                   each marked as derived from the record; the feed and its
+                   filters are not used
   --global         also cover this machine's global tree (left out by default):
                    it belongs to no project and is present in every one, and
                    this is the only read that leaves the machine (default:

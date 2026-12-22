@@ -69,6 +69,13 @@ as recorded. A decision that was superseded has `status: superseded by ADR-<n>` 
 `superseded-by` and `supersedes`. There is no `## Context and Problem Statement`: the record has one field for the
 why, and the file does not invent a second.
 
+A decision with observations about it has a last section, `## Notes`: for each, in the order of the record, its
+topic as a `###` heading, its date (UTC) and its text as a blockquote. They are the observations [`mnema site`](cli-reference.md)
+lists with the decision (about it, or linked to it) that were not retracted, and only those of the committed tree;
+a private or global one leaves no trace in the file. A memory is not written. `import` reads nothing from this
+section, so a heading or a `---` inside a note does not change what comes back. A decision with no such observation
+has no section.
+
 It is a separate output from `mnema export` without the flag, whose feed carries the envelope and never a body.
 The files carry the bodies, so the verb reads only the committed tree (the private and the global ones are left
 out), and refuses a folder inside the record, a path that is a file, and a file in the folder that it did not write
