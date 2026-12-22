@@ -31,6 +31,7 @@ import {
   aQwenForEachCase,
   aScriptOfCalls,
   theResultOfTheCall,
+  theToolsOf,
   writing,
 } from './support/the-qwen.js';
 
@@ -73,8 +74,11 @@ describe('where a rule arrives in Qwen Code', () => {
     );
     // The instrument: the host did compact, and the request after the summary is the compacted one.
     expect(asked, 'the host never asked for a summary').toBeGreaterThan(1);
-    const before = long.requests[asked - 1];
-    const after = long.requests[asked + 1];
+    // The turns of the session offer the model tools; what the host asks for itself does not.
+    const isATurn = (request: (typeof long.requests)[number]) => theToolsOf(request).length > 0;
+    const first = long.requests.find(isATurn);
+    const before = long.requests.slice(0, asked).filter(isATurn).at(-1);
+    const after = long.requests.slice(asked + 1).find(isATurn);
     expect(before, 'a request before the summary').toBeDefined();
     expect(after, 'a request after the summary').toBeDefined();
     expect(theResultsIn(before?.body)).toContain('call_2');
@@ -82,7 +86,7 @@ describe('where a rule arrives in Qwen Code', () => {
     expect(theResultsIn(after?.body)).not.toContain('call_1');
 
     const arrived: Partial<Record<'start' | 'late' | 'compaction' | 'edit', boolean>> = {
-      start: theSentinelIsIn(long.requests[0]?.body),
+      start: theSentinelIsIn(first?.body),
       late: theSentinelIsIn(before?.body),
       compaction: theSentinelIsIn(after?.body),
     };
@@ -110,6 +114,6 @@ describe('where a rule arrives in Qwen Code', () => {
         'the instrument sees a push that was switched off',
       ).toBe(false);
     }
-    return { arrived, mentioned: theMentionIsIn(long.requests[0]?.body) };
+    return { arrived, mentioned: theMentionIsIn(first?.body) };
   });
 });
