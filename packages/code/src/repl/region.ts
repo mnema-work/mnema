@@ -559,22 +559,14 @@ function theTop(panel: Panel): readonly ReactNode[] {
 }
 
 /**
- * WHERE THE CARET GOES, WITH THE LIBRARY'S OWN OFF-BY-ONE ANSWERED: one row lower than the
- * row it is meant to be on.
+ * WHERE THE CARET GOES: the row being typed, counted from the top of the frame.
  *
- * THE LIBRARY MOVES THE CARET UP FROM THE BOTTOM, and it says in its own words what it is
- * counting from: *assumes cursor is at (col 0, line visibleLineCount), i.e. just after the last
- * output line*. That is true of every frame it writes with a newline under it, and FALSE of a
- * frame that fills the viewport: it deliberately leaves the newline off that one, so the caret
- * is left at the end of the LAST line rather than on the line after it, and every position it is
- * then asked for comes out one row high. Measured on a real terminal at a hundred by forty: the
- * caret opened on the rule above the row being typed.
- *
- * SO THE NUMBER HANDED OVER IS THE ROW PLUS ONE, which is the library's own origin expressed in
- * the library's own terms rather than a fudge: it is being told where the caret is relative to
- * the place it thinks it is standing. It is here, in one expression, so the compensation cannot
- * be applied twice or forgotten (`tests/the-input-has-its-own-place.test.ts` reads the caret's
- * row off a real screen).
+ * IT USED TO HAND OVER THE ROW PLUS ONE, and the reason stopped being true with ink 8. Ink 7
+ * moved the caret up from a row it assumed was under the last output line, which a frame that
+ * fills the viewport (no newline under it, on purpose) does not have, so every position came out
+ * one row high. Ink 8 counts from the row it actually left the cursor on, so the number is the
+ * row itself, and adding one again puts the caret on the rule under the row being typed
+ * (`tests/the-input-has-its-own-place.test.ts` reads the caret's row off a real screen).
  *
  * A DEVICE THAT REPORTS NO HEIGHT GETS NO CARET AT ALL. The frame is not the screen there (it
  * is whatever its content is), so there is no row to count back from, and a position invented
@@ -586,7 +578,7 @@ function theTop(panel: Panel): readonly ReactNode[] {
  */
 function theCaretOn(shown: Shown): { readonly x: number; readonly y: number } | undefined {
   if (shown.draws === 'floor' || shown.rows <= 0) return undefined;
-  return { x: shown.column, y: shown.rows - shown.area.height + shown.area.above + 1 };
+  return { x: shown.column, y: shown.rows - shown.area.height + shown.area.above };
 }
 
 /**
