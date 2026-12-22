@@ -45,6 +45,8 @@ export const EXEMPT: Readonly<Record<string, string>> = {
     'appends one line no reader parses to a tail to hold that `prove` builds no proof from a record its verify calls broken; the verdict is asked of the chain with no cache, before any proof is read, so no cache state changes what the case asks',
   'packages/core/src/workflow/a-showing-is-a-persons.test.ts':
     'holds that a showing is refused before anything is read or written (no terminal, an agent declared) and lands when a person writes it; it opens no projection cache and damages nothing',
+  'packages/chain/src/chain/a-read-serializes-each-event-once.test.ts':
+    'edits one line of a tail and asks the hash and the two verifiers about it; the chain has no projection cache, so no cache state changes what the case asks',
   'packages/chain/src/chain/a-part-the-disk-will-not-open-is-handed-to-a-collector.test.ts':
     'holds what the readers of the chain hand a collector, or throw, for a folder or a file the disk will not open; the chain has no projection cache (the cache states are asked of the binary in a-part-the-disk-will-not-open-is-named-and-never-an-errno)',
   'packages/code/tests/a-part-the-disk-will-not-open-is-named-and-never-an-errno.test.ts':

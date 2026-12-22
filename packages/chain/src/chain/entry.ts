@@ -25,7 +25,7 @@ import { type ReadEvent, readEvent, type UnreadEvent } from '../events/parse.js'
 import { holdsExactly, keyList, parseCanonicalLine } from '../events/stored-json.js';
 import type { UpcasterRegistry } from '../events/upcaster.js';
 import { oneLine } from '../one-line.js';
-import { entryHash, type WrittenEvent, writtenAsBuilt, writtenAsStored } from './hash.js';
+import { entryHash, type WrittenEvent, writtenAsBuilt, writtenFromText } from './hash.js';
 
 /** The chain-link fields the writer stamps onto an event. */
 export interface EntryLink {
@@ -216,7 +216,7 @@ export function entryHashHolds(entry: ChainEntry): boolean {
  * verifier's job over a whole tail; this only rebuilds the typed entry.
  *
  * It keeps BOTH forms of the event. The written form is taken from the raw
- * parsed object, before the upcaster ladder and before the catalog's rebuild, so
+ * parsed object and from the event's slice of the line, before the upcaster ladder and before the catalog's rebuild, so
  * it is the value that produced the stored bytes however old the line is; the
  * read form is the fully lifted, fully validated event. Every proof recomputed
  * later goes over the first; everything that wants meaning takes the second.
@@ -239,15 +239,30 @@ export function parseEntry(line: string, upcasters: UpcasterRegistry): ChainEntr
   // for the bytes. `parseCanonicalLine` now serializes every line it reads to
   // compare it with the stored bytes, so a line with no canonical bytes is
   // refused above, at the parse, like any other line that is not canonical.
-  const written = writtenAsStored(obj.event as CanonicalValue);
+  const eventText = eventTextOf(line);
+  const written = writtenFromText(obj.event as CanonicalValue, eventText);
   let read: ReadEvent;
   try {
-    read = readEvent(JSON.stringify(obj.event), upcasters);
+    read = readEvent(eventText, upcasters);
   } catch (error) {
     throw new EntryParseError(`entry event is invalid: ${(error as Error).message}`);
   }
   if ('unread' in read) return { unread: true, event: read.unread, written, link };
   return { event: read.event, written, link };
+}
+
+/**
+ * The canonical serialization of the event of a stored line, cut out of the line. Only for a line
+ * `parseCanonicalLine` accepted with the keys of {@link ENTRY_KEYS} and whose link `parseLink`
+ * accepted: such a line is `{"event":` then the event then `,"link":` then the link then `}`,
+ * because canonical keys are sorted.
+ *
+ * THE LAST `,"link":` is the one that opens the link. The event may hold it, as a key named `link`
+ * after another member; the link cannot, since its keys are `hash`, `prev`, `seq` and `tail` and
+ * its values are strings, numbers and null, and a quote inside a JSON string is written `\"`.
+ */
+function eventTextOf(line: string): string {
+  return line.slice('{"event":'.length, line.lastIndexOf(',"link":'));
 }
 
 /** The keys of a stored line, and of its link: these, and nothing a writer never puts there. */

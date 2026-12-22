@@ -100,12 +100,15 @@ These are wall times; #1342 was measured twice, over 12 pairs and then 14, and t
 **Every line a read serves has its hash recomputed** (#1234, between the first build and the parent
 of #1342), so that an altered line is left out and named instead of served. In one processor profile
 a side of the cold document, the parent of #1342 took about 70 ms more than the first build and about
-50 ms of that was in this check (`entryHashHolds`). Part of it is not the price of the check. The
-reader serializes each line to see that it is canonical (`parseCanonicalLine`) and serializes the
-event of that line again to hash it (`eventBytes`). Handing the first result to the hash took the
-cold document to 0.96, the edit to 0.98 and the notes to 0.96 of `04e76480`, over 12 pairs, with
-the same text served. That change is not made here: this page measures, and the reader is left as
-it is.
+50 ms of that was in this check (`entryHashHolds`). Part of it was not the price of the check. The
+reader serializes each line to see that it is canonical (`parseCanonicalLine`) and serialized the
+event of that line again to hash it (`eventBytes`). Handing the first result to the hash took, in a
+prototype, the cold document to 0.96, the edit to 0.98 and the notes to 0.96 of `04e76480`, over 12
+pairs, with the same text served. The reader does that now: `parseEntry` takes the event's bytes from
+the accepted line, and the hash is still recomputed over them. Against the 0.1.11 release, on one
+record of 1,000 decisions, cold, on a machine under other load, over 14 pairs and then 20, the document took 0.96 and 0.96 of the
+time, the notes 0.99 and 0.98, and the edit 0.99 and 0.94; in the run that gave 0.94 the release
+against itself gave 0.94 for the edit too, so no gain is claimed for the edit.
 
 **Every read checks the signed checkpoints of each tail** (#1342), so that only what a signature
 proves governs. In a processor profile of the cold document, six runs of each side, the time it
