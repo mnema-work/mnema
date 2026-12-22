@@ -83,27 +83,39 @@ slower than another with every cell moving together, so a slow runner read as a 
 
 ## What was made slower on purpose
 
-**Every read checks the signed checkpoints of each tail** (#1342), so that only what a signature
-proves governs. Measured as the parent of that change against the change, on one record of 1,000
-decisions, their starts alternated on one machine under other load, so only the
-ratios of the pairs mean anything (median over 12 pairs, then over 14 more). Cold runs:
+Two integrity checks that every read makes carry most of what the hot path gained over the first
+build. Both are kept. All figures here are for a record of 1,000 decisions written by the first
+build, cold, each pair of builds started in turns on one machine under other load, so only the ratios
+of the pairs mean anything (the median over the pairs):
 
-| Command, 1,000 decisions | Wall time, 12 pairs | Wall time, 14 pairs | Processor time, 14 pairs | Step in the weekly readings |
+| Command | #1234 against its parent | #1342 against its parent | Parent of #1342 against the first build | `04e76480` against the first build |
 |---|---:|---:|---:|---:|
-| session start, the document | 1.28 | 1.20 | 1.15 | 1.32 |
-| before an edit | 1.06 | 1.09 | 1.21 | 1.23 |
-| session start, the notes | 1.09 | 1.07 | 1.19 | 1.18 |
+| session start, the document | 1.21 | 1.28, 1.20 | 1.23 | 1.58 |
+| before an edit | 1.09 | 1.06, 1.09 | 1.15 | 1.35 |
+| session start, the notes | 1.13 | 1.09, 1.07 | 1.17 | 1.41 |
 
-The last column is what moved in twelve weekly readings: each cell divided by the warm notes of the
-same run (nearly a bare process start), the median of the five runs up to 18 November against the
-median of the seven from 23 November. By wall time the check is most of that step for the document only (1.28 and
-1.20 of 1.32); for the edit (1.06 and 1.09 of 1.23) and the notes (1.09 and 1.07 of 1.18) it is half
-of the step or less, and only their processor time comes near it. What is left over was not
-attributed, and it is larger at 3,000 decisions (the warm document moved 1.50 there, against the 1.28
-that #1342 measured for it). In a processor profile of the cold document, six runs of each side, the
-time added is in the replay of the chain (`chainReplay`, about 110 ms more a run), most of it
-`foldCheckpoints`, whose work is `ruleOnCheckpoint`: the content root and the link of every checkpoint
-line, and a signature of the last line of each tail. It is the price of an integrity check, kept.
+These are wall times; #1342 was measured twice, over 12 pairs and then 14, and the others once, over
+12 pairs or 14.
+
+**Every line a read serves has its hash recomputed** (#1234, between the first build and the parent
+of #1342), so that an altered line is left out and named instead of served. In one processor profile
+a side of the cold document, the parent of #1342 took about 70 ms more than the first build and about
+50 ms of that was in this check (`entryHashHolds`). Part of it is not the price of the check. The
+reader serializes each line to see that it is canonical (`parseCanonicalLine`) and serializes the
+event of that line again to hash it (`eventBytes`). Handing the first result to the hash took the
+cold document to 0.96, the edit to 0.98 and the notes to 0.96 of `04e76480`, over 12 pairs, with
+the same text served. That change is not made here: this page measures, and the reader is left as
+it is.
+
+**Every read checks the signed checkpoints of each tail** (#1342), so that only what a signature
+proves governs. In a processor profile of the cold document, six runs of each side, the time it
+added is in the replay of the chain (`chainReplay`, about 110 ms more a run), most of it
+`foldCheckpoints`, whose work is `ruleOnCheckpoint`: the content root and the link of every
+checkpoint line, and a signature of the last line of each tail. Its processor time, over the 14
+pairs, was 1.15 for the document, 1.21 for the edit and 1.19 for the notes.
+
+Records of 3,000 decisions were not measured this way, so how the two checks share what the weekly
+run reads there is not known.
 
 ## What runs, and what it does
 
