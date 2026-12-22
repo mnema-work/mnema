@@ -129,10 +129,36 @@ describe('the OTLP filter', () => {
       expect(span.attributes.map((attribute) => attribute.key)).toEqual(THE_ENVELOPE);
     });
     expect(new Set(spans.map((span) => span.spanId)).size).toBe(spans.length);
+    // An all-zero span id is invalid in OpenTelemetry, and a backend drops the span that has it.
+    expect(spans.map((span) => span.spanId)).not.toContain('0'.repeat(16));
 
     expect(text).not.toContain('zebra-title');
     expect(text).not.toContain('zebra-rationale');
     expect(text).not.toContain('payload');
+  });
+
+  it('gives the spans of two records ids of their own', () => {
+    // A backend may hold span ids unique across every trace it has (Phoenix does), so ids that
+    // only count the position would have the second record sent dropped whole.
+    const spanIdsOf = (title: string): string[] => {
+      const recorded = mnema(['decision', 'record', title, 'because']);
+      expect(recorded.status, recorded.err).toBe(0);
+      const id = /\(([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\)/.exec(
+        recorded.out,
+      )?.[1] as string;
+      const timeline = mnema(['timeline', id, '--json']);
+      const filtered = spawnSync('jq', ['-f', FILTER], { input: timeline.out, encoding: 'utf-8' });
+      expect(filtered.status, filtered.stderr).toBe(0);
+      const [resource] = (JSON.parse(filtered.stdout) as Trace).resourceSpans;
+      return (resource?.scopeSpans[0]?.spans ?? []).map((span) => span.spanId);
+    };
+
+    const first = spanIdsOf('first');
+    const second = spanIdsOf('second');
+
+    expect(first.length).toBeGreaterThan(0);
+    expect(second).toHaveLength(first.length);
+    expect(second.filter((spanId) => first.includes(spanId))).toEqual([]);
   });
 
   it('never reads the event, so what it does not read cannot leave', () => {

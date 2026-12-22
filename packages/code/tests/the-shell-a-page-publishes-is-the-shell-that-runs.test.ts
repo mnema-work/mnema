@@ -220,6 +220,7 @@ export const PAGES: Readonly<Record<string, number>> = {
   'docs/a-proof-of-one-decision.md': 2,
   'docs/a-record-inheriting-another.md': 2,
   'docs/a-second-machine-and-your-key.md': 9,
+  'docs/a-timeline-in-langfuse-or-phoenix.md': 1,
   'docs/agent-hosts.md': 3,
   'docs/as-an-mcp-server.md': 1,
   'docs/cli-reference.md': 14,
