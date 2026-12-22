@@ -26,6 +26,7 @@ import {
   theFirstBuildAt,
 } from '../../../.github/the-hot-path-budget/measure.mjs';
 import { cellKey, judge, median } from '../../../.github/the-hot-path-budget/verdict.mjs';
+import { GIT_WITHOUT_MAINTENANCE } from './support/git-without-maintenance.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const read = (path: string): string => readFileSync(join(ROOT, path), 'utf-8');
@@ -286,6 +287,7 @@ describe('the two builds of a run', () => {
   const git = (...args: string[]): string =>
     execFileSync('git', ['-C', scratch, '-c', 'user.name=a', '-c', 'user.email=a@b', ...args], {
       encoding: 'utf-8',
+      env: { PATH: process.env.PATH, HOME: scratch, GIT_CONFIG_GLOBAL: GIT_WITHOUT_MAINTENANCE },
     }).trim();
   git('init', '--quiet');
   git('commit', '--quiet', '--allow-empty', '--no-gpg-sign', '-m', 'the first build');
