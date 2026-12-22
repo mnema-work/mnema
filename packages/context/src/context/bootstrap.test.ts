@@ -937,7 +937,7 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+    // Its own ceiling: it opens an empty record and its projection, past the 5 s default when busy.
   }, 20_000);
 
   it('leaves out of the live work a swept task last seen long ago, and counts it', () => {
