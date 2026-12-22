@@ -74,6 +74,12 @@ function reading(
   );
 }
 
+/** The milliseconds of the first runner for a cell, stretched by `times`: what a build takes in a case. */
+const atHistory =
+  (times: number) =>
+  (cell: Where): number =>
+    (BUDGET.first[cellKey(cell)] ?? Number.NaN) * times;
+
 /** A first build slow enough that no cell can be over it, for the cases about the ratio alone. */
 const slowFirst = () => 1000;
 
@@ -133,24 +139,12 @@ describe('the verdict on a measurement', () => {
   });
 
   it('is within when the runner is slow, which both builds show', () => {
-    const verdict = judge(
-      reading(
-        (c) => BUDGET.first[cellKey(c)]! * 1.6,
-        (c) => BUDGET.first[cellKey(c)]! * 1.6,
-      ),
-      BUDGET,
-    );
+    const verdict = judge(reading(atHistory(1.6), atHistory(1.6)), BUDGET);
     expect(verdict.failures).toEqual([]);
   });
 
   it('is over when the product is slow, which only the build under measurement shows', () => {
-    const verdict = judge(
-      reading(
-        (c) => BUDGET.first[cellKey(c)]! * 1.6,
-        (c) => BUDGET.first[cellKey(c)]!,
-      ),
-      BUDGET,
-    );
+    const verdict = judge(reading(atHistory(1.6), atHistory(1)), BUDGET);
     expect(verdict.ok).toBe(false);
     expect(verdict.failures.filter((f) => f.includes('the first build took'))).toHaveLength(12);
   });
