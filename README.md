@@ -268,7 +268,7 @@ claim about the agent hosts is held, and which are not held yet, is in [`docs/ev
 <td align="center"><a href="https://github.com/fkolo"><img src="docs/assets/contributor-fkolo.svg" width="72" height="72" alt="@fkolo"><br><sub>fkolo</sub></a></td>
 </tr>
 </table>
-<p align="center">Thank you also to <a href="https://github.com/bfs2021">@bfs2021</a>, an account that declares itself automated, whose pull requests were merged.</p>
+<p align="center">Thank you also to @bfs2021, an account that declares itself automated, whose pull requests were merged.</p>
 <!-- contributors:end -->
 
 <p align="center">To join them, start from <a href="CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a>, the pinned <a href="https://github.com/mnema-work/mnema/issues/1345">Start here</a> issue, or an issue labelled <code>ready for an agent</code>.</p>

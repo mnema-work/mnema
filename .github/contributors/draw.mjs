@@ -2,10 +2,13 @@
 /**
  * THE CONTRIBUTORS GRID IS DRAWN FROM A LIST, NOT TYPED.
  *
- * `.github/contributors/contributors.json` has two lists of logins, in the order they first contributed:
+ * `.github/contributors/contributors.json` has two lists of logins, in the order they first contributed, and a third
+ * that marks some of them:
  * `people`, the outside contributors whose pull request was merged, and `automated`, the accounts that
  * declare themselves automated and whose pull request was merged. The grid shows people only; an
- * automated account is thanked on a line of its own below it, with no photo. Two things come from it:
+ * automated account is thanked on a line of its own below it, with no photo. `gone` names the automated
+ * accounts GitHub no longer has: each is thanked by name with no link, since the link would answer 404.
+ * Two things come from the list:
  *
  *   node .github/contributors/draw.mjs
  *     Fetches each login's avatar from github.com/<login>.png, writes `docs/assets/contributor-<login>.svg`
@@ -55,10 +58,12 @@ export function renderSvg(login, png) {
 const cell = (login) =>
   `<td align="center"><a href="https://github.com/${login}"><img src="${svgPath(login)}" width="${SIZE}" height="${SIZE}" alt="@${login}"><br><sub>${login}</sub></a></td>`;
 
-/** @param {string[]} logins */
-const thanks = (logins) =>
+/** @param {string[]} logins @param {string[]} gone */
+const thanks = (logins, gone) =>
   `<p align="center">Thank you also to ${logins
-    .map((login) => `<a href="https://github.com/${login}">@${login}</a>`)
+    .map((login) =>
+      gone.includes(login) ? `@${login}` : `<a href="https://github.com/${login}">@${login}</a>`,
+    )
     .join(
       ', ',
     )}, ${logins.length === 1 ? 'an account' : 'accounts'} that declare${logins.length === 1 ? 's' : ''} ${logins.length === 1 ? 'itself' : 'themselves'} automated, whose pull requests were merged.</p>`;
@@ -66,9 +71,9 @@ const thanks = (logins) =>
 /**
  * The marked block, markers included: the grid of people, then the line for the automated accounts
  * when there are any.
- * @param {string[]} logins @param {string[]} [automated]
+ * @param {string[]} logins @param {string[]} [automated] @param {string[]} [gone]
  */
-export function renderBlock(logins, automated = []) {
+export function renderBlock(logins, automated = [], gone = []) {
   const rows = [];
   for (let i = 0; i < logins.length; i += PER_ROW) {
     rows.push(
@@ -78,32 +83,34 @@ export function renderBlock(logins, automated = []) {
         .join('\n')}\n</tr>`,
     );
   }
-  const line = automated.length > 0 ? `\n${thanks(automated)}` : '';
+  const line = automated.length > 0 ? `\n${thanks(automated, gone)}` : '';
   return `${START}\n<table align="center">\n${rows.join('\n')}\n</table>${line}\n${END}`;
 }
 
 /**
  * The README with the text between the markers replaced; throws when a marker is missing.
- * @param {string} readme @param {string[]} logins @param {string[]} [automated]
+ * @param {string} readme @param {string[]} logins @param {string[]} [automated] @param {string[]} [gone]
  */
-export function rewriteReadme(readme, logins, automated = []) {
+export function rewriteReadme(readme, logins, automated = [], gone = []) {
   const from = readme.indexOf(START);
   const to = readme.indexOf(END);
   if (from < 0 || to < from) throw new Error('README.md has no contributors markers');
-  return readme.slice(0, from) + renderBlock(logins, automated) + readme.slice(to + END.length);
+  return (
+    readme.slice(0, from) + renderBlock(logins, automated, gone) + readme.slice(to + END.length)
+  );
 }
 
 /**
  * What is out of date, as sentences; empty when nothing is. `hasSvg` says whether a login of `logins`
  * has its file; an automated account has none.
  * @param {string} readme @param {string[]} logins @param {(login: string) => boolean} hasSvg
- * @param {string[]} [automated]
+ * @param {string[]} [automated] @param {string[]} [gone]
  */
-export function problems(readme, logins, hasSvg, automated = []) {
+export function problems(readme, logins, hasSvg, automated = [], gone = []) {
   const found = [];
   let want;
   try {
-    want = rewriteReadme(readme, logins, automated);
+    want = rewriteReadme(readme, logins, automated, gone);
   } catch (e) {
     return [e instanceof Error ? e.message : String(e)];
   }
@@ -123,9 +130,11 @@ async function fetchAvatar(login) {
 
 /** @param {string[]} argv */
 async function main(argv) {
-  const { people: logins, automated = [] } = JSON.parse(
-    readFileSync(join(ROOT, '.github/contributors/contributors.json'), 'utf8'),
-  );
+  const {
+    people: logins,
+    automated = [],
+    gone = [],
+  } = JSON.parse(readFileSync(join(ROOT, '.github/contributors/contributors.json'), 'utf8'));
   const readmePath = join(ROOT, 'README.md');
   const readme = readFileSync(readmePath, 'utf8');
   if (argv.includes('--check')) {
@@ -134,6 +143,7 @@ async function main(argv) {
       logins,
       (login) => existsSync(join(ROOT, svgPath(login))),
       automated,
+      gone,
     );
     for (const line of found) console.error(line);
     process.exit(found.length === 0 ? 0 : 1);
@@ -142,7 +152,7 @@ async function main(argv) {
   for (const login of logins) {
     writeFileSync(join(ROOT, svgPath(login)), renderSvg(login, await fetchAvatar(login)));
   }
-  writeFileSync(readmePath, rewriteReadme(readme, logins, automated));
+  writeFileSync(readmePath, rewriteReadme(readme, logins, automated, gone));
 }
 
 if (process.argv[1] && dirname(process.argv[1]) === dirname(fileURLToPath(import.meta.url))) {

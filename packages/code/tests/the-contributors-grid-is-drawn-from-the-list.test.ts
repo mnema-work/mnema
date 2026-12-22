@@ -24,7 +24,7 @@ import {
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
-const list: { people: string[]; automated: string[] } = JSON.parse(
+const list: { people: string[]; automated: string[]; gone: string[] } = JSON.parse(
   read('.github/contributors/contributors.json'),
 );
 const logins = list.people;
@@ -38,6 +38,7 @@ describe('the README table is the one the list gives', () => {
         logins,
         (l: string) => existsSync(join(ROOT, svgPath(l))),
         list.automated,
+        list.gone,
       ),
     ).toEqual([]);
   });
@@ -49,7 +50,9 @@ describe('the README table is the one the list gives', () => {
     const block = readme.slice(readme.indexOf(START), readme.indexOf(END));
     const [grid = '', below = ''] = block.split('</table>');
     expect(grid).not.toContain('bfs2021');
-    expect(below).toContain('<a href="https://github.com/bfs2021">@bfs2021</a>');
+    expect(below).toContain('@bfs2021');
+    expect(list.gone).toContain('bfs2021');
+    expect(readme).not.toContain('github.com/bfs2021');
     expect(below).not.toContain('<img');
     expect(existsSync(join(ROOT, svgPath('bfs2021')))).toBe(false);
   });
@@ -88,6 +91,13 @@ describe('an automated account is thanked on a line of its own', () => {
     expect(below).toContain('<a href="https://github.com/bot-two">@bot-two</a>');
     expect(below).toContain('automated');
     expect(below.trimEnd().endsWith(END)).toBe(true);
+  });
+
+  it('names an account GitHub no longer has with no link, and goes on linking the others', () => {
+    const line = renderBlock(['a'], ['bot-one', 'bot-two'], ['bot-one']).split('</table>')[1] ?? '';
+    expect(line).toContain('Thank you also to @bot-one, ');
+    expect(line).not.toContain('github.com/bot-one');
+    expect(line).toContain('<a href="https://github.com/bot-two">@bot-two</a>');
   });
 
   it('writes no line at all when none is listed', () => {
