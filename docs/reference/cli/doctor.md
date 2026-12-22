@@ -112,7 +112,8 @@ that had written again since keeps the tail it writes now, and its old tail is m
 one. A `.mnema/private/` that is a symbolic link, holds one at any depth, or is reached through one inside
 its worktree, is not moved in part: nothing of it is moved, `mnema doctor` says so and advises no fix for it, and
 the fix, which says the same, exits 1. A project written outside a repository and given one later joins as one record: the first
-private write in the repository names its tree after the record the old `.mnema/private/` names.
+private write in the repository names its tree after the record the old `.mnema/private/` names,
+unless that tree is one a symbolic link keeps from being moved.
 An old tree whose tails already name another record than the repository's is relinked first: each
 of its tails that names its own record is relinked into the repository's private tree's record by
 the key its id names (yours, or an agent's kept on this machine), written in the repository's tree

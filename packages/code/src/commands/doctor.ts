@@ -75,6 +75,7 @@ import {
   agentNameRefusal,
   agentStanding,
   type DiscoveryEnv,
+  type LinkedTree,
   movePrivateTree,
   type PrivateTreesLeftBehind,
   privateTreesLeftBehind,
@@ -1117,8 +1118,9 @@ function leftBehind(ctx: DoctorContext): PrivateTreesLeftBehind | undefined {
 }
 
 /** What the doctor and its fix both say of an old private tree with a symbolic link. */
-function leftAlone({ tree, link }: { readonly tree: string; readonly link: string }): string {
-  return `${oneLine(link)} is a symbolic link, so the private tree at ${oneLine(tree)} is left alone and nothing of it is moved.`;
+function leftAlone({ tree, link, unread }: LinkedTree): string {
+  const why = unread === true ? 'cannot be read' : 'is a symbolic link';
+  return `${oneLine(link)} ${why}, so the private tree at ${oneLine(tree)} is left alone and nothing of it is moved.`;
 }
 
 /**
@@ -1575,7 +1577,7 @@ export function fixPrivateTree(
     const moved = movePrivateTree(left, found.to);
     if (moved.link !== undefined) {
       refused = true;
-      lines.push(leftAlone({ tree: left.tree, link: moved.link }));
+      lines.push(leftAlone({ ...moved, tree: left.tree, link: moved.link }));
       continue;
     }
     const closed =

@@ -1,4 +1,5 @@
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -12,7 +13,12 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type LeftBehind, movePrivateTree, privateTreesLeftBehind } from './private-tree-move.js';
+import {
+  type LeftBehind,
+  movePrivateTree,
+  privateTreesLeftBehind,
+  recordLeftBehind,
+} from './private-tree-move.js';
 
 let sandbox: string;
 
@@ -188,6 +194,32 @@ describe('a private tree with a symbolic link', () => {
     expect(found?.left).toEqual([]);
     expect(found?.linked).toEqual([{ tree, link: join(repo, at) }]);
   });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'is left alone where a path in it cannot be asked, and no name is taken from it',
+    () => {
+      const { repo } = aRepositoryWithAWorktree();
+      const tree = join(repo, '.mnema', 'private');
+      const closed = join(tree, 'odd');
+      put(join(tree, 'tails', 'fp-a', 'x'), 'a');
+      put(join(closed, 'f'), 'f');
+      const before = privateTreesLeftBehind(repo);
+      chmodSync(closed, 0o444);
+      try {
+        const link = { link: join(closed, 'f'), unread: true };
+        expect(privateTreesLeftBehind(repo)).toMatchObject({
+          left: [],
+          linked: [{ tree, ...link }],
+        });
+        expect(recordLeftBehind(repo)).toBeUndefined();
+        const moved = movePrivateTree(before?.left[0] as LeftBehind, before?.to as string);
+        expect(moved).toMatchObject({ tails: [], emptied: false, ...link });
+        expect(existsSync(join(tree, 'tails', 'fp-a', 'x'))).toBe(true);
+      } finally {
+        chmodSync(closed, 0o755);
+      }
+    },
+  );
 
   it('is left whole where the link appears after the tree was found', () => {
     const { repo } = aRepositoryWithAWorktree();

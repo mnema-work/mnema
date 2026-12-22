@@ -77,6 +77,8 @@ export interface LinkedTree {
   readonly tree: string;
   /** The first symbolic link found, on the way to the tree or in it. */
   readonly link: string;
+  /** Set where the disk would not say whether `link` is one. */
+  readonly unread?: true;
 }
 
 /** Where a project's private tree lives now, and what its worktrees left in the old place. */
@@ -125,7 +127,7 @@ export function privateTreesLeftBehind(projectDir: string): PrivateTreesLeftBehi
     if (!isDirectory(tree)) continue;
     const link = linkIn(worktree, tree);
     if (link !== undefined) {
-      linked.push({ tree, link });
+      linked.push({ tree, ...link });
       continue;
     }
     left.push({
@@ -138,29 +140,44 @@ export function privateTreesLeftBehind(projectDir: string): PrivateTreesLeftBehi
   return { to: here.tree, left, linked };
 }
 
+/** What keeps an old tree from being moved: a symbolic link, or a path that could not be asked. */
+interface LinkFound {
+  readonly link: string;
+  readonly unread?: true;
+}
+
+/** Whether `path` is a symbolic link; one the disk will not say of counts as found, `unread`. */
+function linkAt(path: string): { readonly found?: LinkFound; readonly directory: boolean } {
+  try {
+    const held = lstatSync(path, { throwIfNoEntry: false });
+    if (held?.isSymbolicLink()) return { found: { link: path }, directory: false };
+    return { directory: held?.isDirectory() === true };
+  } catch {
+    return { found: { link: path, unread: true }, directory: false };
+  }
+}
+
 /**
  * The first symbolic link from below `top` down to `tree`, or anywhere inside `tree`, or undefined
  * where there is none. `top` itself is not asked: it is how the worktree is spelled.
  */
-function linkIn(top: string, tree: string): string | undefined {
+function linkIn(top: string, tree: string): LinkFound | undefined {
   let at = top;
   for (const part of relative(top, tree).split(sep)) {
     at = join(at, part);
-    if (lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink()) return at;
+    const { found } = linkAt(at);
+    if (found !== undefined) return found;
   }
   return linkUnder(tree);
 }
 
 /** The first symbolic link under `dir`, at any depth; a link is named and never entered. */
-function linkUnder(dir: string): string | undefined {
+function linkUnder(dir: string): LinkFound | undefined {
   for (const name of listed(dir).sort()) {
     const path = join(dir, name);
-    const held = lstatSync(path, { throwIfNoEntry: false });
-    if (held?.isSymbolicLink()) return path;
-    if (held?.isDirectory()) {
-      const found = linkUnder(path);
-      if (found !== undefined) return found;
-    }
+    const asked = linkAt(path);
+    const found = asked.found ?? (asked.directory ? linkUnder(path) : undefined);
+    if (found !== undefined) return found;
   }
   return undefined;
 }
@@ -194,6 +211,8 @@ export interface MovedTree {
   readonly emptied: boolean;
   /** The symbolic link found right before the move, where one was: then nothing was moved. */
   readonly link?: string;
+  /** Set where the disk would not say whether `link` is one. */
+  readonly unread?: true;
 }
 
 /** Moves one old tree into the shared one at `to`: see the module's comment for each entry. */
@@ -204,7 +223,7 @@ export function movePrivateTree(left: LeftBehind, to: string): MovedTree {
   const from = left.tree;
 
   const link = linkIn(left.worktree, from);
-  if (link !== undefined) return { tails, closed, kept, emptied: false, link };
+  if (link !== undefined) return { tails, closed, kept, emptied: false, ...link };
 
   for (const tail of listed(join(from, 'tails'))) {
     const moved = moveEntry(join(from, 'tails', tail), join(to, 'tails', tail));

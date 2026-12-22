@@ -40,6 +40,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  chmodSync,
   cpSync,
   existsSync,
   lstatSync,
@@ -564,6 +565,29 @@ describe('an old private tree with a symbolic link', () => {
       expect(founded.state).toBe('named');
       expect(founded).not.toEqual(named);
       expect(asItIs(join(sandbox, 'elsewhere'))).toEqual(away);
+    },
+    180_000,
+  );
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'is left as it is where a path in it cannot be asked, and doctor and a write still answer',
+    () => {
+      writtenOutsideTheRepository(repo, 'held in the old tree');
+      const closed = join(oldTree(repo), 'odd');
+      mkdirSync(closed);
+      writeFileSync(join(closed, 'f'), 'f');
+      chmodSync(closed, 0o444);
+      try {
+        const said = `${join(closed, 'f')} cannot be read, so the private tree at ${oldTree(repo)} is left alone`;
+        expect(mnema(repo, 'doctor').out).toContain(said);
+        const fixed = mnema(repo, 'doctor', '--fix', 'private-tree');
+        expect(fixed.status, fixed.out).toBe(1);
+        expect(fixed.out).toContain(said);
+        const wrote = mnema(repo, 'memory', '--scope', 'private', 'a first note here');
+        expect(wrote.status, wrote.out).toBe(0);
+      } finally {
+        chmodSync(closed, 0o755);
+      }
     },
     180_000,
   );
