@@ -57,6 +57,11 @@ which VS Code marks as experimental. In order: install the plugin in Claude Code
 you type it, copies your `settings.json` aside first, keeps its comments, and lists the plugin's
 folder in the marketplace, whose path does not change when the plugin updates.
 
+What is held here is the editor's local chat, on VS Code 1.151.1. It is not the chat that version opens by default:
+a new chat there runs in VS Code's agent host, and what the plugin does in it was not measured. To get the local
+chat, turn `chat.defaultToCopilotHarness` and `chat.editor.preferCopilotHarness` off; both are on by default in
+1.151.1.
+
 ## Codex
 
 In Codex, the plugin comes from the same marketplace, and Codex reads a manifest of its own
