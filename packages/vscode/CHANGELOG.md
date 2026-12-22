@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.11
+
+- No change to what the extension does, only its version, so that it matches the command line it is released with.
+- It still needs the `mnema` command line (`@mnema/code`) where the editor can start it, and it
+  adds no verifier of its own: what it shows is what `mnema` printed.
+
 ## 0.1.10
 
 - No change to the extension's code, only its version, so that it matches the command line it is released with.
