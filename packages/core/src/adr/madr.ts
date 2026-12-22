@@ -16,6 +16,10 @@
  * takes verbatim. There is no `## Context and Problem Statement`: the record has one field for
  * the why, and inventing a second one would put words in the file that nobody wrote.
  *
+ * WHAT WAS SAID ABOUT IT AFTERWARDS COMES LAST, under `## Notes`, a section no label of the reader
+ * names. A note's body is a person's text and may hold headings and rules of its own, so it is
+ * quoted line by line: a `#`, `##` or `---` in it stays inside the quote and opens nothing.
+ *
  * IT SAYS WHEN A DECISION WILL NOT COME BACK AS THE SAME WORDS: a rationale or alternatives with a
  * line that is a `##` heading is cut where the reader cuts it, a title with `*` loses it, and a
  * text with leading or trailing space is trimmed. The file is still written, and the caller is
@@ -35,6 +39,30 @@ export interface MadrDocument {
   readonly why: readonly string[];
 }
 
+/** A note about the decision, as the file shows it. Which notes those are is the caller's to say. */
+export interface MadrNote {
+  readonly topic: string;
+  readonly at: string;
+  readonly text: string;
+}
+
+/** Every break a Markdown renderer ends a line at, a lone carriage return included. */
+const LINE_BREAK = /\r\n|\r|\n/;
+
+/**
+ * One note: its topic as a `###` heading on one line, its date, and its body as a blockquote.
+ * No line of the body starts with `#` or `-` in the file, so none is read as a heading, a rule
+ * or an item of another section.
+ */
+function noteOf(note: MadrNote): string {
+  const quoted = note.text.split(LINE_BREAK).map((line) => (line === '' ? '>' : `> ${line}`));
+  return [
+    `### ${note.topic.split(LINE_BREAK).join(' ')}`,
+    note.at.slice(0, 10),
+    quoted.join('\n'),
+  ].join('\n\n');
+}
+
 /** The line every file carries, so a re-export can tell its own files from a person's. */
 export const DERIVED_KEY = 'mnema-decision';
 
@@ -50,10 +78,13 @@ function cutsTheReading(body: string): boolean {
 /**
  * `decision` as a MADR document. `labelOf` names another decision by its `ADR-<n>` label for the
  * supersession link, and falls back to the id it is given when the decision is not known here.
+ * `notes` are written last, under `## Notes`, in the order given; with none there is no section.
+ * The reader takes nothing from that section, so it has no part in {@link MadrDocument.faithful}.
  */
 export function madrOf(
   decision: DecisionProjection,
   labelOf: (id: string) => string = (id) => id,
+  notes: readonly MadrNote[] = [],
 ): MadrDocument {
   const status =
     decision.supersededBy !== undefined
@@ -76,6 +107,7 @@ export function madrOf(
     ...(decision.alternatives !== undefined
       ? [`## Alternatives Considered\n\n${decision.alternatives}`]
       : []),
+    ...(notes.length > 0 ? ['## Notes', ...notes.map(noteOf)] : []),
   ];
   const text = `${parts.join('\n\n')}\n`;
   const why = [

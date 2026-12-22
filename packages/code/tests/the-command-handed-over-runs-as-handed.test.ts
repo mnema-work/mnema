@@ -854,7 +854,7 @@ export const HANDED_OVER: Readonly<
   'docs/hosts.md': { line: 2, name: 4 },
   'docs/importing-the-decisions-you-already-wrote.md': { line: 2, name: 2 },
   'docs/install.md': { line: 3, name: 9 },
-  'docs/mnema-next-to-a-folder-of-adrs.md': { line: 7, name: 4 },
+  'docs/mnema-next-to-a-folder-of-adrs.md': { line: 7, name: 5 },
   'docs/north-star.md': { name: 1 },
   'docs/owasp-agentic-top-10.md': { name: 2 },
   'docs/packages.md': { line: 2, name: 4 },
