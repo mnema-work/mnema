@@ -131,7 +131,8 @@ const HELD = new WeakMap<WrittenEvent, string | Uint8Array>();
 /** The canonical bytes of the written event: the content every proof is over. */
 export function eventBytes(written: WrittenEvent): Uint8Array {
   const held = HELD.get(written);
-  if (held instanceof Uint8Array) return held;
+  // Told apart by the string: bytes made in another realm are no `Uint8Array` of this one.
+  if (held !== undefined && typeof held !== 'string') return held;
   const bytes = held === undefined ? canonicalBytes(written.value) : new TextEncoder().encode(held);
   HELD.set(written, bytes);
   return bytes;
