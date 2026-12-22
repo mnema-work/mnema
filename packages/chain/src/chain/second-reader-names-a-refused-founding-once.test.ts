@@ -102,7 +102,8 @@ const scratch: string[] = [];
 
 afterEach(() => {
   for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true });
-});
+  // Its own ceiling: the removal passed the 10 s default of a hook once, on a runner that stalled.
+}, 60_000);
 
 function fresh(): string {
   const dir = mkdtempSync(join(tmpdir(), 'mnema-refused-founding-'));
@@ -216,7 +217,8 @@ describe('a refused founding: what its key signed for its own anchor is said onc
     // Nothing in the record's favour the reading before did not say: no "every event is signed
     // by a key valid for its anchor", no event attested by an agent key.
     expect(reading.inFavour).toEqual([]);
-  });
+    // Its own ceiling: it waits for the running Python reader to answer, past the 5 s default when busy.
+  }, 20_000);
 });
 
 describe('a person and the agent they enrolled', () => {
@@ -433,7 +435,8 @@ describe('a person and the agent they enrolled', () => {
     expect(reading.notJudged).toHaveLength(1);
     expect(reading.notJudged[0]).toContain(`6.2 ${personTail}: ${NOT_JUDGED(4, a.fingerprint)}`);
     expect(reading.inFavour).toEqual([]);
-  });
+    // Its own ceiling: it waits for the running Python reader to answer, past the 5 s default when busy.
+  }, 20_000);
 
   it('still names the agent’s events a citation places before their enrolment, above a refused line', () => {
     // The enrolment (the person's tail) cites the agent's third entry, which stands after the
@@ -462,7 +465,8 @@ describe('a person and the agent they enrolled', () => {
     expect(reading.fails[0]).toBe(`1 000001.jsonl:3: ${JUNK_REFUSED}`);
     expect(reading.notJudged).toEqual([]);
     expect(reading.inFavour.filter((s) => !s.includes('attested'))).toEqual([]);
-  });
+    // Its own ceiling: it waits for the running Python reader to answer, past the 5 s default when busy.
+  }, 20_000);
 
   it('keeps the agent enrolled whether its enrolment is above or below a refused line in the person’s tail', () => {
     for (const junkAt of [8, 4]) {
@@ -480,7 +484,8 @@ describe('a person and the agent they enrolled', () => {
       expect(reading.fails).toEqual([`1 000001.jsonl:${junkAt}: ${JUNK_REFUSED}`]);
       expect(reading.notJudged).toEqual([]);
     }
-  });
+    // Its own ceiling: it waits for the running Python reader to answer, past the 5 s default when busy.
+  }, 20_000);
 
   /**
    * A record read as this reader reads it, and read again by the same reader with no founding
@@ -596,7 +601,8 @@ print(json.dumps({"now": now, "before": read(sys.argv[1])}))
         expect(reading.notJudged).toEqual([]);
         const { now, before } = nowAndBefore(built.root);
         expect(now).toEqual(before);
-      });
+        // Its own ceiling: it starts the Python reader over a record, past the 5 s default when busy.
+      }, 20_000);
     }
   });
 
@@ -622,7 +628,8 @@ print(json.dumps({"now": now, "before": read(sys.argv[1])}))
     expect(now.findings.filter((f) => !f.includes('were not judged'))).toEqual(
       before.findings.filter((f) => !three.includes(f)),
     );
-  });
+    // Its own ceiling: it starts the Python reader over a record, past the 5 s default when busy.
+  }, 20_000);
 
   /**
    * The reading the property holds the second reader to: the damaged record and its oracle, the
@@ -934,7 +941,8 @@ describe('records with no refused founding read as they did', () => {
       `6.2 ${TAIL_SHORT} seq 4: the signer 06e3fd8fda29... is not a key enrolled for mnid:e55891571921e7b... at this point`,
     ]);
     expect(reading.notJudged).toEqual([]);
-  });
+    // Its own ceiling: it waits for the running Python reader to answer, past the 5 s default when busy.
+  }, 20_000);
 
   it('names an edited event as it did, with nothing said of the folds', () => {
     const reading = secondReading(mutated('edited-event'));
@@ -945,7 +953,8 @@ describe('records with no refused founding read as they did', () => {
         'like even after every hash in the chain has been repaired',
     ]);
     expect(reading.notJudged).toEqual([]);
-  });
+    // Its own ceiling: it waits for the running Python reader to answer, past the 5 s default when busy.
+  }, 20_000);
 
   it('names a checkpoint signed by another key as it did, with nothing said of the folds', () => {
     const reading = secondReading(mutated('checkpoint-other-key'));
@@ -961,5 +970,6 @@ describe('records with no refused founding read as they did', () => {
         'by the key its id begins with, 7e5a72fd0ea2... (tail-signer-mismatch)',
     ]);
     expect(reading.notJudged).toEqual([]);
-  });
+    // Its own ceiling: it waits for the running Python reader to answer, past the 5 s default when busy.
+  }, 20_000);
 });
