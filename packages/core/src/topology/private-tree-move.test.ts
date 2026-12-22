@@ -1,4 +1,14 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -147,5 +157,56 @@ describe('a folder a person leaves beside the old private tree', () => {
     expect(readFileSync(join(folder, 'a.md'), 'utf-8')).toBe('notes');
     expect(readFileSync(join(folder, 'tails', 'fp-z', 'x'), 'utf-8')).toBe('not a tail');
     expect(existsSync(join(found?.to as string, 'tails', 'fp-z'))).toBe(false);
+  });
+});
+
+/** A tree with a symbolic link on the way to it, or in it, is not one to move. */
+describe('a private tree with a symbolic link', () => {
+  /** Moves `path` out of the repository and leaves a symbolic link to it where it was. */
+  function linkedElsewhere(path: string): void {
+    const away = join(sandbox, 'away');
+    renameSync(path, away);
+    symlinkSync(away, path);
+  }
+
+  it.each([
+    '.mnema',
+    '.mnema/private',
+    '.mnema/private/tails',
+    '.mnema/private/keys',
+    '.mnema/private/identity',
+    '.mnema/private/locks',
+    '.mnema/private/tails/fp-a/x',
+  ])('is told apart from the ones to move where %s is the link', (at) => {
+    const { repo } = aRepositoryWithAWorktree();
+    const tree = join(repo, '.mnema', 'private');
+    for (const file of ['tails/fp-a/x', 'keys/k.pub', 'identity/i', 'locks/l']) {
+      put(join(tree, file), file);
+    }
+    linkedElsewhere(join(repo, at));
+    const found = privateTreesLeftBehind(repo);
+    expect(found?.left).toEqual([]);
+    expect(found?.linked).toEqual([{ tree, link: join(repo, at) }]);
+  });
+
+  it('is left whole where the link appears after the tree was found', () => {
+    const { repo } = aRepositoryWithAWorktree();
+    const tree = join(repo, '.mnema', 'private');
+    put(join(tree, 'tails', 'fp-a', 'x'), 'a');
+    put(join(tree, 'keys', 'k.pub'), 'pub');
+    const found = privateTreesLeftBehind(repo);
+    linkedElsewhere(join(tree, 'keys'));
+
+    const moved = movePrivateTree(found?.left[0] as LeftBehind, found?.to as string);
+    expect(moved).toEqual({
+      tails: [],
+      closed: [],
+      kept: [],
+      emptied: false,
+      link: join(tree, 'keys'),
+    });
+    expect(readdirSync(join(tree, 'tails'))).toEqual(['fp-a']);
+    expect(readdirSync(join(sandbox, 'away'))).toEqual(['k.pub']);
+    expect(existsSync(found?.to as string)).toBe(false);
   });
 });

@@ -32,6 +32,12 @@
  *
  * Nothing in a tail is rewritten: a tail's files are moved as they are, under the name they had.
  * A file is never written over: a name already taken is compared, not replaced.
+ *
+ * NO SYMBOLIC LINK IS FOLLOWED. A tree is one left behind only where no component from the top of
+ * its worktree down to `.mnema/private` is a symbolic link, and nothing inside it is, at any depth
+ * ({@link linkIn}). One with a link is not moved in part: it is left whole, its names are not read,
+ * and `mnema doctor` says so. The move asks again before it acts
+ * (`private-tree-move.test.ts`, and `code/tests/the-private-tree-moves-out-of-the-worktree.test.ts`).
  */
 
 import {
@@ -39,6 +45,7 @@ import {
   copyFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -47,7 +54,7 @@ import {
   rmSync,
   statSync,
 } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { recordNamedIn } from '@mnema/chain';
 import { gitPlaceOf, privateTreePlace, privateTreeUnder } from './git-place.js';
 import { PRIVATE_DIR, PROJECT_DIR } from './resolve.js';
@@ -64,12 +71,22 @@ export interface LeftBehind {
   readonly installation: string;
 }
 
+/** An old private tree that is left alone, since it is, holds or is reached through a link. */
+export interface LinkedTree {
+  /** The tree itself: `<worktree>/<project>/.mnema/private`. */
+  readonly tree: string;
+  /** The first symbolic link found, on the way to the tree or in it. */
+  readonly link: string;
+}
+
 /** Where a project's private tree lives now, and what its worktrees left in the old place. */
 export interface PrivateTreesLeftBehind {
   /** The shared tree, in the repository's git directory. */
   readonly to: string;
-  /** Every worktree's old tree that is still on disk; empty when none is. */
+  /** Every worktree's old tree that is still on disk and can be moved; empty when none is. */
   readonly left: readonly LeftBehind[];
+  /** The old trees with a symbolic link, which are not moved. */
+  readonly linked: readonly LinkedTree[];
 }
 
 /**
@@ -102,9 +119,15 @@ export function privateTreesLeftBehind(projectDir: string): PrivateTreesLeftBehi
   }
 
   const left: LeftBehind[] = [];
+  const linked: LinkedTree[] = [];
   for (const [worktree, gitDir] of worktrees) {
     const tree = join(worktree, within, PROJECT_DIR, PRIVATE_DIR);
     if (!isDirectory(tree)) continue;
+    const link = linkIn(worktree, tree);
+    if (link !== undefined) {
+      linked.push({ tree, link });
+      continue;
+    }
     left.push({
       worktree,
       tree,
@@ -112,7 +135,34 @@ export function privateTreesLeftBehind(projectDir: string): PrivateTreesLeftBehi
       installation: privateTreeUnder(gitDir, within),
     });
   }
-  return { to: here.tree, left };
+  return { to: here.tree, left, linked };
+}
+
+/**
+ * The first symbolic link from below `top` down to `tree`, or anywhere inside `tree`, or undefined
+ * where there is none. `top` itself is not asked: it is how the worktree is spelled.
+ */
+function linkIn(top: string, tree: string): string | undefined {
+  let at = top;
+  for (const part of relative(top, tree).split(sep)) {
+    at = join(at, part);
+    if (lstatSync(at, { throwIfNoEntry: false })?.isSymbolicLink()) return at;
+  }
+  return linkUnder(tree);
+}
+
+/** The first symbolic link under `dir`, at any depth; a link is named and never entered. */
+function linkUnder(dir: string): string | undefined {
+  for (const name of listed(dir).sort()) {
+    const path = join(dir, name);
+    const held = lstatSync(path, { throwIfNoEntry: false });
+    if (held?.isSymbolicLink()) return path;
+    if (held?.isDirectory()) {
+      const found = linkUnder(path);
+      if (found !== undefined) return found;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -142,6 +192,8 @@ export interface MovedTree {
   readonly kept: readonly string[];
   /** Whether the old tree is gone. */
   readonly emptied: boolean;
+  /** The symbolic link found right before the move, where one was: then nothing was moved. */
+  readonly link?: string;
 }
 
 /** Moves one old tree into the shared one at `to`: see the module's comment for each entry. */
@@ -150,6 +202,9 @@ export function movePrivateTree(left: LeftBehind, to: string): MovedTree {
   const closed: string[] = [];
   const kept: string[] = [];
   const from = left.tree;
+
+  const link = linkIn(left.worktree, from);
+  if (link !== undefined) return { tails, closed, kept, emptied: false, link };
 
   for (const tail of listed(join(from, 'tails'))) {
     const moved = moveEntry(join(from, 'tails', tail), join(to, 'tails', tail));

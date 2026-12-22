@@ -866,7 +866,7 @@ export const HANDED_OVER: Readonly<
   'docs/reference/cli/backup.md': { line: 7, name: 4 },
   'docs/reference/cli/brief.md': { line: 5, name: 5 },
   'docs/reference/cli/completion.md': { line: 6, flag: 1 },
-  'docs/reference/cli/doctor.md': { line: 5, name: 12 },
+  'docs/reference/cli/doctor.md': { line: 5, name: 13 },
   'docs/reference/cli/instructions.md': { line: 10, name: 15 },
   'docs/reference/cli/prove.md': { line: 1 },
   'docs/reference/cli/recall.md': { line: 3, name: 10 },
