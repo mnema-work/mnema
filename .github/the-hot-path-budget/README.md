@@ -86,8 +86,9 @@ slower than another with every cell moving together, so a slow runner read as a 
 
 Two integrity checks that every read makes carry most of what the hot path gained over the first
 build. Both are kept. In this section the first build is the one the budget began with, `11a239e5`.
-All figures here are for a record of 1,000 decisions written by it, cold, each pair of builds started in turns on one machine under other load, so only the ratios
-of the pairs mean anything (the median over the pairs):
+All figures here are for a record of 1,000 decisions written by it, cold, each pair of builds started
+in turns on one machine under other load, so only the ratios of the pairs mean
+anything (the median over the pairs):
 
 | Command | #1234 against its parent | #1342 against its parent | Parent of #1342 against the first build | `04e76480` against the first build |
 |---|---:|---:|---:|---:|
@@ -123,13 +124,16 @@ run reads there is not known.
 
 ## The first build was moved once
 
-With both checks in, the weekly run was over its budget every week, and an alarm that is always on
-does not say when something gets worse. So on 22 December 2026 `firstCommit` was moved, from
-`11a239e5` to `bc7aa0c0`: the commit that took out the second serialization described above, with
-both checks in it. The two rules and their numbers did not change.
+On 22 December 2026 `firstCommit` was moved, from `11a239e5` to `bc7aa0c0`. The two integrity checks
+above are kept for good, and #1557 won back the second serialization of the record lines that came
+with them; the checkpoint lines are still serialized twice, about 1% of a read, which was left. What
+remains is mostly the accepted cost of the two checks. Held to `11a239e5`, a run answers over because
+of that cost, and does not say whether anything else got slower. The two rules and their numbers did
+not change.
 
 What this gives up: the run no longer shows how far the hot path is from where it began. The table
-above keeps that distance as it was measured, and the history column keeps the first milliseconds.
+above keeps that distance only for 1,000 decisions, cold, and only up to `04e76480`; the history
+column keeps the first milliseconds.
 
 ## What runs, and what it does
 
@@ -148,8 +152,8 @@ verdict. Shared runners are noisy: read the ranges before reading the verdict, a
 before believing a single over.
 
 `firstCommit` is not moved because a run is over, and neither is `factor`. It moves only when the hot
-path was made slower on purpose, what can be won back has been, and this page says what the cost is
-and why it is kept.
+path was made slower on purpose, what can be won back without weakening a check has been, or is named
+here as left, and this page says what the cost is and why it is kept.
 
 ## Running it by hand
 
