@@ -10,6 +10,124 @@ with its own changelog.
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-22
+
+### Added
+
+- **A GitLab template that holds a merge request to the record of its base.**
+  `examples/gitlab/mnema-record.gitlab-ci.yml` is one job for merge request pipelines that runs
+  `mnema verify --require=signed --since "$CI_MERGE_REQUEST_DIFF_BASE_SHA"` on the whole history, with no secret, and
+  `examples/gitlab/README.md` says how to include it.
+- **`export --madr` writes a decision's observations in its file.** A decision with observations in the committed
+  record gets a last `## Notes` section, each with its topic, date and text, the retracted ones left out and nothing
+  from the private or global tree. A decision with none is written as before (#1542).
+- **A page on sending a record's timeline to Langfuse or Phoenix.** `docs/a-timeline-in-langfuse-or-phoenix.md` goes from
+  `mnema timeline <id> --json` to a trace carrying the envelope only and sends it: to Phoenix through an OpenTelemetry
+  Collector (run, with Phoenix 23.2.0), and to Langfuse directly (written from its documentation, not run).
+- **A task closes from DRAFT or READY in one command.** `task move complete <id> --note "<text>" --through` writes the
+  moves the workflow already has (`submit`, `start`, then `complete`), under one lock, and refuses with nothing written
+  when the note is missing or the task is in another state. The format and the readers do not change.
+- **A record's timeline can be sent to an observability tool as an OTLP trace.** `examples/otlp/timeline-to-otlp.jq` turns
+  what `timeline <id> --json` prints into one OTLP/JSON trace, one span per event, carrying the time and five
+  attributes of the envelope (kind, subject, who, role, scope) and never a word of the event itself.
+- **`task create` and `decision record` take `--json`, and then print the new record as one JSON object.** Standard
+  output holds the object (`id`, the whole id, with `alias` or `adr`, `scope`, and `descriptionId` or
+  `"alreadyRecorded": true` when they apply) and nothing else; the sentences they print without the flag go to
+  standard error. Without `--json` both print what they printed before.
+- **`refs --live` reads the links as they act now.** It leaves out a link its author took back, says a link
+  asserted more than once (again after a retraction, or by a second identity) as one row, and puts each record's
+  state and title on its row, so the open tasks under a parent are `mnema refs <parent> --direction in --live`.
+  `--json` carries the same links and the two fields. Without `--live` the answer is what it was.
+- **`show` takes the start of an id.** Eight characters or more of hexadecimal digits and dashes, such as the
+  first 13 an id is quoted by, serve the one record whose id begins with them, as its whole id would; a start that
+  several ids share is refused with each of them, and asks for more of the id. The verbs that write still take whole ids.
+- **A page that reads the OWASP Top 10 for Agentic Applications item by item, and a page on the threats the record's own text carries.** [The OWASP Top 10 for Agentic Applications](docs/owasp-agentic-top-10.md) gives, for each of the ten items, what mnema does, what it does not and the page or test that holds each sentence; it gives no score and no badge, and says for most items that mnema does not address them. [The text the record hands a model](docs/the-text-the-record-hands-a-model.md) says what reaches a model unasked, what mnema does to that text on the way (one line, control bytes made visible, a secret redacted, authorship said, who accepted each rule) and what it does not (it does not read the words, nor mark them as data to ignore, nor decide who may add them). [Where it fits](docs/where-it-fits.md) now says where mnema sits next to session capture, agent memory and a folder of ADRs.
+- **A troubleshooting page.** `docs/troubleshooting.md` quotes the first messages a new person meets (a folder that is no
+  project, `mnema init` in the home directory, a project already founded, a host `init` does not know), says what each
+  means and what to run next, and a test holds every quoted message to the source.
+  It also covers the messages of `verify` a person meets first: a failed check and its `issue` lines, events not yet
+  signed, a commit `--since` cannot find, a tree with nothing to rule on and the note about a backup key.
+  And the messages about keys and the PATH: a protected key with no terminal, a wrong passphrase, a machine with no key,
+  `key restore` outside a project, and `doctor` finding another binary first on the PATH.
+
+### Changed
+
+- **A decision that only mentions another is offered no supersede.** After `decision record` or `record_decision`, the
+  offer to replace a cited decision appears only when the same sentence says the new one replaces it (`replace`,
+  `supersede`, `instead of`, `no longer`). One that builds on another, contrasts with it or quotes its number is offered
+  nothing.
+- Every shell block of every page of `docs/`, of the plugin's README and of the second reader's README has its comment on a line of its own, not after a command, and the guard that held that for the pages a newcomer pastes from now reads every page of `docs/`.
+- **`mnema status` says where the open runs are.** Under the line that counts the runs still open, it now names the
+  command that lists them, `mnema resume --actor <id>` with the actor it read, and the one that closes a run. With no
+  run open the line is not printed.
+- **The architecture page names everything in the data directory.** Its section on what is on disk named four entries of
+  `~/.mnema`; it now lists every entry the code puts there, each with whether the record depends on it and whether it is safe to
+  delete, and links the backup command and the page on what a backup keeps. A test holds the section to that list.
+- The backup page (`docs/reference/cli/backup.md`) says that a home folder that is itself a git repository refuses every folder under it at
+  `setup`, and that a folder outside every repository (one on another disk, say) or a git remote is what to name
+  instead.
+- **`pnpm check:contribution` says when the installed Biome is not the locked one.** A clone whose `node_modules`
+  came from another lockfile ran another Biome, whose rules can differ from the one CI runs. Before its first step
+  the check now prints one line on stderr with both versions and `pnpm install --frozen-lockfile`. It only warns:
+  every step still runs, and `--plan` prints what it printed before.
+- **The CLI bundle step says it when it removes the built-in stack index.** Run alone after a build,
+  `node packages/code/build/the-cli-bundle.mjs` empties `dist/bundle/` and with it `dist/bundle/stack-index/`; it now
+  prints one line on stderr naming the step that puts the index back, `node packages/code/build/the-stack-index.mjs`. A
+  second `pnpm build` prints it too, and puts the index back in its next step; a fresh build prints nothing.
+- **The host contract holds Claude Code 2.1.345.** The hook that runs after a write now also receives `context_window`
+  and `model`, which the handler does not read, and the host's own `ToolSearch` entry weighs 1,436 bytes, 329 tokens
+  (1,450 and 332 on 2.1.311). The weekly run against `stable` and `latest` was red on both since 2.1.345.
+- **The host contract holds Codex 0.178.0.** The hook before a patch now also receives `tool_target_is_remote`, which
+  the gate does not read; what Codex sends of the plugin's tools is unchanged. The case that reads the hook's payload
+  now puts a rule at an address in its record, so the gate starts `mnema` whatever else the machine holds.
+- **The host contract holds Qwen Code 0.30.9.** The weekly run against its newest version was red (#1540) because that
+  version makes two requests before the first turn of a session, and the test counted requests to name each call. It now
+  counts the calls. Nothing of the plugin changes.
+- **The host contract holds VS Code 1.151.1, in the editor's local chat.** That version opens a new chat in its agent
+  host by default, where what the plugin does was not measured; `docs/hosts.md` names the two settings that give the
+  local chat.
+- **The session journal page says what the project digest is.** The folder a session's journal is kept in,
+  `sessions/<project digest>/`, is named by the first 16 hexadecimal characters of the SHA-256 of the path of the project's
+  private tree, under the common git directory in a repository and `.mnema/private` outside one; the page now says so, and that
+  `tool-calls/<project digest>.jsonl` uses the same digest. A test writes a journal both ways and checks the folder by that rule.
+- **The command reference names everything in the data directory.** The "Layout on disk" block of the command reference
+  named only `global/` and `identity/` of `~/.mnema`; it now names every entry the code puts there, the session journal, the
+  count of tool calls, the cache, the agents' key roots and what a backup and a restore keep, each with whether the record
+  depends on it and whether it is safe to delete. A test holds the block to that list.
+
+### Fixed
+
+- **A setup that waits on another says so about `backup.json`.** When a second backup setup held the file that keeps
+  each project's folder for more than two seconds, the refusal was the record's own sentence about a tail being
+  written by another session, which sent a person looking for a second agent. It now says that `backup.json` is being
+  changed by another backup setup, which process holds its lock, to run the command again when that one has finished,
+  and which lock file to delete if no mnema is running. Nothing was changed, as before.
+- **The README links no account that is gone.** It thanks `@bfs2021` by name with no link: GitHub no longer has the account, so the link answered 404.
+- **An address at a root file counts it before descending into directories.** The project walk visits each
+  directory's files first, with files and subdirectories each ordered by name, so a large directory cannot
+  consume the walk's ceiling before a root file such as `README.md` is counted. Thanks @nightlab-agent.
+- **A stack receipt's file and hook lists are bound to the recorded adoption.** The receipt now keeps the stack's listing
+  and the text of `stack.json`, and a receipt whose files or hooks are not the ones of the adopted digest is refused.
+  `stack enable` reads a hook from the source, `stack disable` takes back what was approved even when the receipt is
+  refused or gone, and an approval of another file than the hook's is `stale`. On an installation made by 0.1.10 or
+  earlier, whose receipt has no listing, `stack remove` records the removal, deletes no file and names each one for you
+  to delete, and `stack export` asks for the stack to be added again after that.
+- **`mnema doctor --fix private-tree` does not follow a symlinked private tree.** An old `.mnema/private/` that is, holds or is reached through a symbolic link is left as it is, and `mnema doctor` says so. So is one with a file or a folder you cannot read.
+- **`mnema site` works from an installed package.** The package on npm did not carry `dist/site-verifier.js`, the script the page verifies the record with, so the command failed on every install.
+- **The after-a-write hook reads a Windows path.** `plugin/hooks/after-a-write.mjs` decided which writes can reach
+  `mnema after-a-write` by patterns and by an "inside the project" check written with `/`, so on Windows a write to
+  `C:\p\x.md` was never seen as inside `C:\p`, and a `.claude\rules\x` with no extension never matched. The path and the
+  project directory are read with `\` as `/` for those checks; the payload still goes to the verb byte for byte.
+- **Two processes at the ledger's ceiling keep every line.** `noteSwallowed`, in the product and in the hook copy,
+  checked that `log/swallowed.jsonl` existed and then read its size in a second call. Another process could rename
+  the file over the older half between the two, the size read threw `ENOENT` and the line was dropped without a
+  word. The size is now read in one call that gives 0 for a file that is not there, so the line lands in the new
+  file.
+
+### Security
+
+- **The published package now carries ws 8.23.1, which fixes the advisory GHSA-37g9-w4hg-h9qr.** The console bundles `ws` through ink, the library behind the console; the lockfile moves it from 8.21.2, and the third-party notices name the new version.
+
 ## [0.1.10] - 2026-11-23
 
 ### Added
@@ -3917,6 +4035,7 @@ Requires Node ≥ 22.12.0; the packages are ESM-only.
   committed tree (`packages/chain/FORMAT.md` §4.1).
 
 [Unreleased]: https://github.com/mnema-work/mnema/commits/main
+[0.1.11]: https://github.com/mnema-work/mnema/releases/tag/v0.1.11
 [0.1.10]: https://github.com/mnema-work/mnema/releases/tag/v0.1.10
 [0.1.9]: https://github.com/mnema-work/mnema/releases/tag/v0.1.9
 [0.1.8]: https://github.com/mnema-work/mnema/releases/tag/v0.1.8
