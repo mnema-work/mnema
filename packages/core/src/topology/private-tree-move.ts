@@ -32,13 +32,22 @@
  *
  * Nothing in a tail is rewritten: a tail's files are moved as they are, under the name they had.
  * A file is never written over: a name already taken is compared, not replaced.
+ *
+ * NO SYMBOLIC LINK IS FOLLOWED. A tree is one left behind only where no component from the top of
+ * its worktree down to `.mnema/private` is a symbolic link, and nothing inside it is, at any depth
+ * ({@link linkIn}). One with a link is not moved in part: it is left whole, its names are not read,
+ * and `mnema doctor` says so. One with a path the disk does not let this user read is left whole the
+ * same way. The move asks again before it acts
+ * (`private-tree-move.test.ts`, and `code/tests/the-private-tree-moves-out-of-the-worktree.test.ts`).
  */
 
 import {
+  accessSync,
   constants,
   copyFileSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -47,7 +56,7 @@ import {
   rmSync,
   statSync,
 } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { recordNamedIn } from '@mnema/chain';
 import { gitPlaceOf, privateTreePlace, privateTreeUnder } from './git-place.js';
 import { PRIVATE_DIR, PROJECT_DIR } from './resolve.js';
@@ -64,12 +73,24 @@ export interface LeftBehind {
   readonly installation: string;
 }
 
+/** An old private tree left alone: a link is it, in it or on the way to it, or a part cannot be read. */
+export interface LinkedTree {
+  /** The tree itself: `<worktree>/<project>/.mnema/private`. */
+  readonly tree: string;
+  /** The first symbolic link, or path that cannot be read, on the way to the tree or in it. */
+  readonly link: string;
+  /** Set where `link` is a path that cannot be read. */
+  readonly unread?: true;
+}
+
 /** Where a project's private tree lives now, and what its worktrees left in the old place. */
 export interface PrivateTreesLeftBehind {
   /** The shared tree, in the repository's git directory. */
   readonly to: string;
-  /** Every worktree's old tree that is still on disk; empty when none is. */
+  /** Every worktree's old tree that is still on disk and can be moved; empty when none is. */
   readonly left: readonly LeftBehind[];
+  /** The old trees with a symbolic link or a part that cannot be read, which are not moved. */
+  readonly linked: readonly LinkedTree[];
 }
 
 /**
@@ -102,9 +123,15 @@ export function privateTreesLeftBehind(projectDir: string): PrivateTreesLeftBehi
   }
 
   const left: LeftBehind[] = [];
+  const linked: LinkedTree[] = [];
   for (const [worktree, gitDir] of worktrees) {
     const tree = join(worktree, within, PROJECT_DIR, PRIVATE_DIR);
     if (!isDirectory(tree)) continue;
+    const link = linkIn(worktree, tree);
+    if (link !== undefined) {
+      linked.push({ tree, ...link });
+      continue;
+    }
     left.push({
       worktree,
       tree,
@@ -112,7 +139,67 @@ export function privateTreesLeftBehind(projectDir: string): PrivateTreesLeftBehi
       installation: privateTreeUnder(gitDir, within),
     });
   }
-  return { to: here.tree, left };
+  return { to: here.tree, left, linked };
+}
+
+/** What keeps an old tree from being moved: a symbolic link, or a path that could not be asked. */
+interface LinkFound {
+  readonly link: string;
+  readonly unread?: true;
+}
+
+/** Whether `path` is a symbolic link; one the disk will not say of counts as found, `unread`. */
+function linkAt(path: string): { readonly found?: LinkFound; readonly directory: boolean } {
+  try {
+    const held = lstatSync(path, { throwIfNoEntry: false });
+    if (held?.isSymbolicLink()) return { found: { link: path }, directory: false };
+    return { directory: held?.isDirectory() === true };
+  } catch {
+    return { found: { link: path, unread: true }, directory: false };
+  }
+}
+
+/**
+ * The first symbolic link from below `top` down to `tree`, or anywhere inside `tree`, or undefined
+ * where there is none. `top` itself is not asked: it is how the worktree is spelled.
+ */
+function linkIn(top: string, tree: string): LinkFound | undefined {
+  let at = top;
+  for (const part of relative(top, tree).split(sep)) {
+    at = join(at, part);
+    const { found } = linkAt(at);
+    if (found !== undefined) return found;
+  }
+  return linkUnder(tree);
+}
+
+/**
+ * The first symbolic link under `dir`, at any depth; a link is named and never entered. A folder
+ * that cannot be listed and entered, `dir` included, and a file that cannot be read count as found,
+ * `unread`: what they hold is not known, and a move would stop at them.
+ */
+function linkUnder(dir: string): LinkFound | undefined {
+  if (!opens(dir, constants.R_OK | constants.X_OK)) return { link: dir, unread: true };
+  for (const name of listed(dir).sort()) {
+    const path = join(dir, name);
+    const asked = linkAt(path);
+    if (asked.found !== undefined) return asked.found;
+    if (asked.directory) {
+      const found = linkUnder(path);
+      if (found !== undefined) return found;
+    } else if (!opens(path, constants.R_OK)) return { link: path, unread: true };
+  }
+  return undefined;
+}
+
+/** Whether the disk gives `path` in `mode`; one that is gone is nothing to refuse. */
+function opens(path: string, mode: number): boolean {
+  try {
+    accessSync(path, mode);
+    return true;
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === 'ENOENT';
+  }
 }
 
 /**
@@ -142,6 +229,10 @@ export interface MovedTree {
   readonly kept: readonly string[];
   /** Whether the old tree is gone. */
   readonly emptied: boolean;
+  /** What {@link LinkedTree} names, found right before the move: then nothing was moved. */
+  readonly link?: string;
+  /** Set where `link` is a path that cannot be read. */
+  readonly unread?: true;
 }
 
 /** Moves one old tree into the shared one at `to`: see the module's comment for each entry. */
@@ -150,6 +241,9 @@ export function movePrivateTree(left: LeftBehind, to: string): MovedTree {
   const closed: string[] = [];
   const kept: string[] = [];
   const from = left.tree;
+
+  const link = linkIn(left.worktree, from);
+  if (link !== undefined) return { tails, closed, kept, emptied: false, ...link };
 
   for (const tail of listed(join(from, 'tails'))) {
     const moved = moveEntry(join(from, 'tails', tail), join(to, 'tails', tail));

@@ -120,6 +120,7 @@ export {
 } from './private-tree.js';
 export {
   type LeftBehind,
+  type LinkedTree,
   type MovedTree,
   movePrivateTree,
   type PrivateTreesLeftBehind,

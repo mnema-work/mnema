@@ -31,21 +31,28 @@
  *   - where both trees enrolled the same agent key, the relinks would count and the record they
  *     made would fail `verify` (both readers refuse the second enrolment): the finding, the dry run
  *     and the fix refuse `RELINK_WOULD_NOT_VERIFY` naming that event, nothing is written, and
- *     `verify` stays green. The fix used to relink and move with exit 0, leaving `verify` failing.
+ *     `verify` stays green. The fix used to relink and move with exit 0, leaving `verify` failing;
+ *   - an old tree that is, holds or is reached through a symbolic link is left as it is: the doctor
+ *     says so and advises no fix, the fix moves nothing of it, and a first private write does not
+ *     take the name it holds.
  */
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
+  chmodSync,
   cpSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   renameSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -60,6 +67,7 @@ import {
   loadOrCreateKeyPair,
   readTailCheckpoints,
   readTailEntries,
+  recordNamedIn,
   serializeCheckpoint,
   sign,
   signCheckpoint,
@@ -480,4 +488,130 @@ describe('private trees from before the move', () => {
     expect(fixed.status, fixed.out).toBe(0);
     expect(fixed.out).toContain('nothing to move');
   }, 60_000);
+});
+
+/** Every entry under `dir`, by path, mode and bytes (a link by what it names). */
+function asItIs(dir: string): readonly string[] {
+  return readdirSync(dir, { recursive: true, encoding: 'utf-8' })
+    .sort()
+    .map((path) => {
+      const at = join(dir, path);
+      const held = lstatSync(at);
+      const what = held.isSymbolicLink()
+        ? readlinkSync(at)
+        : held.isFile()
+          ? readFileSync(at).toString('base64')
+          : '';
+      return `${path} ${held.mode.toString(8)} ${what}`;
+    });
+}
+
+/** The names in the repository's git directory: what a run added there shows. */
+function namesInGit(): readonly string[] {
+  return readdirSync(join(repo, '.git'), { recursive: true, encoding: 'utf-8' }).sort();
+}
+
+/** Moves `path` out of the repository and leaves a symbolic link to it where it was. */
+function linkedElsewhere(path: string): void {
+  const away = join(sandbox, 'elsewhere');
+  mkdirSync(away);
+  renameSync(path, join(away, 'held'));
+  symlinkSync(join(away, 'held'), path);
+}
+
+describe('an old private tree with a symbolic link', () => {
+  const [tail, segment] = [
+    () => join(oldTree(repo), 'tails', readdirSync(join(oldTree(repo), 'tails'))[0] as string),
+    (dir: string) => readdirSync(dir).sort()[0] as string,
+  ];
+
+  it.each([
+    ['is one', () => oldTree(repo)],
+    ['is under a linked .mnema', () => join(repo, '.mnema')],
+    ['holds one as tails', () => join(oldTree(repo), 'tails')],
+    ['holds one as keys', () => join(oldTree(repo), 'keys')],
+    ['holds one deeper', () => join(tail(), segment(tail()))],
+  ])(
+    'is left as it is where it %s',
+    (_, linked) => {
+      writtenOutsideTheRepository(repo, 'held elsewhere');
+      const named = recordNamedIn([oldTree(repo)]);
+      expect(named.state).toBe('named');
+      const link = linked();
+      linkedElsewhere(link);
+      const away = asItIs(join(sandbox, 'elsewhere'));
+      const inGit = namesInGit();
+
+      const lines = mnema(repo, 'doctor')
+        .out.split('\n')
+        .filter((line) => line.includes('private-tree:'));
+      expect(lines).toHaveLength(1);
+      const said = `${link} is a symbolic link, so the private tree at ${oldTree(repo)} is left alone`;
+      expect(lines[0]).toContain(said);
+      expect(lines[0]).not.toContain('--fix private-tree');
+
+      for (const argv of [['--dry-run'], []]) {
+        const fixed = mnema(repo, 'doctor', '--fix', 'private-tree', ...argv);
+        expect(fixed.status, fixed.out).toBe(1);
+        expect(fixed.out).toContain(said);
+        expect(fixed.out).not.toContain('moved 0 tail(s)');
+      }
+      expect(asItIs(join(sandbox, 'elsewhere'))).toEqual(away);
+      expect(namesInGit()).toEqual(inGit);
+
+      const wrote = mnema(repo, 'memory', '--scope', 'private', 'a first note here');
+      expect(wrote.status, wrote.out).toBe(0);
+      const founded = recordNamedIn([shared()]);
+      expect(founded.state).toBe('named');
+      expect(founded).not.toEqual(named);
+      expect(asItIs(join(sandbox, 'elsewhere'))).toEqual(away);
+    },
+    180_000,
+  );
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0).each([
+    ['the tree itself', '', 0o000],
+    ['its keys', 'keys', 0o000],
+    ['a folder in it', 'odd', 0o444],
+  ])(
+    'is left as it is where %s cannot be read, and doctor and a write still answer',
+    (_, at, mode) => {
+      writtenOutsideTheRepository(repo, 'held in the old tree');
+      const closed = join(oldTree(repo), at);
+      mkdirSync(closed, { recursive: true });
+      const held = asItIs(oldTree(repo));
+      const was = lstatSync(closed).mode;
+      chmodSync(closed, mode);
+      try {
+        const said = `${closed} cannot be read, so the private tree at ${oldTree(repo)} is left alone`;
+        expect(mnema(repo, 'doctor').out).toContain(said);
+        for (const argv of [['--dry-run'], []]) {
+          const fixed = mnema(repo, 'doctor', '--fix', 'private-tree', ...argv);
+          expect(fixed.status, fixed.out).toBe(1);
+          expect(fixed.out).toContain(said);
+        }
+        const wrote = mnema(repo, 'memory', '--scope', 'private', 'a first note here');
+        expect(wrote.status, wrote.out).toBe(0);
+        const again = mnema(repo, 'memory', '--scope', 'private', 'a second note here');
+        expect(again.status, again.out).toBe(0);
+      } finally {
+        chmodSync(closed, was);
+      }
+      expect(asItIs(oldTree(repo))).toEqual(held);
+    },
+    180_000,
+  );
+
+  it('does not keep the clean tree of another worktree from moving, run from that worktree', () => {
+    writtenOutsideTheRepository(repo, 'held elsewhere');
+    linkedElsewhere(oldTree(repo));
+    writtenOutsideTheRepository(worktree, 'kept in the worktree');
+    const away = asItIs(join(sandbox, 'elsewhere'));
+
+    const fixed = mnema(worktree, 'doctor', '--fix', 'private-tree');
+    expect(fixed.status, fixed.out).toBe(1);
+    expect(fixed.out).toContain(`${oldTree(worktree)}: moved 1 tail(s) to ${shared()}`);
+    expect(existsSync(oldTree(worktree))).toBe(false);
+    expect(asItIs(join(sandbox, 'elsewhere'))).toEqual(away);
+  }, 180_000);
 });

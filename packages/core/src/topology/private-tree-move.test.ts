@@ -1,8 +1,24 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { type LeftBehind, movePrivateTree, privateTreesLeftBehind } from './private-tree-move.js';
+import {
+  type LeftBehind,
+  movePrivateTree,
+  privateTreesLeftBehind,
+  recordLeftBehind,
+} from './private-tree-move.js';
 
 let sandbox: string;
 
@@ -147,5 +163,83 @@ describe('a folder a person leaves beside the old private tree', () => {
     expect(readFileSync(join(folder, 'a.md'), 'utf-8')).toBe('notes');
     expect(readFileSync(join(folder, 'tails', 'fp-z', 'x'), 'utf-8')).toBe('not a tail');
     expect(existsSync(join(found?.to as string, 'tails', 'fp-z'))).toBe(false);
+  });
+});
+
+/** A tree with a symbolic link on the way to it, or in it, is not one to move. */
+describe('a private tree with a symbolic link', () => {
+  /** Moves `path` out of the repository and leaves a symbolic link to it where it was. */
+  function linkedElsewhere(path: string): void {
+    const away = join(sandbox, 'away');
+    renameSync(path, away);
+    symlinkSync(away, path);
+  }
+
+  it.each([
+    '.mnema',
+    '.mnema/private',
+    '.mnema/private/tails',
+    '.mnema/private/keys',
+    '.mnema/private/identity',
+    '.mnema/private/locks',
+    '.mnema/private/tails/fp-a/x',
+  ])('is told apart from the ones to move where %s is the link', (at) => {
+    const { repo } = aRepositoryWithAWorktree();
+    const tree = join(repo, '.mnema', 'private');
+    for (const file of ['tails/fp-a/x', 'keys/k.pub', 'identity/i', 'locks/l']) {
+      put(join(tree, file), file);
+    }
+    linkedElsewhere(join(repo, at));
+    const found = privateTreesLeftBehind(repo);
+    expect(found?.left).toEqual([]);
+    expect(found?.linked).toEqual([{ tree, link: join(repo, at) }]);
+  });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0).each([
+    ['the tree', '', 0o000],
+    ['its tails', 'tails', 0o000],
+    ['its keys', 'keys', 0o000],
+    ['a folder that lists and cannot be entered', 'odd', 0o444],
+    ['a folder that cannot be listed', 'odd', 0o311],
+    ['a file', 'odd/f', 0o000],
+  ])('is left alone where %s cannot be read, and no name is taken from it', (_, at, mode) => {
+    const { repo } = aRepositoryWithAWorktree();
+    const tree = join(repo, '.mnema', 'private');
+    for (const file of ['tails/fp-a/x', 'keys/k.pub', 'odd/f']) put(join(tree, file), file);
+    const closed = join(tree, at);
+    const before = privateTreesLeftBehind(repo);
+    chmodSync(closed, mode);
+    try {
+      const link = { link: closed, unread: true };
+      expect(privateTreesLeftBehind(repo)).toMatchObject({ left: [], linked: [{ tree, ...link }] });
+      expect(recordLeftBehind(repo)).toBeUndefined();
+      const moved = movePrivateTree(before?.left[0] as LeftBehind, before?.to as string);
+      expect(moved).toMatchObject({ tails: [], emptied: false, ...link });
+      expect(existsSync(before?.to as string)).toBe(false);
+    } finally {
+      chmodSync(closed, 0o755);
+    }
+    expect(readFileSync(join(tree, 'tails', 'fp-a', 'x'), 'utf-8')).toBe('tails/fp-a/x');
+  });
+
+  it('is left whole where the link appears after the tree was found', () => {
+    const { repo } = aRepositoryWithAWorktree();
+    const tree = join(repo, '.mnema', 'private');
+    put(join(tree, 'tails', 'fp-a', 'x'), 'a');
+    put(join(tree, 'keys', 'k.pub'), 'pub');
+    const found = privateTreesLeftBehind(repo);
+    linkedElsewhere(join(tree, 'keys'));
+
+    const moved = movePrivateTree(found?.left[0] as LeftBehind, found?.to as string);
+    expect(moved).toEqual({
+      tails: [],
+      closed: [],
+      kept: [],
+      emptied: false,
+      link: join(tree, 'keys'),
+    });
+    expect(readdirSync(join(tree, 'tails'))).toEqual(['fp-a']);
+    expect(readdirSync(join(sandbox, 'away'))).toEqual(['k.pub']);
+    expect(existsSync(found?.to as string)).toBe(false);
   });
 });

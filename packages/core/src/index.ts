@@ -326,6 +326,7 @@ export {
   keyChoiceIn,
   keyRefusalIn,
   type LeftBehind,
+  type LinkedTree,
   locateEntityScope,
   locateEntityScopeWith,
   locateLinkScope,

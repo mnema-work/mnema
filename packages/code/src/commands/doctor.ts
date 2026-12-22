@@ -75,6 +75,7 @@ import {
   agentNameRefusal,
   agentStanding,
   type DiscoveryEnv,
+  type LinkedTree,
   movePrivateTree,
   type PrivateTreesLeftBehind,
   privateTreesLeftBehind,
@@ -1116,6 +1117,12 @@ function leftBehind(ctx: DoctorContext): PrivateTreesLeftBehind | undefined {
   return privateTreesLeftBehind(dirname(trees.projectPublic));
 }
 
+/** What the doctor and its fix both say of an old private tree that is left alone. */
+function leftAlone({ tree, link, unread }: LinkedTree): string {
+  const why = unread === true ? 'cannot be read' : 'is a symbolic link';
+  return `${oneLine(link)} ${why}, so the private tree at ${oneLine(tree)} is left alone and nothing of it is moved.`;
+}
+
 /**
  * A private tree still where it lived before it moved into the repository's git directory: what
  * it holds is read by nothing, and removing the worktree that holds it deletes it.
@@ -1123,7 +1130,12 @@ function leftBehind(ctx: DoctorContext): PrivateTreesLeftBehind | undefined {
 function privateTreeFindings(ctx: DoctorContext): Finding[] {
   const found = leftBehind(ctx);
   if (found === undefined) return [];
-  return found.left.map((left) => {
+  const linked = found.linked.map((one) => ({
+    topic: 'private-tree' as const,
+    state: 'attention' as const,
+    line: leftAlone(one),
+  }));
+  const movable = found.left.map((left) => {
     const held = `${oneLine(left.tree)} holds ${left.tails} tail(s) of private notes from before this project's private tree moved to ${oneLine(found.to)}`;
     const apart = twoRecords(left.tree, found.to);
     if (apart === undefined) {
@@ -1144,6 +1156,7 @@ function privateTreeFindings(ctx: DoctorContext): Finding[] {
         : `${held}, ${apart}; nothing reads them where they are, and removing that worktree deletes them, and the fix would refuse them: ${asked.why}.`,
     };
   });
+  return [...movable, ...linked];
 }
 
 /**
@@ -1535,14 +1548,14 @@ export function fixPrivateTree(
       ],
     };
   }
-  if (found.left.length === 0) {
+  if (found.left.length === 0 && found.linked.length === 0) {
     return {
       refused: false,
       lines: [`nothing to move: no worktree holds a private tree outside ${oneLine(found.to)}.`],
     };
   }
-  const lines: string[] = [];
-  let refused = false;
+  const lines: string[] = found.linked.map(leftAlone);
+  let refused = found.linked.length > 0;
   for (const left of found.left) {
     const where = oneLine(left.tree);
     const apart = twoRecords(left.tree, found.to);
@@ -1562,6 +1575,11 @@ export function fixPrivateTree(
       continue;
     }
     const moved = movePrivateTree(left, found.to);
+    if (moved.link !== undefined) {
+      refused = true;
+      lines.push(leftAlone({ ...moved, tree: left.tree, link: moved.link }));
+      continue;
+    }
     const closed =
       moved.closed.length === 0
         ? ''
