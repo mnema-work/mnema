@@ -2,24 +2,28 @@
 /**
  * THE HOT PATH KEEPS ITS BUDGET: the verdict, handed measurements it can be wrong about.
  *
- * What runs weekly on a runner is a measurement of seven thousand writes and thirty process starts;
- * what is held here is the half that is not a measurement: the verdict that reads one, the issue it
- * opens or adds to, the commands it takes from the plugin's hooks file, and the budget file that has
- * to carry a number for every cell. The fixtures are hand-made medians, so each case can say which
+ * What runs weekly on a runner writes whole records and times many process starts; what is held
+ * here is the half that is not a measurement: the verdict that reads one, the issue it opens or adds
+ * to, the commands it takes from the plugin's hooks file, which build is measured beside which and
+ * in what order, and the budget file that has to carry a number for every cell. The fixtures are hand-made medians, so each case can say which
  * sentence of the budget it breaks: the time on the large record against the small one, and the time
  * against the first build, measured in the same run on the same machine. A runner that is slower as
  * a whole moves both builds and breaks neither sentence.
  */
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import {
+  scan,
   THE_TITLE,
   tableOf,
   tellSomebody,
   theCommandsOf,
+  theFirstBuildAt,
 } from '../../../.github/the-hot-path-budget/measure.mjs';
 import { cellKey, judge, median } from '../../../.github/the-hot-path-budget/verdict.mjs';
 
@@ -227,6 +231,150 @@ describe('the issue the verdict opens', () => {
     expect(table).toContain(BUDGET.firstCommit);
     expect(table).toContain('Verdict: OVER the budget.');
     expect(tableOf(fine, BUDGET)).toContain('Verdict: within the budget.');
+  });
+});
+
+describe('a reading with pieces missing', () => {
+  const whole = () => reading(() => 100);
+  const partial: [string, Cell[], RegExp][] = [
+    ['no cells', [], /no cell before an edit \| cold \| 1000/],
+    [
+      'a command short',
+      whole().filter((c) => c.command !== 'session start, the notes'),
+      /no cell session start, the notes/,
+    ],
+    ['a size short', whole().filter((c) => c.size === BUDGET.small), /no cell .* 3000/],
+    [
+      'no sample of this build',
+      whole().map((c) => ({ ...c, samples: [] })),
+      /no samples of this build/,
+    ],
+    [
+      'no sample of the first build',
+      whole().map((c) => ({ ...c, first: { median: 100, samples: [] } })),
+      /no samples of the first build/,
+    ],
+  ];
+  const book = { findOpen: () => undefined, comment: () => {}, open: () => {} };
+  const readingOf = (cells: Cell[], sizes = [BUDGET.small, BUDGET.large]) => ({
+    firstCommit: BUDGET.firstCommit,
+    runs: 5,
+    sizes,
+    generatedInSeconds: 1,
+    writes: 1,
+    cells,
+  });
+
+  it.each(partial)('is refused, never read as within: %s', (_, cells, message) => {
+    expect(() => tableOf(readingOf(cells), BUDGET)).toThrow(message);
+    expect(() => tellSomebody(readingOf(cells), BUDGET, book, 'a run')).toThrow(message);
+  });
+
+  it('is refused when it was taken at one size, whose ratio with itself is always one', () => {
+    const one = readingOf(
+      whole().filter((c) => c.size === BUDGET.small),
+      [BUDGET.small],
+    );
+    expect(() => tableOf(one, BUDGET)).toThrow(/two sizes/);
+    expect(() => tellSomebody(one, BUDGET, book, 'a run')).toThrow(/two sizes/);
+  });
+});
+
+describe('the two builds of a run', () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'mnema-hot-path-test-'));
+  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+  const git = (...args: string[]): string =>
+    execFileSync('git', ['-C', scratch, '-c', 'user.name=a', '-c', 'user.email=a@b', ...args], {
+      encoding: 'utf-8',
+    }).trim();
+  git('init', '--quiet');
+  git('commit', '--quiet', '--allow-empty', '--no-gpg-sign', '-m', 'the first build');
+  const head = git('rev-parse', 'HEAD');
+
+  it('takes as the first build only a checkout of the commit it is told', () => {
+    expect(() => theFirstBuildAt(scratch, head)).not.toThrow();
+    expect(() => theFirstBuildAt(scratch, BUDGET.firstCommit)).toThrow(`at ${head}`);
+    expect(() => theFirstBuildAt(join(scratch, 'nowhere'), head)).toThrow('not a git checkout');
+  });
+
+  it('refuses from the command line, with exit 2, the checkout measured against itself', () => {
+    const measure = join(ROOT, '.github/the-hot-path-budget/measure.mjs');
+    // The smallest records and one run: were the refusal gone, the case would fail in seconds.
+    const small = ['--sizes', '1,2', '--runs', '1'];
+    const out = join(scratch, 'reading.json');
+    const ran = spawnSync(
+      process.execPath,
+      [measure, 'scan', '--first', ROOT, ...small, '--out', out],
+      { encoding: 'utf-8', timeout: 60_000 },
+    );
+    expect(ran.status).toBe(2);
+    expect(ran.stderr).toContain(`the first build is ${BUDGET.firstCommit}`);
+    expect(ran.stderr).toContain('give that directory to --first');
+  });
+
+  it('refuses from the command line, with exit 2, a table of a reading with no cells', () => {
+    const file = join(scratch, 'empty.json');
+    writeFileSync(file, JSON.stringify({ sizes: [BUDGET.small, BUDGET.large], cells: [] }));
+    const ran = spawnSync(
+      process.execPath,
+      [join(ROOT, '.github/the-hot-path-budget/measure.mjs'), 'table', file],
+      { encoding: 'utf-8' },
+    );
+    expect(ran.status).toBe(2);
+    expect(ran.stdout).not.toContain('Verdict');
+    expect(ran.stderr).toContain('the reading is not whole');
+  });
+
+  it('measures each beside the other, and turns which one starts at every run', async () => {
+    const hooks = JSON.parse(read('plugin/hooks/hooks.json'));
+    const specs = theCommandsOf(hooks);
+    type Start = { build: string; size: string; command: string; cold: boolean; ms: number };
+    const starts: Start[] = [];
+    // Each build answers in a time of its own, so a sample says which one it came from.
+    const took = (root: string) => (root === scratch ? 100 : root === resolve(ROOT) ? 200 : 999);
+    const scanned = await scan(
+      { sizes: [1, 2], runs: 4, first: scratch, firstCommit: head },
+      {
+        build: async (_into: string, root: string, sizes: number[]) => ({
+          root,
+          specs,
+          bin: root,
+          writes: 1,
+          sizes: Object.fromEntries(
+            sizes.map((size) => [size, { repo: `${size}`, home: `${size}` }]),
+          ),
+        }),
+        start: (
+          spec: { name: string },
+          where: { repo: string },
+          build: { root: string },
+          cold: boolean,
+        ) => {
+          const ms = took(build.root);
+          starts.push({ build: build.root, size: where.repo, command: spec.name, cold, ms });
+          return ms;
+        },
+      },
+    );
+
+    expect(scanned.cells).toHaveLength(12);
+    for (const cell of scanned.cells) {
+      expect(cell.first?.samples).toEqual([100, 100, 100, 100]);
+      expect(cell.samples).toEqual([200, 200, 200, 200]);
+    }
+    for (const size of ['1', '2']) {
+      for (const command of COMMANDS) {
+        const mine = starts.filter((s) => s.size === size && s.command === command);
+        // The first two starts warm the cache and are not counted.
+        const counted = mine.slice(2);
+        const turns = ['first', 'now', 'now', 'first', 'first', 'now', 'now', 'first'];
+        expect(counted.map((s) => (s.ms === 100 ? 'first' : 'now'))).toEqual([...turns, ...turns]);
+        expect(counted.map((s) => s.cold)).toEqual([
+          ...Array(8).fill(false),
+          ...Array(8).fill(true),
+        ]);
+      }
+    }
   });
 });
 

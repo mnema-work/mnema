@@ -35,6 +35,9 @@
  *   node measure.mjs table reading.json     (the markdown table and the verdict, on stdout)
  *   node measure.mjs tell reading.json      (opens the issue, or comments on it, when over)
  *
+ * `scan` refuses a `--first` directory that is not at that commit, and `table` and `tell` refuse a
+ * reading that lacks a cell or a sample, so neither can read as within the budget.
+ *
  * Exit: 0 it measured, 2 it could not.
  */
 
@@ -53,7 +56,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { generate, THE_FILE_TO_EDIT } from './generate.mjs';
-import { cellKey, judge, median } from './verdict.mjs';
+import { cellKey, judge, median, refuseAPartialReading } from './verdict.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..');
@@ -67,6 +70,13 @@ export const THE_TITLE = 'The hot path is over its budget';
  * @typedef {{ firstCommit: string, runs: number, sizes: number[], generatedInSeconds: number, writes: number, cells: import('./verdict.mjs').Cell[] }} Reading
  * @typedef {{ root: string, specs: Spec[], bin: string, sizes: Record<number, { repo: string, home: string }> }} Build
  */
+
+/** The names of the three commands measured, in the order they are read and printed. */
+export const THE_NAMES = /** @type {const} */ ([
+  'before an edit',
+  'session start, the document',
+  'session start, the notes',
+]);
 
 /**
  * Reads the three commands out of the hooks file, and refuses one that is not there.
@@ -94,7 +104,7 @@ export function theCommandsOf(hooks) {
   };
   return [
     {
-      name: 'before an edit',
+      name: THE_NAMES[0],
       command: find(
         'PreToolUse',
         'gate for the host that pushes the rules of a path',
@@ -104,13 +114,13 @@ export function theCommandsOf(hooks) {
       edit: true,
     },
     {
-      name: 'session start, the document',
+      name: THE_NAMES[1],
       command: find('SessionStart', 'session-start', (hook) =>
         hook.command.includes('session-start.mjs'),
       ),
     },
     {
-      name: 'session start, the notes',
+      name: THE_NAMES[2],
       command: find('SessionStart', 'session-recall', (hook) =>
         hook.command.includes('session-recall.mjs'),
       ),
@@ -195,27 +205,59 @@ function runOnce(spec, where, build) {
 }
 
 /**
- * The whole reading: every size, command and state, `runs` samples of each build, alternated.
+ * Refuses a first build that is not the commit the budget names: any other directory, this checkout
+ * among them, would be a comparison of the product with something that is not where it began.
  *
- * @param {{ sizes: number[], runs: number, first: string, firstCommit: string }} what
- * @returns {Promise<Reading>}
+ * @param {string} dir
+ * @param {string} firstCommit
  */
-export async function scan({ sizes, runs, first, firstCommit }) {
-  const base = mkdtempSync(join(tmpdir(), 'mnema-hot-path-'));
-  const generating = process.hrtime.bigint();
-  let writes = 0;
-  /** @type {(name: string, root: string) => Promise<Build>} */
-  const buildOf = async (name, root) => {
+export function theFirstBuildAt(dir, firstCommit) {
+  const asked = spawnSync('git', ['-C', dir, 'rev-parse', 'HEAD'], { encoding: 'utf-8' });
+  const head = asked.status === 0 ? asked.stdout.trim() : undefined;
+  if (head === firstCommit) return;
+  throw new Error(
+    `${dir} is ${head === undefined ? 'not a git checkout' : `at ${head}`}, and the first build is ${firstCommit}: check that commit out in a directory of its own, build it, and give that directory to --first`,
+  );
+}
+
+/**
+ * What a reading asks of the machine it runs on: a build of a checkout with its records, and one
+ * timed start. The case that holds the pairing and the alternation hands in its own.
+ *
+ * @typedef {object} Machine
+ * @property {(into: string, root: string, sizes: number[]) => Promise<Build & { writes: number }>} build
+ * @property {(spec: Spec, where: { repo: string, home: string }, build: Build, cold: boolean) => number} start
+ */
+
+/** @type {Machine} */
+const THIS_MACHINE = {
+  async build(into, root, sizes) {
     const specs = theCommandsOf(
       JSON.parse(readFileSync(join(root, 'plugin', 'hooks', 'hooks.json'), 'utf-8')),
     );
-    const bin = shimOf(join(base, name), root);
-    const written = await generate(sizes, join(base, name, 'records'), root);
-    writes = written.writes;
-    return { root, specs, bin, sizes: written.sizes };
-  };
-  const then = await buildOf('first', resolve(first));
-  const now = await buildOf('now', ROOT);
+    const bin = shimOf(into, root);
+    const written = await generate(sizes, join(into, 'records'), root);
+    return { root, specs, bin, sizes: written.sizes, writes: written.writes };
+  },
+  start(spec, where, build, cold) {
+    if (cold) goCold(where.repo);
+    return runOnce(spec, where, build);
+  },
+};
+
+/**
+ * The whole reading: every size, command and state, `runs` samples of each build, alternated.
+ *
+ * @param {{ sizes: number[], runs: number, first: string, firstCommit: string }} what
+ * @param {Machine} [machine]
+ * @returns {Promise<Reading>}
+ */
+export async function scan({ sizes, runs, first, firstCommit }, machine = THIS_MACHINE) {
+  theFirstBuildAt(first, firstCommit);
+  const base = mkdtempSync(join(tmpdir(), 'mnema-hot-path-'));
+  const generating = process.hrtime.bigint();
+  const then = await machine.build(join(base, 'first'), resolve(first), sizes);
+  const now = await machine.build(join(base, 'now'), resolve(ROOT), sizes);
   const generated = Number(process.hrtime.bigint() - generating) / 1e9;
   /** @type {import('./verdict.mjs').Cell[]} */
   const cells = [];
@@ -236,14 +278,13 @@ export async function scan({ sizes, runs, first, firstCommit }) {
           // The order turns at every run, so neither build is always the one that starts second.
           for (const side of run % 2 === 0 ? [0, 1] : [1, 0]) {
             const { build, where, spec: own } = /** @type {(typeof sides)[number]} */ (sides[side]);
-            if (cold) goCold(where.repo);
-            samples[side]?.push(runOnce(own, where, build));
+            samples[side]?.push(machine.start(own, where, build, cold));
           }
         }
         return samples;
       };
       // A first start, not counted: it builds the cache and records the service the edit hook records once per session.
-      for (const side of sides) runOnce(side.spec, side.where, side.build);
+      for (const side of sides) machine.start(side.spec, side.where, side.build, false);
       const warm = sample(false);
       const cold = sample(true);
       for (const [state, [before = [], after = []]] of /** @type {const} */ ([
@@ -262,6 +303,7 @@ export async function scan({ sizes, runs, first, firstCommit }) {
     }
   }
   rmSync(base, { recursive: true, force: true });
+  const writes = now.writes;
   return { firstCommit, runs, sizes, generatedInSeconds: generated, writes, cells };
 }
 
@@ -284,6 +326,7 @@ export function budgetFor(reading, budget) {
  * @returns {string}
  */
 export function tableOf(reading, written) {
+  refuseAPartialReading(reading, THE_NAMES);
   const budget = budgetFor(reading, written);
   const verdict = judge(reading.cells, budget);
   /** @type {(samples: readonly number[]) => string} */
@@ -291,9 +334,9 @@ export function tableOf(reading, written) {
     `${Math.min(...samples).toFixed(0)} to ${Math.max(...samples).toFixed(0)} ms`;
   const rows = reading.cells
     .map((c) => {
-      const then = c.first;
+      const then = /** @type {import('./verdict.mjs').Sampled} */ (c.first);
       const history = budget.first[cellKey(c)];
-      return `| ${c.size} | ${c.command} | ${c.state} | ${c.median.toFixed(0)} ms | ${range(c.samples)} | ${then ? `${then.median.toFixed(0)} ms` : 'not measured'} | ${then ? range(then.samples) : ''} | ${then ? (c.median / then.median).toFixed(2) : ''} | ${typeof history === 'number' ? `${history} ms` : 'not written'} |`;
+      return `| ${c.size} | ${c.command} | ${c.state} | ${c.median.toFixed(0)} ms | ${range(c.samples)} | ${then.median.toFixed(0)} ms | ${range(then.samples)} | ${(c.median / then.median).toFixed(2)} | ${typeof history === 'number' ? `${history} ms` : 'not written'} |`;
     })
     .join('\n');
   const ratios = verdict.ratios
@@ -333,6 +376,7 @@ const readBudget = () => JSON.parse(readFileSync(join(HERE, 'budget.json'), 'utf
  * @returns {'nothing' | 'commented' | 'opened'}
  */
 export function tellSomebody(reading, budget, book, run) {
+  refuseAPartialReading(reading, THE_NAMES);
   if (judge(reading.cells, budgetFor(reading, budget)).ok) return 'nothing';
   const body = `${tableOf(reading, budget)}\n\nRun: ${run}`;
   const open = book.findOpen(THE_TITLE);

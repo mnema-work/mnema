@@ -72,7 +72,9 @@ sentences, and nothing else judges:
 2. For every cell, the median is at most **1.5** times the median the first build took for the same
    cell in the same run.
 
-A cell the first build was not measured at is a failure, not a pass.
+A cell the first build was not measured at is a failure, not a pass. A reading that lacks a command,
+a size, the cold or the warm runs, or the samples of either build is refused (exit 2) and not judged,
+and `scan` refuses a `--first` directory that is not at `firstCommit`.
 
 The first sentence reads the build in the checkout alone. `first` in the file holds the milliseconds
 of the runner the first measurement was taken on, 13 November 2026: it is history, printed beside
@@ -94,7 +96,9 @@ ratios of the pairs mean anything (median over 12 pairs, then over 14 more). Col
 
 The last column is what moved in twelve weekly readings: each cell divided by the warm notes of the
 same run (nearly a bare process start), the median of the five runs up to 18 November against the
-median of the seven from 23 November. So the check is most of that step; what is left over was not
+median of the seven from 23 November. By wall time the check is most of that step for the document only (1.28 and
+1.20 of 1.32); for the edit (1.06 and 1.09 of 1.23) and the notes (1.09 and 1.07 of 1.18) it is half
+of the step or less, and only their processor time comes near it. What is left over was not
 attributed, and it is larger at 3,000 decisions (the warm document moved 1.50 there, against the 1.28
 that #1342 measured for it). In a processor profile of the cold document, six runs of each side, the
 time added is in the replay of the chain (`chainReplay`, about 110 ms more a run), most of it

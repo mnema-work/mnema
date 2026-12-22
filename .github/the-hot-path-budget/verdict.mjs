@@ -14,7 +14,8 @@
  *   runner, printed for a reader and never judged.
  *
  * A CELL THE FIRST BUILD WAS NOT MEASURED AT IS A FAILURE, not a pass: a budget that says nothing
- * about a cell reads exactly like one the cell kept.
+ * about a cell reads exactly like one the cell kept. The same for a reading with pieces missing,
+ * which `refuseAPartialReading` refuses before anything is said of it.
  */
 
 /**
@@ -37,6 +38,40 @@ export function median(samples) {
   const middle = Math.floor(sorted.length / 2);
   const at = (/** @type {number} */ index) => sorted[index] ?? 0;
   return sorted.length % 2 === 1 ? at(middle) : (at(middle - 1) + at(middle)) / 2;
+}
+
+/**
+ * Refuses a reading that does not hold every command, cold and warm, at two sizes or more, with
+ * samples of both builds: what is not there cannot be over, so judging it would say "within".
+ *
+ * @param {{ sizes?: number[], cells?: Cell[] }} reading
+ * @param {readonly string[]} commands
+ */
+export function refuseAPartialReading(reading, commands) {
+  /** @type {(what: string) => never} */
+  const refuse = (what) => {
+    throw new Error(`the reading is not whole, ${what}: measure again with scan`);
+  };
+  const sizes = [...new Set(reading.sizes ?? [])];
+  if (sizes.length < 2) refuse('it was not taken at two sizes of record');
+  const cells = reading.cells ?? [];
+  /** @type {(sampled: Sampled | undefined) => boolean} */
+  const measured = (sampled) =>
+    sampled !== undefined &&
+    sampled.median > 0 &&
+    Array.isArray(sampled.samples) &&
+    sampled.samples.length > 0;
+  for (const size of sizes) {
+    for (const command of commands) {
+      for (const state of ['cold', 'warm']) {
+        const key = cellKey({ command, state, size });
+        const cell = cells.find((c) => cellKey(c) === key);
+        if (cell === undefined) refuse(`it has no cell ${key}`);
+        if (!measured(cell)) refuse(`${key} has no samples of this build`);
+        if (!measured(cell.first)) refuse(`${key} has no samples of the first build`);
+      }
+    }
+  }
 }
 
 /**
