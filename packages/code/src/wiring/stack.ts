@@ -489,7 +489,9 @@ export function registerStack(program: Command, wiring: Wiring): Declared {
     io.out(
       off.was === 'on'
         ? onOneLine`Took back the approval of ${name} hook ${hookName}.`
-        : onOneLine`${name} hook ${hookName} was not approved. Nothing changed.`,
+        : off.was === 'unread'
+          ? onOneLine`The approvals of ${name} could not be read, so every one of them was taken back.`
+          : onOneLine`${name} hook ${hookName} was not approved. Nothing changed.`,
     );
   });
 

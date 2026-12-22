@@ -475,7 +475,8 @@ export interface Exported {
  * (`skills/<name>/…`, `agents/<name>.md`), taking only files still as written, once each however
  * many hosts hold them. It is NOT the stack: `stack.json`, `LICENSE` and the hooks are not part of
  * an installation and are not recreated, so the folder's digest is not the stack's. The folder
- * must not exist or must be empty, and nothing is written over.
+ * must not exist or must be empty, and nothing is written over. A receipt that carries no listing
+ * exports nothing: its files are not held to the stack's digest.
  */
 export function exportInstalled(
   ctx: StackContext,
@@ -487,6 +488,12 @@ export function exportInstalled(
     return refuse(
       'STACK_RECEIPT_REFUSED',
       `the receipt of ${oneLine(entry.name)} is refused (${oneLine(i.refused ?? '')}). Nothing was exported.`,
+    );
+  }
+  if (!carriesTheListing(entry.receipt)) {
+    return refuse(
+      'STACK_RECEIPT_REFUSED',
+      `${oneLine(entry.name)}: ${NO_LISTING}. Remove it and add it again to export it. Nothing was exported.`,
     );
   }
   const why = whyNotAdopted(i.fact, entry.name, entry.target, entry.receipt.digest);

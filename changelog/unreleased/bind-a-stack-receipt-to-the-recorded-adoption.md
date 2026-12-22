@@ -5,4 +5,4 @@ Fixed
   `stack enable` reads a hook from the source, `stack disable` takes back what was approved even when the receipt is
   refused or gone, and an approval of another file than the hook's is `stale`. On an installation made by 0.1.10 or
   earlier, whose receipt has no listing, `stack remove` records the removal, deletes no file and names each one for you
-  to delete.
+  to delete, and `stack export` asks for the stack to be added again.

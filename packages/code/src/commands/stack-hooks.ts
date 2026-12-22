@@ -216,7 +216,7 @@ export function turnHookOff(
   stack: string,
   hookName: string,
   target: StackTarget | undefined,
-): { ok: true; was: 'on' | 'off' } | StackRefused {
+): { ok: true; was: 'on' | 'off' | 'unread' } | StackRefused {
   const holding = approvalsFor(ctx, stack, target).filter((dir) => {
     const approvals = readApprovals(dir, stack);
     return approvals === 'refused' || Object.hasOwn(approvals?.hooks ?? {}, hookName);
@@ -246,7 +246,7 @@ export function turnHookOff(
     // Nothing in it can be read, so every approval goes, and the scripts kept for them.
     unlinkSync(file);
     rmSync(join(dir, stack), { recursive: true, force: true });
-    return { ok: true, was: 'off' };
+    return { ok: true, was: 'unread' };
   }
   const { [hookName]: was, ...rest } = approvals.hooks;
   const at = scriptPath(dir, stack, (was as { file: string }).file);

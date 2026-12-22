@@ -509,7 +509,7 @@ describe('a hook is approved, kept, judged and withdrawn where a tree keeps it',
       expect(inspect(found).hooks.map((h) => h.state)).toEqual(['altered']);
     }
     // A refused file is withdrawn with the hook, not left behind.
-    expect(turnHookOff(ctx, 'hello-stack', 'format', target)).toEqual({ ok: true, was: 'off' });
+    expect(turnHookOff(ctx, 'hello-stack', 'format', target)).toEqual({ ok: true, was: 'unread' });
     expect(existsSync(file)).toBe(false);
     // An approval of other bytes is stale.
     writeFileSync(file, good.replace(/"sha256": "[0-9a-f]{64}"/, `"sha256": "${'b'.repeat(64)}"`));

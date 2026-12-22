@@ -128,17 +128,17 @@ afterEach(() => {
 });
 
 const OTHER = '.claude/skills/other/SKILL.md';
-const MINE = 'a file of my own\n';
+const OTHER_TEXT = 'other text\n';
 
 type AnyReceipt = ReturnType<typeof JSON.parse>;
 
 /** Each edit of a receipt that leaves it saying something its listing does not. */
 const EDITS: Record<string, (r: AnyReceipt) => void> = {
   "a file entry pointing at another file, with that file's hash": (r) => {
-    r.files[0] = { path: OTHER, sha256: sha(MINE) };
+    r.files[0] = { path: OTHER, sha256: sha(OTHER_TEXT) };
   },
   'an added file entry': (r) => {
-    r.files.push({ path: OTHER, sha256: sha(MINE) });
+    r.files.push({ path: OTHER, sha256: sha(OTHER_TEXT) });
   },
   'a file entry twice': (r) => {
     r.files.push(r.files[0]);
@@ -170,9 +170,9 @@ const EDITS: Record<string, (r: AnyReceipt) => void> = {
   },
   'the listing edited together with the files': (r) => {
     const entry = r.listing.find((e: { path: string }) => e.path.startsWith('skills/'));
-    entry.sha256 = sha(MINE);
+    entry.sha256 = sha(OTHER_TEXT);
     for (const file of r.files.filter((f: { path: string }) => f.path.endsWith(entry.path))) {
-      file.sha256 = sha(MINE);
+      file.sha256 = sha(OTHER_TEXT);
     }
   },
   'another version than the manifest says': (r) => {
@@ -217,7 +217,7 @@ describe('a receipt that does not bind to its listing', () => {
     (edit) => {
       install();
       mkdirSync(join(project, '.claude/skills/other'), { recursive: true });
-      writeFileSync(join(project, OTHER), MINE);
+      writeFileSync(join(project, OTHER), OTHER_TEXT);
       expect(enable('note').status).toBe(0);
       const receipt = readReceipt();
       EDITS[edit]?.(receipt);
@@ -292,6 +292,17 @@ describe('a receipt with no listing, as earlier versions wrote it', () => {
     expect(existsSync(receiptPath())).toBe(false);
     expect(mnema('stack', 'check').status).toBe(0);
     expect(mnema('stack', 'list').out).toContain('No stack is installed.');
+  }, 60_000);
+
+  it('is not exported, and the way to export it is said', () => {
+    install();
+    asPublishedBefore();
+    const out = join(sandbox, 'out');
+    const ran = mnema('stack', 'export', 'hello-stack', out);
+    expect(ran.status).toBe(1);
+    expect(ran.err).toContain('STACK_RECEIPT_REFUSED');
+    expect(ran.err).toContain('Remove it and add it again to export it.');
+    expect(existsSync(out)).toBe(false);
   }, 60_000);
 
   it('deletes no file in a folder written with --to either', () => {
@@ -373,6 +384,16 @@ describe('turning a hook off', () => {
     60_000,
   );
 
+  it('says that every approval was taken back when the approvals cannot be read', () => {
+    writeFileSync(approvalsPath(), '{ not json');
+    const off = mnema('stack', 'disable', 'hello-stack', 'format');
+    expect(off.status).toBe(0);
+    expect(off.out).toContain('could not be read, so every one of them was taken back');
+    expect(off.out).not.toContain('Nothing changed');
+    expect(existsSync(approvalsPath())).toBe(false);
+    expect(existsSync(stored('hooks/note.sh'))).toBe(false);
+  }, 60_000);
+
   it('reads an approval of another file than the hook names as stale', () => {
     const approvals = JSON.parse(readFileSync(approvalsPath(), 'utf8'));
     approvals.hooks.format.file = 'hooks/note.sh';
@@ -383,13 +404,13 @@ describe('turning a hook off', () => {
 
   it('opens no path an approval names outside the hooks folder', () => {
     const outside = join(project, '.mnema/private/outside.sh');
-    writeFileSync(outside, MINE);
+    writeFileSync(outside, OTHER_TEXT);
     const approvals = JSON.parse(readFileSync(approvalsPath(), 'utf8'));
     approvals.hooks.format.file = 'hooks/../../../outside.sh';
     writeFileSync(approvalsPath(), JSON.stringify(approvals));
     expect(mnema('stack', 'show', 'hello-stack').out).toContain('format  on after-edit  altered');
     expect(mnema('stack', 'disable', 'hello-stack', 'format').status).toBe(0);
-    expect(readFileSync(outside, 'utf8')).toBe(MINE);
+    expect(readFileSync(outside, 'utf8')).toBe(OTHER_TEXT);
     expect(existsSync(approvalsPath())).toBe(false);
   }, 60_000);
 });
@@ -427,6 +448,7 @@ describe('a receipt that binds to its listing and not to the adoption', () => {
       const out = join(sandbox, 'out');
       for (const argv of [
         ['export', 'hello-stack', out],
+        ['remove', 'hello-stack', '--dry-run'],
         ['remove', 'hello-stack'],
       ]) {
         const ran = mnema('stack', ...argv);

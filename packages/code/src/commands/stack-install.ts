@@ -1160,7 +1160,18 @@ export function removeInstalledStack(
     left,
     recorded,
   });
-  if (input.dryRun === true) return report(false);
+  if (input.dryRun === true) {
+    const scope = 'to' in input.target ? undefined : input.target.scope;
+    const root =
+      scope === undefined || where.trees === undefined
+        ? undefined
+        : chainRootForScope(where.trees, scope);
+    const fact = againstTheRecord(root, input.name, receipt.digest);
+    const why = whyNotAdopted(fact, input.name, input.target, receipt.digest);
+    return why === undefined
+      ? report(false)
+      : refuse('STACK_RECEIPT_REFUSED', `${why} Nothing was removed.`);
+  }
 
   const deleteFiles = (): void => {
     for (const path of removed) unlinkSync(join(where.base, path));
