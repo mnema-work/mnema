@@ -11,9 +11,9 @@
  * link is labelled with, so it is asked here: a link into a source file whose text is a bare
  * identifier in code font must name something that file DECLARES ({@link declares}), or, for a
  * tool or a command the file registers by name, a name it holds between quotes. The links carry
- * no line anchor: a line added above a function moved every anchor below it, and the page needs
- * that the file still declares the name, not where. A link labelled with a file name is not
- * asked.
+ * no line anchor, and one that does is refused ({@link anchored}): a line added above a function
+ * moved every anchor below it, and the page needs that the file still declares the name, not
+ * where. A link labelled with a file name is not asked for a name.
  *
  * AND THE GRAPH IS HELD AGAINST THE MANIFESTS: every import between two packages is one the
  * importer's `package.json` declares, and the layers have no ring.
@@ -73,6 +73,11 @@ export function declares(text: string, name: string): boolean {
 /** Whether the file holds `name` between quotes, as a tool or a command is registered by name. */
 export function holdsQuoted(text: string, name: string): boolean {
   return [`'${name}'`, `"${name}"`, `\`${name}\``].some((quoted) => text.includes(quoted));
+}
+
+/** The links of a page into a file of the repository that carry a line anchor (`#L12`, `#L3-L9`). */
+export function anchored(text: string): string[] {
+  return [...text.matchAll(/\]\((\.\.\/[^)\s#]+#L\d[^)\s]*)\)/g)].map(([, path]) => path as string);
 }
 
 /** The packages a `tsconfig.json` names in `references`, as the packages call themselves. */
@@ -191,6 +196,18 @@ describe('the architecture page', () => {
         '{\n  // a reason\n  "references": [{ "path": "../core" }, { "path": "../chain" }]\n}',
       ),
     ).toEqual(['@mnema/chain', '@mnema/core']);
+  });
+
+  it('carries no line anchor on a link to a source file', () => {
+    expect(anchored(page)).toEqual([]);
+  });
+
+  it('is accused by a line anchor, whatever the link is labelled with', () => {
+    const edited = [
+      'See [`runIt`](../packages/a.ts#L12), [the hook](../plugin/hooks/hooks.json#L3-L9),',
+      'a [page](cli-reference.md#layout-on-disk) and [`main`](../packages/b.py).',
+    ].join('\n');
+    expect(anchored(edited)).toEqual(['../packages/a.ts#L12', '../plugin/hooks/hooks.json#L3-L9']);
   });
 
   it('has every code link name something its file declares, or registers by name', () => {

@@ -36,6 +36,10 @@ export const ENTRIES = [
   'before-restore/',
   // packages/core/src/topology/backup/aside.ts:92, asidePlaceInHome
   'restoring.lock',
+  // packages/code/src/swallowed-ledger.ts:54, SWALLOWED_DIR; plugin/hooks/swallowed.mjs writes it too
+  'log/',
+  // packages/code/src/inherited-record.ts:164, homeOf
+  'inherited/',
 ] as const;
 
 /** The first fenced block under a heading of a page, or undefined when there is none. */

@@ -863,6 +863,13 @@ Moved to [Switching off what mnema hands to a model](switching-off-what-is-hande
                             record, safe to delete, only the count goes
 ~/.mnema/cache/<digest>/    a derived read of other projects' trees: not the record, safe to
                             delete, it is built again
+~/.mnema/inherited/<digest>/
+                            this machine's copy of a record a project inherits: not the record of
+                            any project here; delete it and no inherited rule is read, refusals
+                            included, until `mnema inherit update` fetches it from its origin again
+~/.mnema/log/               swallowed.jsonl and its older half swallowed.1.jsonl: a few failures
+                            caught and passed over, names and codes with no message, read by
+                            `mnema doctor`: not the record, safe to delete, only that list goes
 ~/.mnema/backup.json        which folder a backup copies each project to: not the record, but
                             deleting it forgets the destinations
 ~/.mnema/backup-git/<digest>/

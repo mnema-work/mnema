@@ -72,6 +72,8 @@ A record is three places, and what each holds decides what a clone receives.
   - `sessions/<project digest>/` holds the session journal, in ids and counts. Safe to delete, and let go by itself after 30 days or beyond 50 a project.
   - `tool-calls/<project digest>.jsonl` is the local count of MCP tool calls, one line a call. Safe to delete: only the count goes.
   - `cache/<digest>/` holds a derived read of other projects' trees. Safe to delete: it is built again.
+  - `inherited/<digest>/` holds this machine's copy of [a record a project inherits](a-record-inheriting-another.md): what was fetched from its origin and each commit read. It can be deleted, but until `mnema inherit update` fetches it again, no inherited rule is read here, a refusal included.
+  - `log/` holds `swallowed.jsonl` and its older half `swallowed.1.jsonl`: a few failures that were caught and passed over, as names and codes with no message, which `mnema doctor` reads. Safe to delete: only that list goes.
   - [`backup.json`](reference/cli/backup.md) says which folder a backup copies each project to. Not for tidying: deleting it forgets the destinations.
   - `backup-git/<digest>/` is the clone of a backup kept in a git repository, one a destination. Never removed for you; the next backup clones again.
   - [`before-restore/<date>/`](what-a-backup-keeps-and-what-it-loses.md) holds what a restore set aside, outside a repository or for the global tree. Delete it yourself once you no longer need it.
@@ -81,7 +83,7 @@ A stored line is `{"event": ..., "link": {hash, prev, seq, tail}}`; the format, 
 
 ## The main flows
 
-Each step names the function where it happens; the link goes to its definition. A line anchor can go stale when code above it moves: a case fails when a link points at no file, at a line past the end of one, or at a line that does not hold the name it is labelled with.
+Each step names the function where it happens; the link goes to the file that holds it. The links carry no line anchor, which would go stale when the code above it moved: a case fails when a link here carries one, or when a link labelled with a name goes to a source file that neither declares that name nor holds it between quotes.
 
 ### A write: recording a decision
 
