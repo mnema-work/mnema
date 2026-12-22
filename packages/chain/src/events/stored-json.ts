@@ -206,8 +206,8 @@ export function parseStoredJson(text: string): unknown {
  * IT COSTS ONE SERIALIZATION PER LINE READ, and that is not free: measured on 01/10/2026,
  * `verify` over a tail of 10,001 events went from 303 ms to 400 ms (median of six, order
  * alternated; the same build against itself tied at 302-303 ms), about 10 µs a line. For
- * an entry, the event's bytes are not serialized again when its hash is recomputed: `parseEntry`
- * takes them from the line accepted here. A checkpoint's still are. Throws {@link StoredJsonError},
+ * an entry, the event's bytes are not serialized again when its hash is recomputed: the
+ * parse of an entry takes them from the line accepted here. A checkpoint's still are. Throws {@link StoredJsonError},
  * whose message is already the whole sentence.
  *
  * `shape`, when given, is run on the value before the bytes are compared, and throws what

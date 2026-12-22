@@ -12,8 +12,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import fc from 'fast-check';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import { pythonRun } from '../../tests/support/second-reader-session.js';
 import { identityFounded, taskCreated } from '../events/build.js';
 import { type CanonicalValue, canonicalBytes, canonicalStringify } from '../events/canonical.js';
@@ -78,6 +79,28 @@ describe('the event bytes of a read line', () => {
     // Another written form of the same object is serialized: the line's bytes stay with one.
     for (const other of [writtenAsStored(entry.written.value), { ...entry.written }]) {
       expect(new TextDecoder().decode(eventBytes(other))).toContain('"says":"changed after"');
+    }
+  });
+
+  it('stay the same when the encoder makes them in another realm, as in a page', () => {
+    const entry = parseEntry(lineOf(unread({ says: 'as written' })), upcasters);
+    const Foreign = runInNewContext('Uint8Array') as Uint8ArrayConstructor;
+    const encoder = new TextEncoder();
+    vi.stubGlobal(
+      'TextEncoder',
+      class {
+        encode = (text: string) => Foreign.from(encoder.encode(text));
+      },
+    );
+    try {
+      const first = eventBytes(entry.written);
+      expect(first).not.toBeInstanceOf(Uint8Array);
+      expect(eventBytes(entry.written)).toBe(first);
+      expect(Array.from(first)).toEqual(
+        Array.from(encoder.encode(canonicalStringify(entry.written.value))),
+      );
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 

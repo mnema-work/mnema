@@ -64,7 +64,7 @@ declare const writtenBrand: unique symbol;
  * The brand is what turns that rule into a compile error. A `CatalogEvent`
  * cannot be passed where a `WrittenEvent` is wanted, so a future digest site
  * cannot repeat the mistake by accident; it has to say which form it means, and
- * only the two producers below can say it.
+ * only the three producers below can say it.
  */
 export interface WrittenEvent {
   readonly [writtenBrand]: true;
@@ -97,7 +97,7 @@ export function writtenAsBuilt(event: CatalogEvent): WrittenEvent {
  * `parseCanonicalLine`, and so is a key written TWICE, which the recomputation alone
  * could not see (`JSON.parse` keeps the last, which is the signed value). Both are
  * held by `both-readers-read-the-same-bytes.test.ts`. Re-canonicalizing here is now
- * the same bytes as the event's slice of the line, so `parseEntry` hands that slice over
+ * the same bytes as the event's slice of the line, so the parse of an entry hands that slice over
  * ({@link writtenFromText}) and a line is not serialized a second time; this producer is for a
  * value that comes without its line. What it never forgave is content: a field the writer never wrote, or one whose
  * value was edited, canonicalizes to different bytes and the recomputation says so.
@@ -111,7 +111,7 @@ export function writtenAsStored(value: CanonicalValue): WrittenEvent {
  * its canonical serialization: the event's slice of a line accepted as canonical. {@link eventBytes}
  * then encodes that text instead of serializing the value again. The caller answers for `text` being
  * the canonical serialization of `value`, so this stays off the package's public surface and
- * `parseEntry` is its caller.
+ * its only caller is the parse of an entry, in `entry.ts`.
  */
 export function writtenFromText(value: CanonicalValue, text: string): WrittenEvent {
   const written = writtenAsStored(value);
