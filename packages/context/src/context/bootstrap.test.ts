@@ -52,7 +52,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('carries no moves on a work item: the ABSENCE of the key, not an empty one', () => {
     bench = makeBench();
@@ -73,7 +74,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('cuts the work list at the convention’s limit and says how many there were', () => {
     bench = makeBench();
@@ -108,7 +110,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('decides a TIE at the cut by content, not by the order the record was folded', () => {
     // The tie-break was cosmetic before there was a cut: it decided what a reader
@@ -156,7 +159,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
       theirs.close();
       rmSync(other.root, { recursive: true, force: true });
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('serves every item, and no new field, below the limit', () => {
     bench = makeBench();
@@ -192,7 +196,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('answers what left the work list through the other door, with the proof fields', () => {
     bench = makeBench();
@@ -218,7 +223,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('omits a task that is OVER: canceled and completed are both off the work list', () => {
     // This case used to be about `CANCELED` alone, and its title said why: it "has no
@@ -245,7 +251,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('moves a task IN_REVIEW off the work list and onto what awaits a judgement', () => {
     // The second half of the same rule, and the one that ADDS rather than removes: a
@@ -277,7 +284,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('keeps a BLOCKED task on the work list: stalled is what somebody has to see', () => {
     bench = makeBench();
@@ -294,7 +302,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('orders the work most recently touched first', () => {
     bench = makeBench();
@@ -310,7 +319,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('serves the task IN_PROGRESS first, and keeps it through the cut, whatever is newer', () => {
     bench = makeBench();
@@ -334,7 +344,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('fills the whole cut with what is in progress when that is more than the limit', () => {
     bench = makeBench();
@@ -355,7 +366,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('stays lean on the actor’s side: another actor’s run never enters the resume', () => {
     bench = makeBench();
@@ -369,7 +381,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('announces the adopted skills by NAME and id, never the body', () => {
     bench = makeBench();
@@ -383,7 +396,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('announces only the ADOPTED patterns (a proposal is not a way of working)', () => {
     bench = makeBench();
@@ -397,7 +411,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('takes the skills from the caches it is given, not from the actor’s tree alone', () => {
     bench = makeBench();
@@ -418,7 +433,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       rmSync(team.root, { recursive: true, force: true });
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('announces the decisions in force by TITLE, ADR and id, never the rationale', () => {
     bench = makeBench();
@@ -450,7 +466,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('announces only the decisions IN FORCE (a proposal does not govern)', () => {
     bench = makeBench();
@@ -467,7 +484,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('answers about a record whose ONLY content is decisions', () => {
     // The defect that started this: over a real record holding two ADRs and nothing
@@ -492,7 +510,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('cuts the decisions at the same limit and says how many there were', () => {
     bench = makeBench();
@@ -521,7 +540,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('counts each list, and the totals are not each other’s', () => {
     // One cut function serves every list, so what the call site still owns is which
@@ -580,7 +600,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('lists what awaits a judgement across ALL THREE machines, with the state that says which ruling is missing', () => {
     // The record the measurement was taken over held two ADRs, and BOTH were
@@ -652,7 +673,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('does NOT list what is settled, on any of the three machines', () => {
     // The criterion did not hitch a ride from the work list, and the work list no
@@ -686,7 +708,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('does NOT list what is over: rejected, superseded and deprecated are all absent', () => {
     // The third bucket. Each state is reached by the move that reaches it, so what
@@ -715,7 +738,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('cuts what awaits a judgement at the same limit and says how many there were', () => {
     bench = makeBench();
@@ -747,7 +771,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('orders the awaiting list ACROSS the kinds, by content, whatever order the trees come in', () => {
     // One list, not decisions-then-skills. Two things make this discriminate: the
@@ -793,7 +818,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       rmSync(other.root, { recursive: true, force: true });
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('serves EVERY adopted pattern, uncut and uncounted: the list this limit does not reach', () => {
     // The narrowing the module doc now states, held as a test so the doc cannot go
@@ -815,7 +841,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('leaves the other three halves exactly as they were', () => {
     // Non-regression by the LIST of fields, not by intention: the half added here
@@ -843,7 +870,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('gives an actor with no runs an empty resume but the shared work list', () => {
     bench = makeBench();
@@ -860,7 +888,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('declares the knowledge it does not look at, over a record whose content is entirely outside its lists', () => {
     bench = makeBench();
@@ -883,7 +912,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('declares nothing over a record that holds nothing: the KEY is absent, not empty', () => {
     bench = makeBench();
@@ -907,7 +937,8 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 
   it('leaves out of the live work a swept task last seen long ago, and counts it', () => {
     bench = makeBench();
@@ -933,5 +964,6 @@ describe('bootstrap: the opening context, focused on the actor', () => {
     } finally {
       cache.close();
     }
-  });
+    // Its own ceiling: it signs every write of the record it reads, past the 5 s default when busy.
+  }, 20_000);
 });

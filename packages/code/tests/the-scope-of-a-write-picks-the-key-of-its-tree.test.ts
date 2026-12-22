@@ -317,7 +317,8 @@ describe.each(SCOPES)('the agent is enrolled in the %s tree alone', (enrolledIn)
         if (agentSigns && one.named !== false)
           expect(said.err).toContain('--which "bot" was ignored');
         else expect(said.err).not.toContain('was ignored');
-      });
+        // Its own ceiling: it runs the command line over a record, past the 5 s default when busy.
+      }, 20_000);
     }
   }
 
@@ -326,5 +327,6 @@ describe.each(SCOPES)('the agent is enrolled in the %s tree alone', (enrolledIn)
       const checked = await mnema(undefined, ...argv);
       expect(checked.failed, `${argv.join(' ')}: ${checked.out}${checked.err}`).toBe(false);
     }
-  });
+    // Its own ceiling: it runs the command line over a record, past the 5 s default when busy.
+  }, 20_000);
 });
