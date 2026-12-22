@@ -9,7 +9,7 @@
  *   rule (the shape the fix for the replaced-rule lookup removed) is far above it;
  * - the time of every cell stays within `factor` times the median the FIRST BUILD (the commit in
  *   `firstCommit`) took for the same cell in the same run, on the same machine, which is what turns
- *   "does not grow badly" into "has not got slower than the product the budget began with". A slow
+ *   "does not grow badly" into "has not got slower than the build it is held to". A slow
  *   machine moves both and breaks neither. The milliseconds in `first` are the history of one
  *   runner, printed for a reader and never judged.
  *

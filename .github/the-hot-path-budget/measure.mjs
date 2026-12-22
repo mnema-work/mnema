@@ -206,7 +206,7 @@ function runOnce(spec, where, build) {
 
 /**
  * Refuses a first build that is not the commit the budget names: any other directory, this checkout
- * among them, would be a comparison of the product with something that is not where it began.
+ * among them, would be a comparison of the product with something it is not held to.
  *
  * @param {string} dir
  * @param {string} firstCommit

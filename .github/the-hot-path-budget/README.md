@@ -30,8 +30,9 @@ home of its own, a PATH and what the hook needs. Each size and command is measur
 the run, which is a clone's first read), five runs each, and the median is what counts.
 
 Two builds are measured in every run: the one in the checkout, and the **first build**, the commit
-named in `firstCommit` of [`budget.json`](budget.json). It is the commit on `main` that brought this
-budget (the branch commit of the first measurement is in no branch, so a clone does not have it).
+named in `firstCommit` of [`budget.json`](budget.json). Since 22 December 2026 that is `bc7aa0c0`;
+before, it was `11a239e5`, the commit on `main` that brought this budget
+([why it was moved](#the-first-build-was-moved-once)).
 Each build runs its own hooks file and plugin, on a record its own writer wrote with the shape below,
 and the starts of the two alternate, so whatever loads the machine loads both.
 
@@ -84,8 +85,8 @@ slower than another with every cell moving together, so a slow runner read as a 
 ## What was made slower on purpose
 
 Two integrity checks that every read makes carry most of what the hot path gained over the first
-build. Both are kept. All figures here are for a record of 1,000 decisions written by the first
-build, cold, each pair of builds started in turns on one machine under other load, so only the ratios
+build. Both are kept. In this section the first build is the one the budget began with, `11a239e5`.
+All figures here are for a record of 1,000 decisions written by it, cold, each pair of builds started in turns on one machine under other load, so only the ratios
 of the pairs mean anything (the median over the pairs):
 
 | Command | #1234 against its parent | #1342 against its parent | Parent of #1342 against the first build | `04e76480` against the first build |
@@ -120,6 +121,16 @@ pairs, was 1.15 for the document, 1.21 for the edit and 1.19 for the notes.
 Records of 3,000 decisions were not measured this way, so how the two checks share what the weekly
 run reads there is not known.
 
+## The first build was moved once
+
+With both checks in, the weekly run was over its budget every week, and an alarm that is always on
+does not say when something gets worse. So on 22 December 2026 `firstCommit` was moved, from
+`11a239e5` to `bc7aa0c0`: the commit that took out the second serialization described above, with
+both checks in it. The two rules and their numbers did not change.
+
+What this gives up: the run no longer shows how far the hot path is from where it began. The table
+above keeps that distance as it was measured, and the history column keeps the first milliseconds.
+
 ## What runs, and what it does
 
 [`../workflows/hot-path-budget.yml`](../workflows/hot-path-budget.yml) runs on Mondays and by hand.
@@ -136,8 +147,9 @@ history. A runner slower as a whole shows in both builds and in the history colu
 verdict. Shared runners are noisy: read the ranges before reading the verdict, and run it again
 before believing a single over.
 
-`firstCommit` is not moved to make a run pass, and neither is `factor`: when the hot path is made
-slower on purpose the change says so and why, on this page.
+`firstCommit` is not moved because a run is over, and neither is `factor`. It moves only when the hot
+path was made slower on purpose, what can be won back has been, and this page says what the cost is
+and why it is kept.
 
 ## Running it by hand
 

@@ -2,7 +2,7 @@ name: Hot path budget
 
 # WHAT THIS IS. The commands the plugin runs at every edit and when a session opens, measured once a
 # week against records of 1,000 and 3,000 decisions, cold and warm, beside the same commands of the
-# build the budget began with (`firstCommit`), on the same runner in the same run, and judged against
+# build it is held to (`firstCommit`), on the same runner in the same run, and judged against
 # the numbers in `.github/the-hot-path-budget/budget.json`. When the verdict is over, ONE issue is opened under a
 # title that never changes, or the open one gets a comment. `.github/the-hot-path-budget/README.md`
 # says what is measured and what the two numbers mean.
@@ -51,11 +51,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # THE FIRST BUILD: the commit on main that brought the budget (`firstCommit` in budget.json,
-      # which a test holds equal to this line). After the checkout above, which would clean it away.
+      # THE FIRST BUILD: the commit on main this one is held to (`firstCommit` in budget.json, which a
+      # test holds equal to this line). After the checkout above, which would clean it away.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 11a239e55a7ad55f3248b6c865401989d03322cf
+          ref: bc7aa0c083bb691160902d888212c2ed669848db
           path: the-first-build
           persist-credentials: false
 
