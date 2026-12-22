@@ -10,6 +10,10 @@ with its own changelog.
 
 ## [Unreleased]
 
+### Security
+
+- **The lockfile moves es-toolkit to 1.54.0 and hono to 4.13.28, past the advisories GHSA-mc5p-3gj7-h877 and GHSA-fchq-xxfc-3c5m.** The console bundles es-toolkit through ink, which calls only its `throttle`, not the `template` the advisory is about; hono comes with the MCP SDK, and the adapters for AWS its advisory is about are not used here. The third-party notices name the new version of es-toolkit.
+
 ## [0.1.11] - 2026-12-22
 
 ### Added
