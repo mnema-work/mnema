@@ -126,8 +126,9 @@ function writeWhole(path: string, whole: Whole): void {
  * that waited on another said that "this machine's tail is being written" and told the person to
  * look for a second session, about a file that is neither. So the refusal is said here in this
  * file's own words, as the clone cache of a git destination says its own (`withCacheLock`),
- * keeping the way out the lock's sentence gives: a live holder is never overruled, so a lock left
- * by a process that died is cleared by hand, and the sentence names the file to delete.
+ * keeping the way out the lock's sentence gives. The lock breaks itself when the pid it records is
+ * gone; a live pid is never overruled, so only a pid a live process has reused needs a person, and
+ * the sentence names the file to delete.
  */
 function changed<T>(path: string, act: () => T): T {
   mkdirSync(dirname(path), { recursive: true });
