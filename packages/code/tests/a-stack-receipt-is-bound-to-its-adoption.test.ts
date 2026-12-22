@@ -294,15 +294,24 @@ describe('a receipt with no listing, as earlier versions wrote it', () => {
     expect(mnema('stack', 'list').out).toContain('No stack is installed.');
   }, 60_000);
 
-  it('is not exported, and the way to export it is said', () => {
+  it('is not exported, and the way it gives to export it works', () => {
     install();
-    asPublishedBefore();
+    const receipt = asPublishedBefore();
     const out = join(sandbox, 'out');
     const ran = mnema('stack', 'export', 'hello-stack', out);
     expect(ran.status).toBe(1);
     expect(ran.err).toContain('STACK_RECEIPT_REFUSED');
-    expect(ran.err).toContain('Remove it and add it again to export it.');
+    expect(ran.err).toContain('remove it, delete the files the removal names, and add it again');
     expect(existsSync(out)).toBe(false);
+
+    const removed = mnema('stack', 'remove', 'hello-stack');
+    for (const { path } of receipt.files) {
+      expect(removed.out).toContain(`left in place: ${path}`);
+      rmSync(join(project, path));
+    }
+    install();
+    expect(mnema('stack', 'export', 'hello-stack', out).status).toBe(0);
+    expect(existsSync(join(out, 'agents/greeter.md'))).toBe(true);
   }, 60_000);
 
   it('deletes no file in a folder written with --to either', () => {

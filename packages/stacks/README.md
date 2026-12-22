@@ -124,7 +124,7 @@ made by its build, so it works in any folder), `mnema stack index <folder>` thos
   stack's listing and the text of `stack.json`, and `mnema` refuses a receipt whose files or hooks are not the
   ones of that digest. A receipt written by 0.1.10 or earlier has no listing: its files are compared only with the
   receipt, `stack remove` records the removal, deletes no file and names each one, and `stack export` asks for the
-  stack to be added again.
+  stack to be removed, those files deleted, and the stack added again.
 - The validator proves that a directory fits the contract. It does not prove that a skill is safe, that its
   instructions are good, or that a script under `scripts/` or `hooks/` does what its description says; it never
   runs one.

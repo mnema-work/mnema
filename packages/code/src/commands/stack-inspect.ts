@@ -493,7 +493,7 @@ export function exportInstalled(
   if (!carriesTheListing(entry.receipt)) {
     return refuse(
       'STACK_RECEIPT_REFUSED',
-      `${oneLine(entry.name)}: ${NO_LISTING}. Remove it and add it again to export it. Nothing was exported.`,
+      `${oneLine(entry.name)}: ${NO_LISTING}. To export it, remove it, delete the files the removal names, and add it again. Nothing was exported.`,
     );
   }
   const why = whyNotAdopted(i.fact, entry.name, entry.target, entry.receipt.digest);
