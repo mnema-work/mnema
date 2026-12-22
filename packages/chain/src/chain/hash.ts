@@ -97,9 +97,9 @@ export function writtenAsBuilt(event: CatalogEvent): WrittenEvent {
  * `parseCanonicalLine`, and so is a key written TWICE, which the recomputation alone
  * could not see (`JSON.parse` keeps the last, which is the signed value). Both are
  * held by `both-readers-read-the-same-bytes.test.ts`. Re-canonicalizing here is now
- * the same bytes as the event's slice of the line, and stays the way the bytes are
- * recovered because it needs no second reading of where the event starts and ends.
- * What it never forgave is content: a field the writer never wrote, or one whose
+ * the same bytes as the event's slice of the line, so `parseEntry` hands that slice over
+ * ({@link writtenFromText}) and a line is not serialized a second time; this producer is for a
+ * value that comes without its line. What it never forgave is content: a field the writer never wrote, or one whose
  * value was edited, canonicalizes to different bytes and the recomputation says so.
  */
 export function writtenAsStored(value: CanonicalValue): WrittenEvent {
@@ -107,20 +107,33 @@ export function writtenAsStored(value: CanonicalValue): WrittenEvent {
 }
 
 /**
+ * The written form of an event read from a stored line, when the reader already holds the text of
+ * its canonical serialization: the event's slice of a line accepted as canonical. {@link eventBytes}
+ * then encodes that text instead of serializing the value again. The caller answers for `text` being
+ * the canonical serialization of `value`, so this stays off the package's public surface and
+ * `parseEntry` is its caller.
+ */
+export function writtenFromText(value: CanonicalValue, text: string): WrittenEvent {
+  const written = writtenAsStored(value);
+  HELD.set(written, text);
+  return written;
+}
+
+/**
  * The canonical bytes of each written event, computed once: a read asks them of every line twice,
  * for its entry hash and for the content root of the checkpoint that covers it. A written event is
  * never changed once made (it is the line as it reached the disk, or as it is about to), so the
- * bytes of one object are the bytes for as long as it lives, and they go with it.
+ * bytes of one object are the bytes for as long as it lives, and they go with it. A string held
+ * here is the canonical text, not yet encoded.
  */
-const BYTES = new WeakMap<WrittenEvent, Uint8Array>();
+const HELD = new WeakMap<WrittenEvent, string | Uint8Array>();
 
 /** The canonical bytes of the written event: the content every proof is over. */
 export function eventBytes(written: WrittenEvent): Uint8Array {
-  let bytes = BYTES.get(written);
-  if (bytes === undefined) {
-    bytes = canonicalBytes(written.value);
-    BYTES.set(written, bytes);
-  }
+  const held = HELD.get(written);
+  if (held instanceof Uint8Array) return held;
+  const bytes = held === undefined ? canonicalBytes(written.value) : new TextEncoder().encode(held);
+  HELD.set(written, bytes);
   return bytes;
 }
 
