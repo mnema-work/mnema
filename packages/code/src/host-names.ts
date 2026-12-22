@@ -241,7 +241,7 @@ const GEMINI_SOURCE =
 
 /**
  * The Qwen Code source every cell of its row that is read rather than run was read at: the commit
- * of the release the contract holds (0.26.1).
+ * of the 0.26.1 release.
  */
 const QWEN_SOURCE =
   'https://github.com/QwenLM/qwen-code/blob/b475278c4a300acebe6cfc990a9e1b1d18819bfc';

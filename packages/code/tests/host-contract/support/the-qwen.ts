@@ -230,6 +230,9 @@ async function startTheStandIn(
   script?: TheQwenScript,
 ): Promise<TheStandIn> {
   const requests: TheRequest[] = [];
+  // The calls made so far. An id counts these and not the requests, some of which the host makes for
+  // itself, and how many of them come first is the release's to change.
+  let called = 0;
   const server: Server = createServer((req, res) => {
     const received = decodedWhole();
     received.from(req);
@@ -251,6 +254,7 @@ async function startTheStandIn(
       const wanted = call !== undefined && offered.includes(call.tool) && !carriesAResult(body);
       const reply: TheQwenReply =
         script !== undefined ? script(body, before) : wanted ? { call } : { text: 'done' };
+      if ('call' in reply) called += 1;
       const delta: Record<string, unknown> =
         'call' in reply
           ? {
@@ -258,7 +262,7 @@ async function startTheStandIn(
               tool_calls: [
                 {
                   index: 0,
-                  id: script === undefined ? 'call_1' : `call_${before.length + 1}`,
+                  id: script === undefined ? 'call_1' : `call_${called}`,
                   type: 'function',
                   function: { name: reply.call.tool, arguments: JSON.stringify(reply.call.input) },
                 },
