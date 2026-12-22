@@ -7,12 +7,15 @@
  *   command and for cold and warm alike. The records differ threefold, so a ratio of 3.0 is the
  *   most that linear growth allows, and a command that has started to read the whole table once per
  *   rule (the shape the fix for the replaced-rule lookup removed) is far above it;
- * - the time of every cell stays within `factor` times the median of the first measurement, the
- *   number written beside it in `first`, which is what turns "does not grow badly" into "has not
- *   got slower than it was when somebody last looked".
+ * - the time of every cell stays within `factor` times the median the FIRST BUILD (the commit in
+ *   `firstCommit`) took for the same cell in the same run, on the same machine, which is what turns
+ *   "does not grow badly" into "has not got slower than the product the budget began with". A slow
+ *   machine moves both and breaks neither. The milliseconds in `first` are the history of one
+ *   runner, printed for a reader and never judged.
  *
- * A CELL WITH NO FIRST NUMBER IS A FAILURE, not a pass: a budget that says nothing about a cell
- * reads exactly like one the cell kept.
+ * A CELL THE FIRST BUILD WAS NOT MEASURED AT IS A FAILURE, not a pass: a budget that says nothing
+ * about a cell reads exactly like one the cell kept. The same for a reading with pieces missing,
+ * which `refuseAPartialReading` refuses before anything is said of it.
  */
 
 /**
@@ -38,8 +41,43 @@ export function median(samples) {
 }
 
 /**
- * @typedef {{ command: string, state: 'cold' | 'warm', size: number, median: number, samples: number[] }} Cell
- * @typedef {{ ratio: number, factor: number, small: number, large: number, runs: number, first: Record<string, number> }} Budget
+ * Refuses a reading that does not hold every command, cold and warm, at two sizes or more, with
+ * samples of both builds: what is not there cannot be over, so judging it would say "within".
+ *
+ * @param {{ sizes?: number[], cells?: Cell[] }} reading
+ * @param {readonly string[]} commands
+ */
+export function refuseAPartialReading(reading, commands) {
+  /** @type {(what: string) => never} */
+  const refuse = (what) => {
+    throw new Error(`the reading is not whole, ${what}: measure again with scan`);
+  };
+  const sizes = [...new Set(reading.sizes ?? [])];
+  if (sizes.length < 2) refuse('it was not taken at two sizes of record');
+  const cells = reading.cells ?? [];
+  /** @type {(sampled: Sampled | undefined) => boolean} */
+  const measured = (sampled) =>
+    sampled !== undefined &&
+    sampled.median > 0 &&
+    Array.isArray(sampled.samples) &&
+    sampled.samples.length > 0;
+  for (const size of sizes) {
+    for (const command of commands) {
+      for (const state of ['cold', 'warm']) {
+        const key = cellKey({ command, state, size });
+        const cell = cells.find((c) => cellKey(c) === key);
+        if (cell === undefined) refuse(`it has no cell ${key}`);
+        if (!measured(cell)) refuse(`${key} has no samples of this build`);
+        if (!measured(cell.first)) refuse(`${key} has no samples of the first build`);
+      }
+    }
+  }
+}
+
+/**
+ * @typedef {{ median: number, samples: number[] }} Sampled What one build took for one cell.
+ * @typedef {Sampled & { command: string, state: 'cold' | 'warm', size: number, first?: Sampled }} Cell The build under measurement, and the first build beside it.
+ * @typedef {{ ratio: number, factor: number, small: number, large: number, runs: number, firstCommit: string, first: Record<string, number> }} Budget
  */
 
 /**
@@ -76,15 +114,15 @@ export function judge(cells, budget) {
     }
   }
   for (const cell of cells) {
-    const first = budget.first[cellKey(cell)];
-    if (typeof first !== 'number' || !(first > 0)) {
-      failures.push(`${cellKey(cell)}: the budget has no first measurement for this cell`);
+    const first = cell.first?.median;
+    if (first === undefined || !(first > 0)) {
+      failures.push(`${cellKey(cell)}: the first build was not measured for this cell`);
       continue;
     }
     const ceiling = first * budget.factor;
     if (cell.median > ceiling) {
       failures.push(
-        `${cellKey(cell)}: ${cell.median.toFixed(0)} ms is over ${ceiling.toFixed(0)} ms (${budget.factor} times the ${first} ms of the first measurement)`,
+        `${cellKey(cell)}: ${cell.median.toFixed(0)} ms is over ${ceiling.toFixed(0)} ms (${budget.factor} times the ${first.toFixed(0)} ms the first build took in this run)`,
       );
     }
   }

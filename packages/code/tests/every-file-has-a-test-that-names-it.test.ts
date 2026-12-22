@@ -1529,7 +1529,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-host-files-are-generated.test.ts': 5,
   'packages/code/tests/the-host-words-page-is-generated.test.ts': 5,
   'packages/code/tests/the-hosts-table-shows-the-vendors-own-logos.test.ts': 4,
-  'packages/code/tests/the-hot-path-keeps-its-budget.test.ts': 6,
+  'packages/code/tests/the-hot-path-keeps-its-budget.test.ts': 9,
   'packages/code/tests/the-init-asks-which-host-files-to-write.test.ts': 16,
   'packages/code/tests/the-init-completes-what-a-founded-project-lacks.test.ts': 8,
   'packages/code/tests/the-init-draws-its-frames.test.ts': 17,

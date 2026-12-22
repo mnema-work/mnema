@@ -29,6 +29,12 @@ home of its own, a PATH and what the hook needs. Each size and command is measur
 (the cache the command line keeps in the tree is there) and **cold** (that file is deleted before
 the run, which is a clone's first read), five runs each, and the median is what counts.
 
+Two builds are measured in every run: the one in the checkout, and the **first build**, the commit
+named in `firstCommit` of [`budget.json`](budget.json). It is the commit on `main` that brought this
+budget (the branch commit of the first measurement is in no branch, so a clone does not have it).
+Each build runs its own hooks file and plugin, on a record its own writer wrote with the shape below,
+and the starts of the two alternate, so whatever loads the machine loads both.
+
 ## The records
 
 [`generate.mjs`](generate.mjs) writes them with the product's own writer, in a directory under the
@@ -47,10 +53,12 @@ clock:
   opens are read, ranked and printed from both trees and not found absent.
 
 The record of 1,000 decisions is the first part of the one of 3,000. Writing them is the slow part
-of a run: the record of 3,000 is 7,169 writes (3,000 decisions, 3,000 acceptances, 600 links, 299
+of a run, and each build writes its own: the record of 3,000 is 7,169 writes (3,000 decisions, 3,000 acceptances, 600 links, 299
 replacements, 150 memories and 120 observations). Before the notes it was 6,899 writes, which took
 167 s on the runner the first measurement was taken on, and the whole job 4 minutes; each of the
-270 notes is one more write of the same kind.
+270 notes is one more write of the same kind. On the runners seen since, one build's writes took 140
+to 435 s, so the two builds of a run take up to about 15 minutes and the job is expected at 10 to 20
+of the 40 it is allowed.
 
 ## The budget
 
@@ -61,10 +69,53 @@ sentences, and nothing else judges:
    times the median on 1,000. The records differ threefold, so 3.0 is the most that linear growth
    allows. A command that reads the whole table once per rule, which is what the read before an edit
    did until the lookup of replaced rules went through an index, is far above it.
-2. For every cell, the median is at most **1.5** times the median of the first measurement, which
-   is written in `first` of the file for that cell.
+2. For every cell, the median is at most **1.5** times the median the first build took for the same
+   cell in the same run.
 
-A cell the file carries no number for is a failure, not a pass.
+A cell the first build was not measured at is a failure, not a pass. A reading that lacks a command,
+a size, the cold or the warm runs, or the samples of either build is refused (exit 2) and not judged,
+and `scan` refuses a `--first` directory that is not at `firstCommit`.
+
+The first sentence reads the build in the checkout alone. `first` in the file holds the milliseconds
+of the runner the first measurement was taken on, 13 November 2026: it is history, printed beside
+each cell for a reader, and judges nothing. It stopped judging because one runner is up to 1.6 times
+slower than another with every cell moving together, so a slow runner read as a slow product.
+
+## What was made slower on purpose
+
+Two integrity checks that every read makes carry most of what the hot path gained over the first
+build. Both are kept. All figures here are for a record of 1,000 decisions written by the first
+build, cold, each pair of builds started in turns on one machine under other load, so only the ratios
+of the pairs mean anything (the median over the pairs):
+
+| Command | #1234 against its parent | #1342 against its parent | Parent of #1342 against the first build | `04e76480` against the first build |
+|---|---:|---:|---:|---:|
+| session start, the document | 1.21 | 1.28, 1.20 | 1.23 | 1.58 |
+| before an edit | 1.09 | 1.06, 1.09 | 1.15 | 1.35 |
+| session start, the notes | 1.13 | 1.09, 1.07 | 1.17 | 1.41 |
+
+These are wall times; #1342 was measured twice, over 12 pairs and then 14, and the others once, over
+12 pairs or 14.
+
+**Every line a read serves has its hash recomputed** (#1234, between the first build and the parent
+of #1342), so that an altered line is left out and named instead of served. In one processor profile
+a side of the cold document, the parent of #1342 took about 70 ms more than the first build and about
+50 ms of that was in this check (`entryHashHolds`). Part of it is not the price of the check. The
+reader serializes each line to see that it is canonical (`parseCanonicalLine`) and serializes the
+event of that line again to hash it (`eventBytes`). Handing the first result to the hash took the
+cold document to 0.96, the edit to 0.98 and the notes to 0.96 of `04e76480`, over 12 pairs, with
+the same text served. That change is not made here: this page measures, and the reader is left as
+it is.
+
+**Every read checks the signed checkpoints of each tail** (#1342), so that only what a signature
+proves governs. In a processor profile of the cold document, six runs of each side, the time it
+added is in the replay of the chain (`chainReplay`, about 110 ms more a run), most of it
+`foldCheckpoints`, whose work is `ruleOnCheckpoint`: the content root and the link of every
+checkpoint line, and a signature of the last line of each tail. Its processor time, over the 14
+pairs, was 1.15 for the document, 1.21 for the edit and 1.19 for the notes.
+
+Records of 3,000 decisions were not measured this way, so how the two checks share what the weekly
+run reads there is not known.
 
 ## What runs, and what it does
 
@@ -76,23 +127,23 @@ every run.
 
 ## Reading a result
 
-The table has, for each size, command and cache state, the median, the range of the five runs, and
-the first measurement. A green run is within the budget **as measured on one shared runner**: a
-runner that is slower than the one the first measurement was taken on reads as a regression. Read
-the ranges before reading the verdict, and run it again before believing a single over.
+The table has, for each size, command and cache state, the median and the range of the five runs of
+this build, the same of the first build, how many times the first one this build took, and the
+history. A runner slower as a whole shows in both builds and in the history column, not in the
+verdict. Shared runners are noisy: read the ranges before reading the verdict, and run it again
+before believing a single over.
 
-The first measurement is the median of the first run on a runner (a GitHub-hosted `ubuntu-24.04`, on a pull request, with the
-record of 1,000 and of 3,000 decisions written in 167 s), and the number is written once.
-It is not moved to make a run pass: when the hot path is made faster on purpose the numbers are
-lowered, and when it is made slower on purpose the change says so and why.
+`firstCommit` is not moved to make a run pass, and neither is `factor`: when the hot path is made
+slower on purpose the change says so and why, on this page.
 
 ## Running it by hand
 
-Only in a sandbox, and never with the real home. After `pnpm build`:
+Only in a sandbox, and never with the real home. Check out the first build beside the repository and
+build both (`pnpm install --frozen-lockfile && pnpm build` in each), then:
 
 ```
 env -i HOME="$(mktemp -d)" PATH="$PATH" GIT_CONFIG_NOSYSTEM=1 \
-  node .github/the-hot-path-budget/measure.mjs scan --runs 3 --out reading.json
+  node .github/the-hot-path-budget/measure.mjs scan --first ../the-first-build --runs 3 --out reading.json
 ```
 
 `--sizes 250,500` measures smaller records for a look; the numbers of `budget.json` are for the
