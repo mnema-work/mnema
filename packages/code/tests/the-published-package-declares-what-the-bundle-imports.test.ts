@@ -99,13 +99,20 @@ describe('the package as it is published', () => {
     expect(imported).toEqual(LEFT_OUTSIDE.filter((name) => !OPTIONAL.includes(name)).sort());
   });
 
-  it('carries only the bundle, the notices, the license, the readme and the manifest', () => {
-    // A closed list: a `src/`, a `build/` or a `dist/` outside `dist/bundle/` named in `files`
+  it('carries only the bundle, the site verifier, the notices, the license, the readme and the manifest', () => {
+    // A closed list: a `src/`, a `build/` or a `dist/` file outside `dist/bundle/` named in `files`
     // is an entry no install reads, and fails here instead of passing for being under no folder
-    // the test knew to look at.
+    // the test knew to look at. `dist/site-verifier.js` is the one `mnema site` reads by path.
     const allowed = (path: string): boolean =>
       path.startsWith('dist/bundle/') ||
-      ['NOTICE', 'THIRD-PARTY-NOTICES.md', 'LICENSE', 'README.md', 'package.json'].includes(path);
+      [
+        'dist/site-verifier.js',
+        'NOTICE',
+        'THIRD-PARTY-NOTICES.md',
+        'LICENSE',
+        'README.md',
+        'package.json',
+      ].includes(path);
     expect(tarball.files.filter((path) => !allowed(path))).toEqual([]);
   });
 
