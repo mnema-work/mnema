@@ -856,7 +856,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/chain/src/chain/a-kind-this-reader-does-not-know-is-read-past.test.ts': 16,
   'packages/chain/src/chain/a-link-is-taken-back-only-by-the-identity-that-recorded-it.test.ts': 7,
   'packages/chain/src/chain/a-part-the-disk-will-not-open-is-handed-to-a-collector.test.ts': 9,
-  'packages/chain/src/chain/a-read-serializes-each-event-once.test.ts': 14,
+  'packages/chain/src/chain/a-read-serializes-each-event-once.test.ts': 15,
   'packages/chain/src/chain/a-reader-hands-what-it-cannot-read-to-a-collector.test.ts': 10,
   'packages/chain/src/chain/a-record-the-frontier-wrote-is-read-by-both-readers.test.ts': 7,
   'packages/chain/src/chain/a-reformat-is-named-only-where-the-signatures-prove-it.test.ts': 10,
