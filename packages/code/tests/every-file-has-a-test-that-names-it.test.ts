@@ -1576,6 +1576,7 @@ const CLAUSES_PER_FILE: Readonly<Record<string, number>> = {
   'packages/code/tests/the-other-projects-are-read-from-their-index.test.ts': 17,
   'packages/code/tests/the-otlp-filter-keeps-the-envelope-only.test.ts': 7,
   'packages/code/tests/the-owner-relinks-a-tail.test.ts': 8,
+  'packages/code/tests/the-package-ships-every-file-the-source-reads.test.ts': 6,
   'packages/code/tests/the-packed-install-runs-on-main-and-tags.test.ts': 4,
   'packages/code/tests/the-page-holds-against-someone-without-the-key.test.ts': 9,
   'packages/code/tests/the-page-moves-with-the-behaviour.test.ts': 6,

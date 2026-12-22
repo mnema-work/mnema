@@ -41,6 +41,7 @@
   },
   "files": [
     "dist/bundle/",
+    "dist/site-verifier.js",
     "!dist/**/*.map",
     "NOTICE",
     "THIRD-PARTY-NOTICES.md",
