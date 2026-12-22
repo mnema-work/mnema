@@ -137,13 +137,16 @@ describe('the job of the GitLab template, run', () => {
 
   it('fails and names the commit when the base is nowhere to be had', () => {
     commit('head');
+    // A remote that answers and does not have the commit, which is what a runner would meet.
+    step('git', 'clone', '-q', '--bare', repo, join(sandbox, 'origin.git'));
+    step('git', 'remote', 'add', 'origin', `file://${join(sandbox, 'origin.git')}`);
     const nowhere = '0'.repeat(40);
 
     const job = theJob(nowhere);
     expect(job.status).not.toBe(0);
     expect(job.out).toContain(`CI_MERGE_REQUEST_DIFF_BASE_SHA (${nowhere}) is not in the clone`);
     // It stopped at the fetch: the verdict of a record is not what failed.
-    expect(job.err).not.toContain('--since');
+    expect(job.err).not.toContain('not compared');
     // Its own ceiling: it starts the built binary and git several times.
   }, 20_000);
 });

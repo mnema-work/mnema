@@ -16,7 +16,7 @@
  * a secret, since the job is meant to run for a merge request from a fork.
  *
  * What it does not cover: whether GitLab accepts the file and runs it on a real merge request.
- * That needs a GitLab project, and stays with the maintainers (#1264).
+ * That needs a GitLab project, which nothing here has.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
