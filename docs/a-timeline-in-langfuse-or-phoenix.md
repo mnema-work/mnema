@@ -160,7 +160,7 @@ docker rm -f mnema-otlp-try mnema-otlp-collector
 docker network rm mnema-otlp
 ```
 
-## What the copy is not
+## What the copy in a backend is not
 
 It is a one-way copy of the envelope. It is not the record and it proves nothing: the backend holds
 a copy that anyone with its keys can change or delete, and nothing in it shows whether it matches.
