@@ -24,6 +24,6 @@ clone and a shallow clone does not hold it. When the base is still missing, the 
 variable named it and fetches it before the check.
 
 What the job does not do: it does not judge who approved the change, and it does not comment on
-the merge request. It has been checked by a test that reads its lines
-(`packages/code/tests/the-gitlab-template-says-what-it-runs.test.ts`), not by GitLab's own lint or
-on a real merge request.
+the merge request. A test runs its script lines in a scratch repository
+(`packages/code/tests/the-gitlab-template-runs.test.ts`), and the file validates against the CI schema
+GitLab publishes. It was not run on a real merge request.

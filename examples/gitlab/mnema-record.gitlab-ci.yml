@@ -6,8 +6,8 @@
 # merge request from a fork too.
 #
 # What it does not do: it does not judge who approved what, and it does not comment on the merge
-# request. It has been checked by a test that reads its lines, not by GitLab's own lint or on a
-# real merge request, so it was not run on every GitLab setup.
+# request. A test runs its script lines in a scratch repository, and the file validates against
+# the CI schema GitLab publishes; it was not run on a real merge request, nor on every GitLab setup.
 #
 # When it runs: in merge request pipelines (`merge_request_event`). Rules in an included file do
 # not by themselves start merge request pipelines, so a project that includes this file holds in
