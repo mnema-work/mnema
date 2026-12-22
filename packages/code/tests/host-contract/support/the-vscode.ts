@@ -150,8 +150,8 @@ export async function anEditorSession(spec: TheEditorSpec): Promise<TheEditorSes
         'chat.useHooks': true,
         'chat.agent.enabled': true,
         // The editor's own local chat, which is what the cases measure and what loads the stand-in
-        // model. 1.151 opens a new chat in its agent host unless these say otherwise; an older
-        // editor does not know them and ignores them.
+        // model. 1.151.1 opens a new chat in its agent host unless these say otherwise: the two
+        // harness settings are on by default there, and were off in 1.139.0.
         'chat.editor.localAgent.enabled': true,
         'chat.defaultToCopilotHarness': false,
         'chat.editor.preferCopilotHarness': false,
