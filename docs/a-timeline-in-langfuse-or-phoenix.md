@@ -22,15 +22,18 @@ jq -f timeline-to-otlp.jq timeline.json > trace.json
 ```
 
 **The record's words stay on your machine.** An observability backend should not receive them by
-default: they are your reasoning, and whoever has the backend's keys would read them. Each entry
-of the timeline has seven keys, and the whole event, words included, is under `event`:
+default: they are your reasoning, and whoever has the backend's keys would read them. In each entry
+of the timeline the whole event, words included, is under `event`:
 
 ```console
 $ jq -c '.[0] | keys' timeline.json
 ["at","event","kind","role","scope","subject","who"]
 ```
 
-The filter never reads `event`, so `event.payload` (the title, the rationale, a note) is not in
+An entry whose event an agent executed also has `which`, the name that agent declared. The filter
+does not read it, so the trace does not say which agent acted.
+
+The filter never reads `event` either, so `event.payload` (the title, the rationale, a note) is not in
 what it writes. The record used here is a decision to paint a kiosk teal because of an awning:
 
 ```console
@@ -51,7 +54,7 @@ $ jq -c '.resourceSpans[0].scopeSpans[0].spans[] | [.name, .traceId, .spanId]' t
 ```
 
 The trace id is the record's id without the dashes. A span id is the last ten digits of that and
-the event's place in the timeline, so two records do not share one. Each span carries five
+the event's place in the timeline, so that two records do not share one. Each span carries five
 attributes, and they are all that describes the event:
 
 ```console
@@ -72,7 +75,7 @@ Not run here. Langfuse's
 [OpenTelemetry page](https://langfuse.com/integrations/native/opentelemetry) says its endpoint takes
 OTLP over HTTP as JSON or protobuf (not gRPC), with the secret key as a Bearer token and the project
 in a header, so no Collector is needed. Set `LANGFUSE_HOST` to your region's address (such as
-`https://cloud.langfuse.com`) or to your own instance, and put the project's id and secret key in
+`https://cloud.langfuse.com`) or to your own instance (3.22.0 or later, that page says), and put the project's id and secret key in
 `LANGFUSE_PROJECT_ID` and `LANGFUSE_SECRET_KEY` from wherever you keep secrets:
 
 ```sh
@@ -87,7 +90,7 @@ curl -sS "$LANGFUSE_HOST/api/public/otel/v1/traces" \
 ## Send it to Phoenix through a Collector
 
 Phoenix takes OTLP over HTTP at `/v1/traces`, and version 23.2.0 takes it as protobuf only. Sent
-the JSON, it answered:
+the JSON once it was running (it is started below), it answered:
 
 ```console
 $ curl -sS -w '\n%{http_code}\n' http://127.0.0.1:6006/v1/traces -H 'Content-Type: application/json' --data-binary @trace.json

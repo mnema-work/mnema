@@ -6,7 +6,8 @@
 #
 # A span id is the last ten digits of the trace id and then the entry's place, counted from one.
 # It is never all zeros, which OpenTelemetry does not allow, and it differs from one record to
-# another, which a backend that holds span ids unique across traces needs.
+# another, which a backend that holds span ids unique across traces needs. The place has six
+# digits, so the ids of a timeline of a million entries or more repeat.
 
 # `at` in nanoseconds since the epoch, as a string of digits. `fromdateiso8601` takes no
 # fraction of a second, so the milliseconds are cut off first and put back after.
