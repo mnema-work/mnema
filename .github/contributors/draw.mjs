@@ -115,6 +115,9 @@ export function problems(readme, logins, hasSvg, automated = [], gone = []) {
     return [e instanceof Error ? e.message : String(e)];
   }
   if (want !== readme) found.push('the README table is not the one contributors.json gives');
+  for (const login of gone) {
+    if (!automated.includes(login)) found.push(`${login} is in gone and not in automated`);
+  }
   for (const login of logins) {
     if (!hasSvg(login)) found.push(`${svgPath(login)} is missing`);
   }

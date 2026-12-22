@@ -7,6 +7,7 @@
  * `.github/contributors/draw.mjs` keeps the drawing and the check in pure functions; the cases hand them
  * a login list and a README the case makes up, and the last ones read the committed README and files.
  */
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -98,6 +99,22 @@ describe('an automated account is thanked on a line of its own', () => {
     expect(line).toContain('Thank you also to @bot-one, ');
     expect(line).not.toContain('github.com/bot-one');
     expect(line).toContain('<a href="https://github.com/bot-two">@bot-two</a>');
+  });
+
+  it('accuses a login in `gone` that is no automated account, since nothing would read it', () => {
+    const readme = rewriteReadme(`${START}\n${END}`, ['a'], ['bot-one'], ['a']);
+    expect(problems(readme, ['a'], () => true, ['bot-one'], ['a'])).toEqual([
+      'a is in gone and not in automated',
+    ]);
+  });
+
+  it('is read by the command itself: `--check` passes over the committed files', () => {
+    const ran = spawnSync(
+      process.execPath,
+      [join(ROOT, '.github/contributors/draw.mjs'), '--check'],
+      { encoding: 'utf8' },
+    );
+    expect(ran.status, ran.stderr).toBe(0);
   });
 
   it('writes no line at all when none is listed', () => {
