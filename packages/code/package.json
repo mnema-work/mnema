@@ -74,7 +74,7 @@
     "@mnema/context": "workspace:*",
     "@mnema/core": "workspace:*",
     "@mnema/stacks": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@sigstore/bundle": "5.0.1",
     "@sigstore/mock": "0.13.3",
     "@sigstore/protobuf-specs": "0.5.2",
